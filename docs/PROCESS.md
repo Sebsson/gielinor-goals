@@ -12,6 +12,21 @@ Tekniska detaljer finns i [ARCHITECTURE.md](ARCHITECTURE.md), beslut i [DECISION
 | Utvecklarsession | Claude Code, en per milstolpe/gren | implementerar enligt prompt, skriver tester, uppdaterar docs | pushar, skapar PR eller GitHub-objekt utan OK; påstår att något är klart före test i spelet |
 | Granskning | `/code-review` eller egen session | granskar diffen mot AGENTS.md, DECISIONS.md och korrekthet | ändrar koden utan att fråga |
 | Data och innehåll | Claude Code (`data/…`-gren) | templates och wiki-data, poster i `template-verification.md` | markerar data som verifierad |
+| Release | Claude Code, egen session | release-commit, tagg och PR mot `runelite/plugin-hub` (se Release) | släpper något utan produktägarens OK |
+
+### Sessionsnamn och grupper
+
+Sessionernas titel börjar med rollen, så att de går att skilja åt i sidopanelen:
+
+| Prefix | Roll | Grupp i sidopanelen |
+|---|---|---|
+| `[Design]` | design-chatt | Gielinor · Design |
+| `[Dev]` | utvecklarsession | Gielinor · Utveckling |
+| `[Review]` | granskning | Gielinor · Utveckling |
+| `[Data]` | data och innehåll | Gielinor · Utveckling |
+| `[Release]` | release och Plugin Hub-PR | Gielinor · Release |
+
+Exempel: `[Dev] #19 Skärmbilder i README`.
 
 ## Flöde
 
@@ -81,12 +96,20 @@ Arbeta i grenen `<typ>/<namn>`. Commita, men pusha inte utan mitt OK.
 - **MINOR** – nya funktioner och templates.
 - **MAJOR** – ändringar som bryter användarens data eller arbetssätt (bör inte behövas tack vare migreringar).
 
-Versionen skrivs i CHANGELOG.md och som git-tagg (`v1.2.0`) på release-commiten. Plugin Hub läser
-inte versionsnumret – den bygger den commit-hash som anges.
+Versionen skrivs på tre ställen i release-commiten: rubriken i CHANGELOG.md, `version=` i
+`runelite-plugin.properties` och git-taggen (`v1.2.0`). Plugin Hub bygger den commit-hash som anges i
+`plugins/gielinor-goals`, men visar `version=` som versionsnummer (saknas den visas commit-hashen).
+`version=` höjs bara i release-commiten, aldrig i en feature-gren, så att den alltid stämmer med
+CHANGELOG.md och taggen.
+
+Plugin Hub-sidan (runelite.net) visar `README.md`, `runelite-plugin.properties` och `icon.png` från den
+commit som plugin-hub pekar på, så ändringar där syns först efter nästa release. Bilder i README.md
+länkas relativt (`docs/images/…`), se [images/README.md](images/README.md).
 
 ### Steg
 1. Allt som ska med är mergat till `main`; build och tester gröna.
-2. Flytta "Ej släppt" i CHANGELOG.md till en ny versionsrubrik med datum. Commit `Release X.Y.Z`.
+2. Flytta "Ej släppt" i CHANGELOG.md till en ny versionsrubrik med datum och sätt `version=X.Y.Z` i
+   `runelite-plugin.properties`. Commit `Release X.Y.Z`.
 3. Tagga: `git tag vX.Y.Z` (push av `main` och taggen med OK).
 4. Hämta commit-hashen: `git rev-parse HEAD`.
 5. I forken av `runelite/plugin-hub`: ny gren, ändra `commit=` i `plugins/gielinor-goals` till hashen.
@@ -95,7 +118,8 @@ inte versionsnumret – den bygger den commit-hash som anges.
    Generated-by: Claude Code
    ```
    PR:er till plugin-hub skapas i en separat chatt, med produktägarens OK.
-7. När den är mergad: stäng issues som ingick, uppdatera ROADMAP.md.
+7. När den är mergad: kontrollera att hubbsidan visar rätt version, README och bilder; stäng issues
+   som ingick, uppdatera ROADMAP.md.
 
 ## Dataverifiering
 

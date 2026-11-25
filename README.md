@@ -5,6 +5,7 @@ lay out long grinds for you, and a goal map shows how everything connects. Made 
 account.
 
 <!-- SCREENSHOT: the sidebar panel with a few templates added, one goal expanded and a progress bar visible -->
+<!-- ![The Gielinor Goals panel with goals, sub-goals and progress bars](docs/images/panel.png) -->
 
 ## Features
 
@@ -43,8 +44,11 @@ account.
 - **One list per account.** Every RuneScape account and game mode has its own goals, stored in your RuneLite profile.
 
 <!-- SCREENSHOT: the template dialog with the ironman templates and the "Show full quest chains" box -->
+<!-- ![The template dialog with ironman templates](docs/images/template-dialog.png) -->
 <!-- SCREENSHOT: the goal map for Bow of Faerdhinen with a shared quest highlighted and the details panel open -->
+<!-- ![The goal map for Bow of Faerdhinen with a shared quest highlighted](docs/images/goal-map.png) -->
 <!-- SCREENSHOT: a completion popup in game -->
+<!-- ![A completion popup in game](docs/images/completion-popup.png) -->
 
 ## Getting started
 

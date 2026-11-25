@@ -11,6 +11,7 @@ för spelare.
   Upp till fem mål visas med siffror och progressbar (t.ex. blood runes "1,240 / 5,000") i en flyttbar
   panel eller som infoboxar, och uppdateras direkt när du craftar eller får XP. Fästningen sparas per
   konto. Klara mål pulsar och lossas (går att stänga av).
+- Skärmbilder i README och versionsnummer på Plugin Hub-sidan.
 
 ## 1.0.0 – 2026-11-24 (första versionen på Plugin Hub, i efterhand)
 
