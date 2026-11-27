@@ -753,8 +753,37 @@ public class GoalManager
 			{
 				recordObtainedKc(List.of(tree.find(id)));
 			}
+			else
+			{
+				reopenCounterAncestors(tree, id);
+			}
 			return true;
 		});
+	}
+
+	/**
+	 * Räknarmål (aggregat utan eget krav och utan doneWhen) ovanför ett avmarkerat mål öppnas
+	 * igen när inte längre alla deras delmål är klara, så att de klaras och annonseras
+	 * tillsammans med delmålet nästa gång. Mål med eget krav eller doneWhen rörs inte.
+	 */
+	private static void reopenCounterAncestors(GoalTree tree, String id)
+	{
+		List<String> pending = new ArrayList<>(List.of(id));
+		Set<String> visited = new HashSet<>();
+		while (!pending.isEmpty())
+		{
+			for (Goal parent : tree.getParents(pending.remove(pending.size() - 1)))
+			{
+				if (visited.add(parent.getId()) && parent.isCompleted() && parent.isAggregate()
+					&& parent.getRequirement() == null
+					&& (parent.getDoneWhen() == null || parent.getDoneWhen().isEmpty())
+					&& !GoalEvaluator.aggregateProgress(tree, parent).isComplete())
+				{
+					parent.markCompleted(false, 0);
+					pending.add(parent.getId());
+				}
+			}
+		}
 	}
 
 	/**
