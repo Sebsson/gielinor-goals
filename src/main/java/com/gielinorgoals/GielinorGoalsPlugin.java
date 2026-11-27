@@ -195,6 +195,7 @@ public class GielinorGoalsPlugin extends Plugin
 			latestXp = Collections.emptyMap();
 			latestItems = GameSnapshot.Items.UNKNOWN;
 			latestAchievements = AchievementTracker.Achievements.NONE;
+			initialSync.onStartUp(loggedIn);
 			skillTracker.reset(loggedIn);
 			itemTracker.reset(loggedIn);
 			achievementTracker.reset();
@@ -274,10 +275,10 @@ public class GielinorGoalsPlugin extends Plugin
 		itemTracker.onGameStateChanged(event.getGameState());
 		achievementTracker.onGameStateChanged(event.getGameState());
 
-		if (event.getGameState() == GameState.LOGGED_IN)
+		// Första synken efter inloggning, världsbyte och återanslutning ska bara bocka av tyst.
+		// En regionladdning (LOADING → LOGGED_IN) startar inget nytt fönster.
+		if (initialSync.onGameStateChanged(event.getGameState()))
 		{
-			// Första synken efter inloggning (och världsbyte) ska bara bocka av tyst.
-			initialSync.start();
 			hiscoreFetchPending = true;
 		}
 		else if (event.getGameState() == GameState.LOGIN_SCREEN)

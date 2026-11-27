@@ -27,6 +27,7 @@ package com.gielinorgoals.tracking;
 import java.util.function.LongSupplier;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import net.runelite.api.GameState;
 
 /**
  * Tidsfönstret för första synken efter inloggning, världsbyte, profilbyte eller att
@@ -34,6 +35,9 @@ import javax.inject.Singleton;
  * ingen popup och deras datum markeras som ungefärligt.
  * Första synken kommer i flera steg (skills, föremål, quests, diaries) under de
  * första sekunderna, så fönstret gäller en stund och inte bara en batch.
+ *
+ * <p>Spelet går också LOGGED_IN → LOADING → LOGGED_IN vid varje regionladdning (teleport,
+ * dungeon, regiongräns). Det är ingen ny inloggning, så fönstret startar inte då.
  */
 @Singleton
 public class InitialSync
@@ -44,6 +48,9 @@ public class InitialSync
 
 	// Sätts från både klienttråden och EDT.
 	private volatile long activeUntil;
+
+	// Om nästa LOGGED_IN är en riktig inloggning, ett världsbyte eller en återanslutning. Klienttråden.
+	private boolean awaitingLogin = true;
 
 	@Inject
 	InitialSync()
@@ -59,6 +66,43 @@ public class InitialSync
 	public void start()
 	{
 		activeUntil = clock.getAsLong() + WINDOW_MS;
+	}
+
+	/**
+	 * När pluginet slås på (klienttråden). Är man redan inloggad är nästa LOGGED_IN en regionladdning.
+	 */
+	public void onStartUp(boolean loggedIn)
+	{
+		awaitingLogin = !loggedIn;
+	}
+
+	/**
+	 * Startar fönstret vid LOGGED_IN efter inloggning, världsbyte eller återanslutning,
+	 * men inte efter en vanlig regionladdning. Klienttråden.
+	 *
+	 * @return true om fönstret startades, alltså om det här var en ny inloggning
+	 */
+	public boolean onGameStateChanged(GameState state)
+	{
+		switch (state)
+		{
+			case LOGIN_SCREEN:
+			case LOGGING_IN:
+			case HOPPING:
+			case CONNECTION_LOST:
+				awaitingLogin = true;
+				return false;
+			case LOGGED_IN:
+				if (!awaitingLogin)
+				{
+					return false;
+				}
+				awaitingLogin = false;
+				start();
+				return true;
+			default:
+				return false;
+		}
 	}
 
 	public boolean isActive()
