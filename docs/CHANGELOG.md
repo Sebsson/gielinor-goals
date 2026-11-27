@@ -6,6 +6,7 @@ för spelare.
 
 ## [Ej släppt]
 - Processdokumentation i `docs/`.
+- Rättat: mål som klarades strax efter en laddningsskärm (teleport, dungeon, regiongräns) blev tyst ≈-klara utan popup. Ett räknarmål öppnas nu igen när man tar bort bocken på ett delmål.
 
 ## 1.0.0 – 2026-11-24 (första versionen på Plugin Hub, i efterhand)
 

@@ -49,7 +49,8 @@ Mål utan krav är manuella (bockas av för hand).
 
 ### Utvärdering (`GoalEvaluator`)
 - Räknar progress för alla automatiska mål och bockar av de som nått målet. **Spärrat**: ett
-  klart mål avmarkeras aldrig automatiskt.
+  klart mål avmarkeras aldrig automatiskt. Undantag: tas en manuell bock bort öppnas räknarmål
+  ovanför (aggregat utan eget krav och utan `doneWhen`) igen om inte alla deras delmål längre är klara.
 - **Aggregat** (`aggregate = true`) visar "X av Y" direkta delmål; ett aggregat utan eget krav
   klaras när alla direkta delmål är klara. Barn räknas före föräldrar.
 - **`doneWhen`**: lista med template-nycklar; målet klaras när något (eller alla, om
@@ -94,8 +95,9 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   `fetchHiscores`).
 - Profilen fångas på klienttråden med datan; `GoalManager` ignorerar data från en annan profil än den
   laddade. Dialoger fångar profilen med `ProfileGuard` och kastar resultatet vid profilbyte.
-- `InitialSync`: ett tidsfönster efter inloggning, världsbyte, profilbyte eller påslag. Mål som klaras
-  då får ingen popup och ≈-datum. `CompletionWatcher` gör att kartan inte pulserar vid första
+- `InitialSync`: ett tidsfönster efter inloggning, världsbyte, återanslutning, profilbyte eller påslag.
+  Mål som klaras då får ingen popup och ≈-datum. En vanlig regionladdning (`LOADING` → `LOGGED_IN`)
+  startar inget fönster. `CompletionWatcher` gör att kartan inte pulserar vid första
   uppdateringen eller profilbyte.
 - Template-bygget (quest-kedjor m.m.) kan köras asynkront; resultatet sätts in på EDT.
 
