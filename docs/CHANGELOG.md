@@ -5,13 +5,23 @@ PROCESS.md. Det som hamnar här visas också för användaren i en eventuell "Ny
 för spelare.
 
 ## [Ej släppt]
-- Processdokumentation i `docs/`.
-- Rättat: mål som klarades strax efter en laddningsskärm (teleport, dungeon, regiongräns) blev tyst ≈-klara utan popup. Ett räknarmål öppnas nu igen när man tar bort bocken på ett delmål.
-- **Nytt: fäst mål på skärmen.** Högerklicka på ett mål i panelen eller på kartan → **Pin to screen**.
+
+## 1.1.0 – 2026-12-16
+
+### Nytt
+- **Fäst mål på skärmen.** Högerklicka på ett mål i panelen eller på kartan → **Pin to screen**.
   Upp till fem mål visas med siffror och progressbar (t.ex. blood runes "1,240 / 5,000") i en flyttbar
   panel eller som infoboxar, och uppdateras direkt när du craftar eller får XP. Fästningen sparas per
   konto. Klara mål pulsar och lossas (går att stänga av).
+
+### Ändrat
 - Skärmbilder i README och versionsnummer på Plugin Hub-sidan.
+- Processdokumentation i `docs/`.
+
+### Fixat
+- Mål som klarades strax efter en laddningsskärm (teleport, dungeon, regiongräns) blev tyst ≈-klara
+  utan popup.
+- Ett räknarmål öppnas nu igen när man tar bort bocken på ett delmål.
 
 ## 1.0.0 – 2026-11-24 (första versionen på Plugin Hub, i efterhand)
 
