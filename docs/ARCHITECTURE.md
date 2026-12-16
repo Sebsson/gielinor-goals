@@ -10,7 +10,7 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | Paket | Ansvar |
 |---|---|
 | *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `CompletionSound`, `ProfileGuard`. |
-| `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`. |
+| `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
 | `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker`, `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault). |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen. |
@@ -66,6 +66,13 @@ samma räknare. Regler:
 - **loot** (`NpcLootReceived`): +1; räknas bara för NPC:er som något mål följer (alltså från att målet finns);
 - **manuellt**: "Set value…" och justeringar.
 
+### Fästa mål (`PinnedGoals`, D20)
+Ordnad lista med mål-id:n per profil, högst `PinnedGoals.MAX` (5), sparad som `pinnedIds` i
+målfilen. `GoalManager.pin/unpin/movePin` ändrar den; klara mål går inte att fästa. Vid varje
+sparning lossas mål som inte längre finns, och klara mål om config `unpinCompleted` är på
+(`GoalManager.setUnpinCompleted`, ska sättas innan profilen laddas). Okända eller trasiga poster
+i filen hoppas över vid läsning utan att filen räknas som korrupt.
+
 ### Drop-källor och torrhetsmätare
 `DropSource` på item-mål: NPC eller hiscore-aktivitet, `rate`, ev. `approximate` + `approximateNote`.
 `DryMeter` räknar om till antal drops och visar hur torr man är. `obtainedAtKc` sparas när målet klaras.
@@ -108,7 +115,7 @@ All lagring går via `ConfigManager`, grupp `gielinorgoals` (`GielinorGoalsConfi
 
 | Nyckel | Nivå | Innehåll |
 |---|---|---|
-| `goals` | RS-profil | mål, `rootIds`, `counters`, `schemaVersion` |
+| `goals` | RS-profil | mål, `rootIds`, `counters`, `pinnedIds`, `schemaVersion` |
 | `goalsCorruptBackup` | RS-profil | rådata som inte gick att läsa (sparas innan något skrivs över) |
 | `goalsBackupBeforeV<N>` | RS-profil | rådata före migrering till version N |
 | `bankCache`, `seedVaultCache` | RS-profil | `ContainerCache` (skrivs av `ItemTracker` på klienttråden) |
@@ -118,7 +125,7 @@ All lagring går via `ConfigManager`, grupp `gielinorgoals` (`GielinorGoalsConfi
 En fil med **högre** schemaversion än pluginet känner till laddas skrivskyddad i stället för att
 sparas över (därför höjs versionen även för rena fälttillägg).
 
-### Schemaversioner (`SchemaMigrator.CURRENT_VERSION = 16`)
+### Schemaversioner (`SchemaMigrator.CURRENT_VERSION = 17`)
 | V | Tillägg |
 |---|---|
 | 1 | manuella mål |
@@ -137,6 +144,7 @@ sparas över (därför höjs versionen även för rena fälttillägg).
 | 14 | `countsAlso` på item-krav |
 | 15 | `doneWhenAll` |
 | 16 | `approximate`, `approximateNote` på drop-källor |
+| 17 | sektionen `pinnedIds` (fästa mål, högst 5) |
 
 ### Lägga till en migrering
 1. Höj `CURRENT_VERSION` och lägg en rad i versionshistoriken i `SchemaMigrator`.

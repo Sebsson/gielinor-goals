@@ -35,6 +35,7 @@ import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalEvaluator;
 import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.GoalTree;
+import com.gielinorgoals.model.PinnedGoals;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
 import com.gielinorgoals.model.Requirement;
@@ -110,6 +111,10 @@ public class GoalManager
 	private ActivityCounters counters = new ActivityCounters();
 	@Getter
 	private LoadResult.Status loadStatus = LoadResult.Status.OK;
+	// Mål fästa på skärmen för den laddade profilen; sparas tillsammans med målen.
+	private PinnedGoals pinned = new PinnedGoals();
+	// Config unpinCompleted: klara mål lossas när de sparas.
+	private boolean unpinCompleted = true;
 
 	// Senaste spelläget och vilken profil det hör till.
 	private GameData gameData = GameData.EMPTY;
@@ -234,6 +239,7 @@ public class GoalManager
 		loadStatus = result.getStatus();
 		tree = result.getTree();
 		counters = result.getCounters();
+		pinned = result.getPinned();
 
 		if (result.getStatus() == LoadResult.Status.CORRUPT)
 		{
@@ -260,6 +266,7 @@ public class GoalManager
 	public void unload()
 	{
 		counters = new ActivityCounters();
+		pinned = new PinnedGoals();
 		profileKey = null;
 		tree = new GoalTree();
 		loadStatus = LoadResult.Status.OK;
@@ -1185,12 +1192,115 @@ public class GoalManager
 			return;
 		}
 
+		// Alla ändringar sparas härifrån, så borttagna och klara mål lossas på ett ställe.
+		releasePins();
 		// ConfigManager håller värdet i minnet och skriver till disk själv i bakgrunden.
 		storage.set(profileKey, GOALS_KEY,
-			serializer.serialize(tree, counters));
+			serializer.serialize(tree, counters, pinned));
 		revision++;
 		// En lyckad sparning ersätter korrupt data, så varningen behövs inte längre.
 		loadStatus = LoadResult.Status.OK;
+	}
+
+	/**
+	 * Fäster målet sist bland de fästa.
+	 */
+	public PinnedGoals.PinResult pin(String id)
+	{
+		Goal goal = tree.find(id);
+		if (!isEditable() || goal == null)
+		{
+			return PinnedGoals.PinResult.UNAVAILABLE;
+		}
+		if (goal.isCompleted())
+		{
+			return PinnedGoals.PinResult.COMPLETED;
+		}
+		PinnedGoals.PinResult result = pinned.pin(id);
+		if (result == PinnedGoals.PinResult.PINNED)
+		{
+			pinsChanged();
+		}
+		return result;
+	}
+
+	public boolean unpin(String id)
+	{
+		if (!isEditable() || !pinned.unpin(id))
+		{
+			return false;
+		}
+		pinsChanged();
+		return true;
+	}
+
+	/**
+	 * Flyttar ett fäst mål {@code delta} steg i visningsordningen (negativt = uppåt).
+	 */
+	public boolean movePin(String id, int delta)
+	{
+		if (!isEditable() || !pinned.move(id, delta))
+		{
+			return false;
+		}
+		pinsChanged();
+		return true;
+	}
+
+	public boolean isPinned(String id)
+	{
+		return pinned.contains(id);
+	}
+
+	public boolean canPinMore()
+	{
+		return pinned.size() < PinnedGoals.MAX;
+	}
+
+	/**
+	 * De fästa målen i visningsordning.
+	 */
+	public List<Goal> getPinnedGoals()
+	{
+		List<Goal> goals = new ArrayList<>();
+		for (String id : pinned.getIds())
+		{
+			Goal goal = tree.find(id);
+			if (goal != null)
+			{
+				goals.add(goal);
+			}
+		}
+		return goals;
+	}
+
+	/**
+	 * Config unpinCompleted. Slås den på lossas fästa mål som redan är klara direkt.
+	 */
+	public void setUnpinCompleted(boolean unpinCompleted)
+	{
+		boolean wasOff = !this.unpinCompleted;
+		this.unpinCompleted = unpinCompleted;
+		if (wasOff && unpinCompleted && isEditable() && releasePins())
+		{
+			pinsChanged();
+		}
+	}
+
+	// Lossar borttagna mål, och klara mål om unpinCompleted är på.
+	private boolean releasePins()
+	{
+		return pinned.retainOnly(id ->
+		{
+			Goal goal = tree.find(id);
+			return goal != null && !(unpinCompleted && goal.isCompleted());
+		});
+	}
+
+	private void pinsChanged()
+	{
+		save();
+		listener.run();
 	}
 
 	@Nullable

@@ -27,6 +27,7 @@ package com.gielinorgoals.persistence;
 import com.gielinorgoals.model.ActivityCounters;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
+import com.gielinorgoals.model.PinnedGoals;
 import com.gielinorgoals.model.Requirement;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -50,6 +51,7 @@ public class GoalSerializer
 	static final String GOALS_FIELD = "goals";
 	static final String ROOT_IDS_FIELD = "rootIds";
 	static final String COUNTERS_FIELD = "counters";
+	static final String PINNED_IDS_FIELD = "pinnedIds";
 	private static final Type COUNTERS_TYPE = new TypeToken<java.util.LinkedHashMap<String, ActivityCounters.Counter>>()
 	{
 	}.getType();
@@ -79,6 +81,11 @@ public class GoalSerializer
 
 	public String serialize(GoalTree tree, ActivityCounters counters)
 	{
+		return serialize(tree, counters, new PinnedGoals());
+	}
+
+	public String serialize(GoalTree tree, ActivityCounters counters, PinnedGoals pinned)
+	{
 		JsonObject root = new JsonObject();
 		root.addProperty(SchemaMigrator.VERSION_FIELD, SchemaMigrator.CURRENT_VERSION);
 		root.add(ROOT_IDS_FIELD, gson.toJsonTree(tree.getRootIds(), ROOT_IDS_TYPE));
@@ -88,6 +95,10 @@ public class GoalSerializer
 		{
 			root.add(COUNTERS_FIELD, gson.toJsonTree(new java.util.LinkedHashMap<>(counters.asMap()), COUNTERS_TYPE));
 		}
+		if (!pinned.isEmpty())
+		{
+			root.add(PINNED_IDS_FIELD, gson.toJsonTree(pinned.getIds(), ROOT_IDS_TYPE));
+		}
 		return gson.toJson(root);
 	}
 
@@ -95,7 +106,7 @@ public class GoalSerializer
 	{
 		if (json == null || json.trim().isEmpty())
 		{
-			return new LoadResult(LoadResult.Status.OK, new GoalTree(), false, new ActivityCounters());
+			return new LoadResult(LoadResult.Status.OK, new GoalTree(), false, new ActivityCounters(), new PinnedGoals());
 		}
 
 		try
@@ -133,8 +144,12 @@ public class GoalSerializer
 			java.util.LinkedHashMap<String, ActivityCounters.Counter> counters =
 				gson.fromJson(root.get(COUNTERS_FIELD), COUNTERS_TYPE);
 			// load() lagar trasiga kopplingar och gör mål utan förälder till rötter.
-			return new LoadResult(status, GoalTree.load(rootIds, goals), migrated,
-				new ActivityCounters(counters == null ? new java.util.LinkedHashMap<>() : counters));
+			GoalTree tree = GoalTree.load(rootIds, goals);
+			PinnedGoals pinned = readPinned(root.get(PINNED_IDS_FIELD));
+			// Fästningar på mål som inte finns (t.ex. handredigerad fil) släpps direkt.
+			pinned.retainOnly(id -> tree.find(id) != null);
+			return new LoadResult(status, tree, migrated,
+				new ActivityCounters(counters == null ? new java.util.LinkedHashMap<>() : counters), pinned);
 		}
 		catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
 		{
@@ -144,7 +159,24 @@ public class GoalSerializer
 
 	private static LoadResult corrupt()
 	{
-		return new LoadResult(LoadResult.Status.CORRUPT, new GoalTree(), false, new ActivityCounters());
+		return new LoadResult(LoadResult.Status.CORRUPT, new GoalTree(), false, new ActivityCounters(), new PinnedGoals());
+	}
+
+	// Fästningarna är bara visning: en trasig lista ger inga fästa mål, inte en korrupt fil.
+	private static PinnedGoals readPinned(@Nullable JsonElement element)
+	{
+		List<String> ids = new ArrayList<>();
+		if (element != null && element.isJsonArray())
+		{
+			for (JsonElement id : element.getAsJsonArray())
+			{
+				if (id != null && id.isJsonPrimitive() && id.getAsJsonPrimitive().isString())
+				{
+					ids.add(id.getAsString());
+				}
+			}
+		}
+		return new PinnedGoals(ids);
 	}
 
 	// Gson hoppar över konstruktorn, så saknade fält och null-poster rättas till här.

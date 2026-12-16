@@ -126,3 +126,14 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-11-23
 - **Varför:** "Update from template" ska kunna säga att något har ändrats och vad.
 - **Konsekvens:** `templateVersion` sparas på template-roten (schema 13).
+
+### D20. Fästa mål på skärmen (mini-tracker, issue #5)
+- **Beslut:**
+  1. **Visningsform** väljs i config. Standard är en **overlay-panel** (en rad per fäst mål med ikon, titel, "1 240 / 5 000" och progressbar, flyttbar som XP-trackerns canvas). Alternativet är **InfoBox** (ikon + kort text, detaljer i tooltipen) via `InfoBoxManager`.
+  2. **Högst 5 fästa mål** samtidigt. Ett försök att fästa ett sjätte ger ett tydligt meddelande.
+  3. Fästningen **sparas per RS-profil** och finns kvar efter omstart. Ett borttaget mål lossas automatiskt.
+  4. **Typspecifik extrainfo:** drop-mål visar torrhetsmätarens kortform och KC-mål sitt KC. ETA kommer med #7; raden byggs så att en extra rad är lätt att lägga till.
+  5. **När ett fäst mål klaras** visar raden ✓ och pulsar kort. Config `unpinCompleted` (standard på) lossar det sedan automatiskt; är den av ligger det kvar nedtonat.
+- **Datum:** 2026-12-16
+- **Varför:** Användningsfallet är att se t.ex. blood runes "1 240 / 5 000" medan man spelar utan att öppna panelen, som när man fäster XP i XP-trackern. InfoBox passar den som redan har många infoboxar; overlay-panelen ger plats för progressbar och extrainfo.
+- **Konsekvens:** Ordnad lista `pinnedIds` i profilens målfil (schema 17), så att fästningen följer målen, sparas i samma skrivning och blir skrivskyddad med resten av en nyare fil. Klara mål går inte att fästa. Lossningen av borttagna och klara mål sker när målen sparas. Overlayens värden räknas om när progressen ändras, aldrig per frame.

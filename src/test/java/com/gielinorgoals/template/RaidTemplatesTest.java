@@ -126,7 +126,7 @@ public class RaidTemplatesTest
 		DropSource back = loaded.find(scythe.getId()).getDropSource();
 		assertTrue(back.isApproximate());
 		assertEquals(scythe.getDropSource().getApproximateNote(), back.getApproximateNote());
-		assertEquals(16, SchemaMigrator.CURRENT_VERSION);
+		assertTrue(SchemaMigrator.CURRENT_VERSION >= 16);
 
 		// Export till en egen template och tillbaka behåller flaggan och förklaringen.
 		Goal root = tree.getRoots().get(0);

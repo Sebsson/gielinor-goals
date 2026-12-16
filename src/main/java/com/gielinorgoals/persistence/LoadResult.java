@@ -27,6 +27,7 @@ package com.gielinorgoals.persistence;
 import com.gielinorgoals.model.ActivityCounters;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
+import com.gielinorgoals.model.PinnedGoals;
 import java.util.List;
 import lombok.Value;
 
@@ -51,6 +52,8 @@ public class LoadResult
 	boolean migrated;
 	// Nuvarande värden per aktivitet; tomt för filer utan räknare.
 	ActivityCounters counters;
+	// Mål fästa på skärmen; tomt för filer utan fästningar.
+	PinnedGoals pinned;
 
 	/**
 	 * Rotmålen, för enkel åtkomst i tester och kod som bara bryr sig om översta nivån.

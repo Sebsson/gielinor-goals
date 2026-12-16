@@ -566,4 +566,44 @@ public class GoalSerializerTest
 		Goal third = serializer.deserialize(serializer.serialize(reloaded.getTree())).getTree().find("a");
 		assertEquals(com.gielinorgoals.model.GoalIcon.activity(HiscoreSkill.THE_HUEYCOATL), third.getIcon());
 	}
+
+	@Test
+	public void pinnedIdsRoundTripInOrder()
+	{
+		GoalTree tree = new GoalTree();
+		Goal a = new Goal("A");
+		Goal b = new Goal("B");
+		tree.add(null, a);
+		tree.add(null, b);
+		com.gielinorgoals.model.PinnedGoals pinned = new com.gielinorgoals.model.PinnedGoals(List.of(b.getId(), a.getId()));
+
+		String json = serializer.serialize(tree, new ActivityCounters(), pinned);
+		LoadResult result = serializer.deserialize(json);
+
+		assertEquals(List.of(b.getId(), a.getId()), result.getPinned().getIds());
+	}
+
+	@Test
+	public void noPinnedSectionWithoutPins()
+	{
+		String json = serializer.serialize(new GoalTree(), new ActivityCounters());
+		assertFalse(new Gson().fromJson(json, JsonObject.class).has("pinnedIds"));
+	}
+
+	@Test
+	public void unknownAndMalformedPinsAreDropped()
+	{
+		String json = "{\"schemaVersion\":" + SchemaMigrator.CURRENT_VERSION + ",\"rootIds\":[\"a\"],"
+			+ "\"goals\":[{\"id\":\"a\",\"title\":\"A\",\"childIds\":[]}],"
+			+ "\"pinnedIds\":[\"gone\",\"a\",3,{\"x\":1}]}";
+		LoadResult result = serializer.deserialize(json);
+		assertEquals(LoadResult.Status.OK, result.getStatus());
+		assertEquals(List.of("a"), result.getPinned().getIds());
+
+		String broken = "{\"schemaVersion\":" + SchemaMigrator.CURRENT_VERSION + ",\"rootIds\":[\"a\"],"
+			+ "\"goals\":[{\"id\":\"a\",\"title\":\"A\",\"childIds\":[]}],\"pinnedIds\":\"a\"}";
+		LoadResult brokenResult = serializer.deserialize(broken);
+		assertEquals("en trasig fästlista ska inte göra filen korrupt", LoadResult.Status.OK, brokenResult.getStatus());
+		assertTrue(brokenResult.getPinned().isEmpty());
+	}
 }

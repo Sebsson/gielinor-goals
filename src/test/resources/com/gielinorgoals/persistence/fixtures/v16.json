@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 16,
+  "rootIds": ["runes"],
+  "goals": [
+    {"id": "runes", "title": "Blood runes", "childIds": [],
+      "requirement": {"type": "ITEM", "itemId": 565, "itemName": "Blood rune", "quantity": 5000}}
+  ],
+  "counters": {"hiscore:ZULRAH": {"value": 12, "source": "CHAT", "updatedAt": 1740000000000}}
+}

@@ -116,6 +116,15 @@ public class MigrationFixturesTest
 		assertEquals("quest:17", tree.find("cook").getTemplateNodeKey());
 	}
 
+	@Test
+	public void version16GetsNoPinnedGoals()
+	{
+		LoadResult result = loadResult("v16");
+		assertEquals("Blood runes", result.getTree().find("runes").getTitle());
+		assertTrue(result.getPinned().isEmpty());
+		assertEquals(12, result.getCounters().value("hiscore:ZULRAH"));
+	}
+
 	private GoalTree load(String name)
 	{
 		return loadResult(name).getTree();
@@ -128,7 +137,7 @@ public class MigrationFixturesTest
 		assertEquals(name, LoadResult.Status.OK, result.getStatus());
 		assertTrue(name, result.isMigrated());
 
-		String saved = serializer.serialize(result.getTree(), result.getCounters());
+		String saved = serializer.serialize(result.getTree(), result.getCounters(), result.getPinned());
 		assertEquals(SchemaMigrator.CURRENT_VERSION, new Gson().fromJson(saved, JsonObject.class).get("schemaVersion").getAsInt());
 		LoadResult again = serializer.deserialize(saved);
 		assertEquals(LoadResult.Status.OK, again.getStatus());
@@ -144,6 +153,7 @@ public class MigrationFixturesTest
 			assertEquals(goal.getChildIds(), copy.getChildIds());
 		}
 		assertEquals(result.getCounters().asMap().keySet(), again.getCounters().asMap().keySet());
+		assertEquals(result.getPinned().getIds(), again.getPinned().getIds());
 		return again;
 	}
 
