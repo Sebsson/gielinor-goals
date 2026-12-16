@@ -75,6 +75,8 @@ For diary goals, open that diary's journal in game and each task is added as a s
 | Sub-goal sound / Main goal sound | Trophy ding / Fanfare | The sounds for sub-goals and top-level goals |
 | Show time to complete | On | Show how many days each goal took, when both dates are known |
 | Fetch from hiscores | On | Look up kill counts, clues and activities on the official OSRS hiscores |
+| Show pinned goals as | Overlay panel | Pinned goals in an overlay panel with progress bars, or one info box per goal |
+| Unpin completed goals | On | Unpin a goal after it is completed. When off, it stays pinned and dimmed |
 
 ## How it works
 
