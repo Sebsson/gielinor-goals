@@ -95,6 +95,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-11-20
 - **Varför:** Föremål förbrukas och XP-mål ska inte "ångras" (t.ex. barrows gloves som används).
 - **Konsekvens:** Bara användaren kan avbocka. `countsAlso` och `doneWhen` finns för förbrukade resurser.
+- Undantag (D3, 2026-12-16): ett aggregerat mål utan eget krav öppnas igen när ett av dess delmål avmarkeras manuellt och alla delmål inte längre är klara. Det gäller inte om det avmarkerade delmålets krav redan är uppfyllt i spelet.
 
 ### D15. Profilbyten skyddas
 - **Beslut:** All speldata bär sin RS-profil och ignoreras om en annan profil är laddad. Dialoger fångar profilen (`ProfileGuard`).
