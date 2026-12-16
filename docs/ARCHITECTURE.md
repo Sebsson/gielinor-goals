@@ -9,12 +9,12 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 
 | Paket | Ansvar |
 |---|---|
-| *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `CompletionSound`, `ProfileGuard`. |
+| *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`. |
 | `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
 | `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker`, `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault). |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen. |
-| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
+| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
 | `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
 
 ## 2. Datamodell
@@ -73,6 +73,13 @@ sparning lossas mål som inte längre finns, och klara mål om config `unpinComp
 (`GoalManager.setUnpinCompleted`, ska sättas innan profilen laddas). Okända eller trasiga poster
 i filen hoppas över vid läsning utan att filen räknas som korrupt.
 
+Visning (`ui`): pluginet bygger `PinnedRow` med `PinnedRows` i `onGoalsChanged` (EDT, alltså bara när
+målen eller progressen ändrats; item-mål via `ItemTracker` som vanligt). `PinnedGoalsDisplay` lägger
+till ✓-pulsen och raden för ett klart mål som just lossats (`CELEBRATE_MS`), och skickar vidare
+raderna bara när de ändrats. `PinnedIcons` hämtar ikonerna en gång. `PinnedGoalsOverlay` ritar
+färdiga rader (layouten görs en gång per ny lista) och sätter högerklicksmenyn efter raden under
+musen; `PinnedGoalInfoBoxes` visar dem som infoboxar. Config `pinnedDisplay` och `unpinCompleted`.
+
 ### Drop-källor och torrhetsmätare
 `DropSource` på item-mål: NPC eller hiscore-aktivitet, `rate`, ev. `approximate` + `approximateNote`.
 `DryMeter` räknar om till antal drops och visar hur torr man är. `obtainedAtKc` sparas när målet klaras.
@@ -91,7 +98,7 @@ RuneLite-events (klienttråd)
       → resultat till GoalManager.recordHiscores på EDT
 
 GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listener
-  → onGoalsChanged: panel.rebuild(), kartfönstret, NextGoalOverlay-poster
+  → onGoalsChanged: panel.rebuild(), kartfönstret, NextGoalOverlay-poster, fästa mål (PinnedRows)
   → completionListener: GoalCompletionNotifier → NotificationQueue → GoalCompletedOverlay
       (ritas på klienttråden; ljud via clientThread.invokeLater(client::playSoundEffect))
 ```

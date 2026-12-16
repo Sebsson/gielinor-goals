@@ -208,6 +208,34 @@ Inga wield-krav.
 
 ---
 
+## 13. Fästa mål
+
+- [ ] Högerklicka på ett item-mål (t.ex. 5,000 Blood rune) → **Pin to screen**. En nål syns på raden och
+      en panel visas i spelet med ikon, titel, "1,240 / 5,000" och progressbar.
+- [ ] Crafta runor → siffran och baren uppdateras direkt (nästa tick), utan att panelen öppnas.
+- [ ] Fäst ett skill-, ett KC- och ett drop-mål. KC-målet visar "123 / 500 kc", drop-målet en extra
+      rad med torrhetsmätaren ("300 kc · 0.6× rate").
+- [ ] Fäst från kartan (högerklick på en nod → **Pin to screen**), och lossa där med **Unpin**.
+- [ ] Försök fästa ett sjätte mål → meddelande om att högst fem går.
+- [ ] Ordning: högerklick på en rad i overlayen → **Move up** / **Move down** / **Unpin**; i panelen
+      → **Move up in pinned** / **Move down in pinned**.
+- [ ] Dra overlayen (Alt + dra) till en annan plats; den stannar där efter omstart.
+- [ ] Config **Pinned goals** → **Show pinned goals as**: **Info boxes** → en infobox per mål med
+      procent och detaljer i tooltipen, högerklick → **Unpin**. Tillbaka till **Overlay panel**.
+- [ ] Starta om klienten → samma fästa mål i samma ordning.
+- [ ] Byt konto/profil → det andra kontots fästa mål (eller inga); inget från förra kontot syns.
+- [ ] Klara ett fäst mål med **Unpin completed goals** på → raden visar en bock, pulsar grönt några
+      sekunder och försvinner.
+- [ ] Samma med inställningen av → raden pulsar och ligger kvar nedtonad med bock. Slå på
+      inställningen → raden lossas.
+- [ ] Ta bort ett fäst mål → det försvinner från overlayen.
+- [ ] Klara mål har inget **Pin to screen** i menyn.
+- [ ] Stäng av pluginet → overlay och infoboxar försvinner.
+
+**Utforskande frågor:** Var panelen lagom stor? Saknade du något på raderna (t.ex. ETA)?
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

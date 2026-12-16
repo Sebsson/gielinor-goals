@@ -30,6 +30,7 @@ import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.KillCountRequirement;
+import com.gielinorgoals.model.PinnedGoals;
 import com.gielinorgoals.template.TemplateUpdates;
 import java.awt.Component;
 import java.util.List;
@@ -107,6 +108,7 @@ final class GoalActions
 		boolean lockedByGame = progress != null && progress.isComplete() || goalManager.isDoneByOtherGoal(goal);
 		menu.add(item(goal.isCompleted() ? "Mark as not done" : "Mark as done", !lockedByGame,
 			() -> goalManager.setCompleted(id, !goal.isCompleted())));
+		addPinItems(menu, context);
 
 		if (context.ordering)
 		{
@@ -161,6 +163,37 @@ final class GoalActions
 		menu.addSeparator();
 		menu.add(item("Delete", true, this::delete));
 		return menu;
+	}
+
+	// Fästa på skärmen (D20). Klara mål kan inte fästas; ordningen ändras bara i panelen.
+	private void addPinItems(JPopupMenu menu, Context context)
+	{
+		String id = goal.getId();
+		if (goalManager.isPinned(id))
+		{
+			menu.add(item("Unpin", true, () -> goalManager.unpin(id)));
+			if (context.ordering)
+			{
+				List<Goal> pinned = goalManager.getPinnedGoals();
+				int index = pinned.indexOf(goal);
+				menu.add(item("Move up in pinned", index > 0, () -> goalManager.movePin(id, -1)));
+				menu.add(item("Move down in pinned", index >= 0 && index < pinned.size() - 1,
+					() -> goalManager.movePin(id, 1)));
+			}
+		}
+		else if (!goal.isCompleted())
+		{
+			menu.add(item("Pin to screen", true, this::pin));
+		}
+	}
+
+	private void pin()
+	{
+		if (goalManager.pin(goal.getId()) == PinnedGoals.PinResult.LIMIT_REACHED)
+		{
+			JOptionPane.showMessageDialog(owner, "You can pin at most " + PinnedGoals.MAX
+				+ " goals. Unpin one first.", "Pin to screen", JOptionPane.INFORMATION_MESSAGE);
+		}
 	}
 
 	/**

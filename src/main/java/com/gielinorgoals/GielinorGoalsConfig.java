@@ -41,6 +41,8 @@ public interface GielinorGoalsConfig extends Config
 	String SHOW_TIME_TO_COMPLETE_KEY = "showTimeToComplete";
 	String FETCH_HISCORES_KEY = "fetchHiscores";
 	String MAP_WINDOW_BOUNDS_KEY = "mapWindowBounds";
+	String PINNED_DISPLAY_KEY = "pinnedDisplay";
+	String UNPIN_COMPLETED_KEY = "unpinCompleted";
 
 	@ConfigItem(
 		keyName = HIDE_COMPLETED_KEY,
@@ -195,6 +197,37 @@ public interface GielinorGoalsConfig extends Config
 		section = killCountSection
 	)
 	default boolean fetchHiscores()
+	{
+		return true;
+	}
+
+	@ConfigSection(
+		name = "Pinned goals",
+		description = "Goals pinned to the screen with right-click > Pin to screen",
+		position = 40
+	)
+	String pinnedSection = "pinned";
+
+	@ConfigItem(
+		keyName = PINNED_DISPLAY_KEY,
+		name = "Show pinned goals as",
+		description = "An overlay panel with progress bars, or one info box per goal",
+		position = 41,
+		section = pinnedSection
+	)
+	default PinnedDisplay pinnedDisplay()
+	{
+		return PinnedDisplay.OVERLAY;
+	}
+
+	@ConfigItem(
+		keyName = UNPIN_COMPLETED_KEY,
+		name = "Unpin completed goals",
+		description = "Unpin a goal after it is completed. When off, it stays pinned and dimmed",
+		position = 42,
+		section = pinnedSection
+	)
+	default boolean unpinCompleted()
 	{
 		return true;
 	}

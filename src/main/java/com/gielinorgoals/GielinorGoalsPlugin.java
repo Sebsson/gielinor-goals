@@ -45,6 +45,12 @@ import com.gielinorgoals.ui.GoalCompletionNotifier;
 import com.gielinorgoals.ui.DialogServices;
 import com.gielinorgoals.ui.GoalMapWindow;
 import com.gielinorgoals.ui.NextGoalOverlay;
+import com.gielinorgoals.ui.PinnedGoalInfoBoxes;
+import com.gielinorgoals.ui.PinnedGoalsDisplay;
+import com.gielinorgoals.ui.PinnedGoalsOverlay;
+import com.gielinorgoals.ui.PinnedIcons;
+import com.gielinorgoals.ui.PinnedRow;
+import com.gielinorgoals.ui.PinnedRows;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -79,6 +85,7 @@ import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.InfoBoxMenuClicked;
 import net.runelite.client.events.NpcLootReceived;
 import net.runelite.client.events.OverlayMenuClicked;
 import net.runelite.client.events.RuneScapeProfileChanged;
@@ -141,6 +148,18 @@ public class GielinorGoalsPlugin extends Plugin
 
 	@Inject
 	private GoalCompletionNotifier completionNotifier;
+
+	@Inject
+	private PinnedGoalsOverlay pinnedGoalsOverlay;
+
+	@Inject
+	private PinnedGoalInfoBoxes pinnedGoalInfoBoxes;
+
+	@Inject
+	private PinnedIcons pinnedIcons;
+
+	// Fästa mål (D20): rader och puls. Skapas i startUp. EDT.
+	private PinnedGoalsDisplay pinnedDisplay;
 
 	@Inject
 	private InitialSync initialSync;
@@ -215,6 +234,7 @@ public class GielinorGoalsPlugin extends Plugin
 		clientToolbar.addNavigation(navigationButton);
 		overlayManager.add(nextGoalOverlay);
 		overlayManager.add(goalCompletedOverlay);
+		startPinnedGoals(icon);
 
 		// Mål som klarades medan pluginet var avstängt ska inte ge popups.
 		initialSync.start();
@@ -236,6 +256,7 @@ public class GielinorGoalsPlugin extends Plugin
 		});
 		overlayManager.remove(nextGoalOverlay);
 		overlayManager.remove(goalCompletedOverlay);
+		stopPinnedGoals();
 		completionNotifier.clear();
 		nextGoalOverlay.setEntries(Collections.emptyList());
 		goalManager.setListener(() ->
@@ -479,6 +500,92 @@ public class GielinorGoalsPlugin extends Plugin
 		nextGoalOverlay.setEntries(goalManager.hasProfile()
 			? NextGoals.select(goalManager.getTree(), goalManager::getProgress, config.overlayGoalCount())
 			: Collections.emptyList());
+		updatePinnedGoals();
+	}
+
+	// Fästa mål. Lossning av klara mål styrs av config, som måste vara satt innan profilen laddas.
+	private void startPinnedGoals(BufferedImage icon)
+	{
+		goalManager.setUnpinCompleted(config.unpinCompleted());
+		pinnedDisplay = new PinnedGoalsDisplay(System::currentTimeMillis, delay ->
+		{
+			javax.swing.Timer timer = new javax.swing.Timer(delay + 50, e ->
+			{
+				if (pinnedDisplay != null)
+				{
+					pinnedDisplay.expire();
+				}
+			});
+			timer.setRepeats(false);
+			timer.start();
+		});
+		pinnedDisplay.addListener(this::showPinnedRows);
+		pinnedGoalInfoBoxes.init(this, icon);
+		pinnedIcons.setOnLoaded(pinnedGoalInfoBoxes::imageLoaded);
+		pinnedGoalsOverlay.setEnabled(config.pinnedDisplay() == PinnedDisplay.OVERLAY);
+		overlayManager.add(pinnedGoalsOverlay);
+	}
+
+	private void stopPinnedGoals()
+	{
+		overlayManager.remove(pinnedGoalsOverlay);
+		pinnedGoalsOverlay.setRows(Collections.emptyList());
+		pinnedGoalInfoBoxes.clear();
+		pinnedIcons.setOnLoaded((id, image) ->
+		{
+		});
+		pinnedIcons.clear();
+		// En väntande timer gör inget när visningen är borta.
+		pinnedDisplay = null;
+	}
+
+	// Räknas om när målen eller progressen ändras (t.ex. när inventory ändras vid crafting),
+	// aldrig per frame. Oförändrade rader lämnas inte vidare. EDT.
+	private void updatePinnedGoals()
+	{
+		if (pinnedDisplay == null)
+		{
+			return;
+		}
+		if (!goalManager.hasProfile())
+		{
+			pinnedDisplay.update(null, Collections.emptyList(), id -> null);
+			return;
+		}
+		List<PinnedRow> rows = PinnedRows.build(goalManager.getPinnedGoals(), goalManager.getTree(),
+			goalManager::getProgress, goalManager.getCounters()::value);
+		pinnedDisplay.update(goalManager.getProfileKey(), rows, id ->
+		{
+			Goal goal = goalManager.getTree().find(id);
+			return goal == null ? null : PinnedRows.row(goal, goalManager.getTree(), goalManager::getProgress,
+				goalManager.getCounters()::value);
+		});
+	}
+
+	// Nya rader till den visningsform som är vald. EDT.
+	private void showPinnedRows(List<PinnedRow> rows)
+	{
+		pinnedIcons.prepare(rows);
+		pinnedGoalsOverlay.setRows(rows);
+		if (config.pinnedDisplay() == PinnedDisplay.INFOBOX)
+		{
+			pinnedGoalInfoBoxes.show(rows);
+		}
+		else
+		{
+			pinnedGoalInfoBoxes.clear();
+		}
+	}
+
+	@Subscribe
+	public void onInfoBoxMenuClicked(InfoBoxMenuClicked event)
+	{
+		if (event.getInfoBox() instanceof PinnedGoalInfoBoxes.PinnedInfoBox
+			&& PinnedGoalInfoBoxes.UNPIN.equals(event.getEntry().getOption()))
+		{
+			String goalId = ((PinnedGoalInfoBoxes.PinnedInfoBox) event.getInfoBox()).getRow().getGoalId();
+			SwingUtilities.invokeLater(() -> goalManager.unpin(goalId));
+		}
 	}
 
 	// Knappen "Map" i panelen; ett nytt klick tar fram det befintliga fönstret. EDT.
@@ -547,6 +654,12 @@ public class GielinorGoalsPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (GielinorGoalsConfig.GROUP.equals(event.getGroup())
+			&& (GielinorGoalsConfig.PINNED_DISPLAY_KEY.equals(event.getKey())
+			|| GielinorGoalsConfig.UNPIN_COMPLETED_KEY.equals(event.getKey())))
+		{
+			SwingUtilities.invokeLater(this::pinnedConfigChanged);
+		}
+		if (GielinorGoalsConfig.GROUP.equals(event.getGroup())
 			&& (GielinorGoalsConfig.HIDE_COMPLETED_KEY.equals(event.getKey())
 			|| GielinorGoalsConfig.OVERLAY_GOAL_COUNT_KEY.equals(event.getKey())
 			|| GielinorGoalsConfig.SHOW_TIME_TO_COMPLETE_KEY.equals(event.getKey())))
@@ -559,6 +672,19 @@ public class GielinorGoalsPlugin extends Plugin
 				}
 			});
 		}
+	}
+
+	// Byte av visningsform eller unpinCompleted. EDT.
+	private void pinnedConfigChanged()
+	{
+		if (pinnedDisplay == null)
+		{
+			return;
+		}
+		pinnedGoalsOverlay.setEnabled(config.pinnedDisplay() == PinnedDisplay.OVERLAY);
+		// Slås lossningen på lossas redan klara mål, och lyssnaren ritar om.
+		goalManager.setUnpinCompleted(config.unpinCompleted());
+		showPinnedRows(pinnedDisplay.getRows());
 	}
 
 	@Provides

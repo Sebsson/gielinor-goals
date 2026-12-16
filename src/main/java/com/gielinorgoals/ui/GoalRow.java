@@ -79,6 +79,7 @@ class GoalRow extends JPanel
 	private static final Color LIFTED_COLOR = ColorScheme.MEDIUM_GRAY_COLOR;
 	// Liten länkikon för delmål som finns under flera föräldrar; ritas en gång.
 	static final ImageIcon LINK_ICON = new ImageIcon(drawLinkIcon());
+	static final ImageIcon PIN_ICON = new ImageIcon(drawPinIcon());
 
 	private final Goal goal;
 	// Föräldern raden visas under och dess förälder; null betyder rotnivå.
@@ -183,11 +184,24 @@ class GoalRow extends JPanel
 
 		JPanel right = new JPanel(new BorderLayout(3, 0));
 		right.setOpaque(false);
+		// Märken före menyknappen: fäst på skärmen och delat mål.
+		JPanel badges = new JPanel(new BorderLayout(3, 0));
+		badges.setOpaque(false);
+		if (goalManager.isPinned(goal.getId()))
+		{
+			JLabel pin = new JLabel(PIN_ICON);
+			pin.setToolTipText("Pinned to screen");
+			badges.add(pin, BorderLayout.WEST);
+		}
 		if (parents.size() > 1)
 		{
 			JLabel link = new JLabel(LINK_ICON);
 			link.setToolTipText("Also under: " + otherParentTitles());
-			right.add(link, BorderLayout.WEST);
+			badges.add(link, BorderLayout.EAST);
+		}
+		if (badges.getComponentCount() > 0)
+		{
+			right.add(badges, BorderLayout.WEST);
 		}
 		right.add(buildMenuButton(), BorderLayout.EAST);
 		// Egna räknare räknas direkt på raden.
@@ -652,6 +666,21 @@ class GoalRow extends JPanel
 		g.rotate(-Math.PI / 4, 6, 6);
 		g.drawRoundRect(0, 4, 7, 4, 4, 4);
 		g.drawRoundRect(5, 4, 7, 4, 4, 4);
+		g.dispose();
+		return image;
+	}
+
+	// En liten nål: rött huvud och en grå spets snett nedåt.
+	private static BufferedImage drawPinIcon()
+	{
+		BufferedImage image = new BufferedImage(12, 12, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(ColorScheme.LIGHT_GRAY_COLOR);
+		g.setStroke(new BasicStroke(1.4f));
+		g.drawLine(5, 6, 1, 10);
+		g.setColor(new Color(220, 60, 50));
+		g.fillOval(4, 1, 7, 7);
 		g.dispose();
 		return image;
 	}
