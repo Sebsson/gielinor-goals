@@ -101,6 +101,34 @@ public class PinnedGoalsDisplayTest
 	}
 
 	@Test
+	public void firstSyncAfterLoginIsQuiet()
+	{
+		display.update(PROFILE, List.of(row("a", 99, false), row("b", 99, false)), unpinned::get);
+
+		// Vid inloggning: a klarades offline och ligger kvar (config av), b lossades (config på).
+		unpinned.put("b", row("b", 100, true));
+		display.update(PROFILE, List.of(row("a", 100, true)), unpinned::get, true);
+
+		assertEquals(List.of("a"), ids(display.getRows()));
+		assertEquals(0, display.getRows().get(0).getPulseStart());
+		assertTrue(scheduled.isEmpty());
+	}
+
+	@Test
+	public void goalDeletedDuringPulseDisappearsAtOnce()
+	{
+		display.update(PROFILE, List.of(row("a", 99, false), row("b", 1, false)), unpinned::get);
+		unpinned.put("a", row("a", 100, true));
+		display.update(PROFILE, List.of(row("b", 1, false)), unpinned::get);
+		assertEquals(List.of("a", "b"), ids(display.getRows()));
+
+		unpinned.remove("a");
+		display.update(PROFILE, List.of(row("b", 1, false)), unpinned::get);
+
+		assertEquals(List.of("b"), ids(display.getRows()));
+	}
+
+	@Test
 	public void manuallyUnpinnedOrRemovedGoalDisappearsAtOnce()
 	{
 		display.update(PROFILE, List.of(row("a", 1, false), row("b", 1, false)), unpinned::get);

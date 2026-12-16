@@ -103,6 +103,16 @@ public final class PinnedGoalsDisplay
 	 */
 	public void update(@Nullable String profileKey, List<PinnedRow> pinned, Function<String, PinnedRow> rowOfUnpinned)
 	{
+		update(profileKey, pinned, rowOfUnpinned, false);
+	}
+
+	/**
+	 * @param quiet true under första synken efter inloggning: mål som klarades offline pulsar
+	 *              inte och lossade mål försvinner direkt (som popupen, D2)
+	 */
+	public void update(@Nullable String profileKey, List<PinnedRow> pinned, Function<String, PinnedRow> rowOfUnpinned,
+		boolean quiet)
+	{
 		long now = clock.getAsLong();
 		boolean comparable = lastPinned != null && Objects.equals(profileKey, this.profileKey);
 		if (!comparable)
@@ -120,7 +130,7 @@ public final class PinnedGoalsDisplay
 			{
 				PinnedRow old = lastPinned.get(i);
 				before.put(old.getGoalId(), old);
-				if (!ids.contains(old.getGoalId()) && !old.isCompleted())
+				if (!quiet && !ids.contains(old.getGoalId()) && !old.isCompleted())
 				{
 					// Lossat för att det klarades (unpinCompleted): ligger kvar under pulsen.
 					PinnedRow now0 = rowOfUnpinned.apply(old.getGoalId());
@@ -134,12 +144,14 @@ public final class PinnedGoalsDisplay
 			for (PinnedRow row : pinned)
 			{
 				PinnedRow old = before.get(row.getGoalId());
-				if (row.isCompleted() && old != null && !old.isCompleted())
+				if (!quiet && row.isCompleted() && old != null && !old.isCompleted())
 				{
 					startPulse(row.getGoalId(), now);
 				}
 			}
 			leaving.keySet().removeAll(ids);
+			// Ett mål som tas bort under pulsen försvinner direkt.
+			leaving.keySet().removeIf(id -> rowOfUnpinned.apply(id) == null);
 		}
 		this.profileKey = profileKey;
 		lastPinned = pinned;

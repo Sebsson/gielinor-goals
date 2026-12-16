@@ -71,6 +71,20 @@ public class PinMenuTest
 		assertNull(find(mapMenu(goal), "Pin to screen"));
 	}
 
+	@Test
+	public void pinItemsAreDisabledForReadOnlyGoals()
+	{
+		// Sparad av en nyare version: läses men går inte att ändra.
+		GoalManager readOnly = TestGoalManagers.withSaved("profile", "{\"schemaVersion\":999,\"rootIds\":[\"a\"],"
+			+ "\"goals\":[{\"id\":\"a\",\"title\":\"A\",\"childIds\":[]}]}");
+		assertFalse(readOnly.isEditable());
+		Goal goal = readOnly.getTree().find("a");
+
+		JPopupMenu menu = new GoalActions(new JPanel(), goal, readOnly.getTree(), readOnly, null)
+			.menu(GoalActions.Context.panel(null, null));
+		assertFalse(find(menu, "Pin to screen").isEnabled());
+	}
+
 	private Goal add(String title)
 	{
 		manager.addGoal(null, title, null, null);

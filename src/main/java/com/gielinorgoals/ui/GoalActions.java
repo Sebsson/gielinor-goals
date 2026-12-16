@@ -169,21 +169,23 @@ final class GoalActions
 	private void addPinItems(JPopupMenu menu, Context context)
 	{
 		String id = goal.getId();
+		// En skrivskyddad fil (sparad av en nyare version) går inte att ändra; valen är gråa.
+		boolean editable = goalManager.isEditable();
 		if (goalManager.isPinned(id))
 		{
-			menu.add(item("Unpin", true, () -> goalManager.unpin(id)));
+			menu.add(item("Unpin", editable, () -> goalManager.unpin(id)));
 			if (context.ordering)
 			{
 				List<Goal> pinned = goalManager.getPinnedGoals();
 				int index = pinned.indexOf(goal);
-				menu.add(item("Move up in pinned", index > 0, () -> goalManager.movePin(id, -1)));
-				menu.add(item("Move down in pinned", index >= 0 && index < pinned.size() - 1,
+				menu.add(item("Move up in pinned", editable && index > 0, () -> goalManager.movePin(id, -1)));
+				menu.add(item("Move down in pinned", editable && index >= 0 && index < pinned.size() - 1,
 					() -> goalManager.movePin(id, 1)));
 			}
 		}
 		else if (!goal.isCompleted())
 		{
-			menu.add(item("Pin to screen", true, this::pin));
+			menu.add(item("Pin to screen", editable, this::pin));
 		}
 	}
 

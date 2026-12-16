@@ -349,7 +349,8 @@ public class PinnedGoalsOverlay extends Overlay
 	private void updateMenu(@Nullable PinnedRow row, int index, int count)
 	{
 		String id = row == null ? null : row.getGoalId();
-		String key = id == null ? null : id + ":" + index + ":" + count;
+		// Titeln ingår, så att menyn följer med om målet byter namn medan musen är kvar.
+		String key = id == null ? null : id + ":" + index + ":" + count + ":" + row.getTitle();
 		if (Objects.equals(key, menuGoalId))
 		{
 			return;

@@ -559,7 +559,7 @@ public class GielinorGoalsPlugin extends Plugin
 			Goal goal = goalManager.getTree().find(id);
 			return goal == null ? null : PinnedRows.row(goal, goalManager.getTree(), goalManager::getProgress,
 				goalManager.getCounters()::value);
-		});
+		}, initialSync.isActive());
 	}
 
 	// Nya rader till den visningsform som är vald. EDT.

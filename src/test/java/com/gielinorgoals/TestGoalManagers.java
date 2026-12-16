@@ -16,7 +16,19 @@ public final class TestGoalManagers
 
 	public static GoalManager inMemory(String profile)
 	{
+		return withSaved(profile, null);
+	}
+
+	/**
+	 * Som {@link #inMemory}, men profilen har redan sparad data (t.ex. från en nyare version).
+	 */
+	public static GoalManager withSaved(String profile, String savedGoals)
+	{
 		Map<String, String> stored = new HashMap<>();
+		if (savedGoals != null)
+		{
+			stored.put(profile + "." + GoalManager.GOALS_KEY, savedGoals);
+		}
 		GoalManager manager = new GoalManager(new GoalManager.Storage()
 		{
 			@Override
