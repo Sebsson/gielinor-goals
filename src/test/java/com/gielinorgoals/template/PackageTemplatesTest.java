@@ -66,10 +66,12 @@ public class PackageTemplatesTest
 	}
 
 	// Unika mål per paket, med quest-kedjorna utfällda per del-template som i dialogen.
+	// Quest cape följer RuneLites Quest-enum (build.gradle: latest.release), så CAPES ändras
+	// när RuneLite lägger till en quest. 377: The Graveyard (quest #192, 2026-11-25) kom i 1.13.10.
 	private static final int EARLY = 211;
 	private static final int MID = 227;
 	private static final int LATE = 248;
-	private static final int CAPES = 376;
+	private static final int CAPES = 377;
 
 	@Test
 	public void partsAlreadyInTheProfileAreLinkedNotCopied()
