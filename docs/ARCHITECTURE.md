@@ -50,7 +50,8 @@ Mål utan krav är manuella (bockas av för hand).
 ### Utvärdering (`GoalEvaluator`)
 - Räknar progress för alla automatiska mål och bockar av de som nått målet. **Spärrat**: ett
   klart mål avmarkeras aldrig automatiskt. Undantag: tas en manuell bock bort öppnas räknarmål
-  ovanför (aggregat utan eget krav och utan `doneWhen`) igen om inte alla deras delmål längre är klara.
+  ovanför (aggregat utan eget krav och utan `doneWhen`) igen om inte alla deras delmål längre är klara,
+  utom när det avmarkerade målets krav redan är uppfyllt i spelet (D14).
 - **Aggregat** (`aggregate = true`) visar "X av Y" direkta delmål; ett aggregat utan eget krav
   klaras när alla direkta delmål är klara. Barn räknas före föräldrar.
 - **`doneWhen`**: lista med template-nycklar; målet klaras när något (eller alla, om
