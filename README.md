@@ -4,8 +4,7 @@ Plan your Old School RuneScape account in the RuneLite sidebar. Goals tick thems
 lay out long grinds for you, and a goal map shows how everything connects. Made with ironmen in mind, useful for any
 account.
 
-<!-- SCREENSHOT: the sidebar panel with a few templates added, one goal expanded and a progress bar visible -->
-<!-- ![The Gielinor Goals panel with goals, sub-goals and progress bars](docs/images/panel.png) -->
+![The Gielinor Goals panel with goals, sub-goals and progress bars](docs/images/panel.png)
 
 ## Features
 
@@ -40,15 +39,16 @@ account.
   groups, pan and zoom, search, and highlighting of everything a goal needs and unlocks. Click a goal for its
   details, double-click to edit, right-click for the same menu as in the panel.
 - **Next goals overlay.** An optional overlay shows your next few goals and how close you are.
+- **Pinned goals.** Right-click a goal and choose **Pin to screen** to keep up to five goals in the game view, with
+  their progress, in a movable panel or as infoboxes.
 - **Open on wiki.** Most goals link to their OSRS Wiki page.
 - **One list per account.** Every RuneScape account and game mode has its own goals, stored in your RuneLite profile.
 
-<!-- SCREENSHOT: the template dialog with the ironman templates and the "Show full quest chains" box -->
-<!-- ![The template dialog with ironman templates](docs/images/template-dialog.png) -->
-<!-- SCREENSHOT: the goal map for Bow of Faerdhinen with a shared quest highlighted and the details panel open -->
-<!-- ![The goal map for Bow of Faerdhinen with a shared quest highlighted](docs/images/goal-map.png) -->
-<!-- SCREENSHOT: a completion popup in game -->
-<!-- ![A completion popup in game](docs/images/completion-popup.png) -->
+![The template dialog with the Bow of Faerdhinen template and its full quest chain](docs/images/template-dialog.png)
+
+![The goal map with the Infernal cape and The Hueycoatl](docs/images/goal-map.png)
+
+![A completion popup in game, with a pinned goal in the top left corner](docs/images/completion-popup.png)
 
 ## Getting started
 

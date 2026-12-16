@@ -10,8 +10,8 @@ som plugin-hub pekar på.
 |---|---|---|
 | `panel.png` | sidopanelen med några templates, ett utfällt mål och en synlig progressbar | bara panelen, ca 250 px bred |
 | `template-dialog.png` | template-dialogen med ironman-templates och rutan "Show full quest chains" | bara dialogen, högst 800 px bred |
-| `goal-map.png` | målkartan för Bow of Faerdhinen med ett delat quest markerat och detaljpanelen öppen | kartfönstret, högst 1000 px bred |
-| `completion-popup.png` | en popup i spelet när ett mål klaras | popupen med lite spelvy runt, högst 800 px bred |
+| `goal-map.png` | målkartan med några templates (nu Infernal cape och The Hueycoatl) | beskuren till noderna, högst 1000 px bred |
+| `completion-popup.png` | en popup i spelet när ett mål klaras, med ett fäst mål överst | popupen och overlayen med lite spelvy, högst 800 px bred |
 
 Regler:
 - Riktiga PNG-filer (inte omdöpta JPEG), komprimerade, helst under 300 KB styck.
