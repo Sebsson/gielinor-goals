@@ -154,6 +154,26 @@ public class GoalManagerDiaryCompletionTest
 	}
 
 	@Test
+	public void untickingSubGoalAlreadyMetInGameLeavesParentAlone()
+	{
+		manager.updateGameData(PROFILE, karamjaElite(true, 5));
+		assertTrue(parent.isCompleted());
+		Long parentDate = parent.getCompletedAt();
+		announced.clear();
+		now += 60_000;
+
+		manager.setCompleted(elite.getId(), false);
+
+		// Delmålet klaras direkt igen, tyst; föräldern rörs inte.
+		assertTrue(elite.isCompleted());
+		assertTrue(elite.isCompletedAtApprox());
+		assertTrue(parent.isCompleted());
+		assertFalse(parent.isCompletedAtApprox());
+		assertEquals(parentDate, parent.getCompletedAt());
+		assertTrue(announced.isEmpty());
+	}
+
+	@Test
 	public void diaryCompletedOfflineIsQuietWithApproxDateAtLogin()
 	{
 		// Ny inloggning; diaryn klarades medan pluginet inte såg det.

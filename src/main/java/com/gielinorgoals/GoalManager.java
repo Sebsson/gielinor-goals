@@ -753,12 +753,21 @@ public class GoalManager
 			{
 				recordObtainedKc(List.of(tree.find(id)));
 			}
-			else
+			else if (!isMetInGame(id))
 			{
+				// Är kravet redan uppfyllt klaras målet igen direkt; då rörs inte föräldrarna,
+				// så att de varken får popup eller nytt datum.
 				reopenCounterAncestors(tree, id);
 			}
 			return true;
 		});
+	}
+
+	// Om målets progress från senaste utvärderingen visar att det är uppfyllt.
+	private boolean isMetInGame(String id)
+	{
+		GoalProgress current = progress.get(id);
+		return current != null && current.isComplete();
 	}
 
 	/**

@@ -191,11 +191,14 @@ public class GielinorGoalsPlugin extends Plugin
 			if (loggedIn)
 			{
 				accountStatus.update(client.getVarbitValue(VarbitID.IRONMAN));
+				// Ingen inloggning kommer som startar hämtningen.
+				hiscoreFetchPending = true;
 			}
 			latestXp = Collections.emptyMap();
 			latestItems = GameSnapshot.Items.UNKNOWN;
 			latestAchievements = AchievementTracker.Achievements.NONE;
-			initialSync.onStartUp(loggedIn);
+			// Mitt i en laddningsskärm är man också inloggad; nästa LOGGED_IN är ingen ny inloggning.
+			initialSync.onStartUp(loggedIn || client.getGameState() == GameState.LOADING);
 			skillTracker.reset(loggedIn);
 			itemTracker.reset(loggedIn);
 			achievementTracker.reset();
