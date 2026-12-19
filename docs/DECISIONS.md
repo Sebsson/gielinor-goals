@@ -217,7 +217,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Beslut:**
   1. En template per sida i loggen med sidan som val, och en för totalt antal. Ingen per flik.
   2. Templaten känner bara till loggens uppbyggnad (`CollectionLogSource`), inte hur loggen läses. Vad som är loggat avgör loggmålen själva.
-  3. KC-mål följer bara med på sidor som hör till precis en hiscore-aktivitet (`CollectionLogActivities`). Sidor med flera bossar eller svårighetsgrader får inget.
+  3. KC-mål är valfritt, med 0 (inget mål) som förval: en green log är klar när alla föremål finns, även på få kills. Det går bara att få på sidor som hör till precis en hiscore-aktivitet (`CollectionLogActivities`), inte på sidor med flera bossar eller svårighetsgrader.
   4. Sidans struct-id sparas på målet. Finns sidan inte längre säger "Update from template" det, i stället för att falla tillbaka på en annan sida.
 - **Datum:** 2026-12-19
 - **Varför:** Nya sidor och föremål i spelet följer med utan ny version av pluginet. Ändras läsningen efter test i spelet behöver templates inte röras.

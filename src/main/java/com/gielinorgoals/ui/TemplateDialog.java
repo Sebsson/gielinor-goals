@@ -66,6 +66,7 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.DynamicGridLayout;
 
 /**
@@ -80,6 +81,7 @@ final class TemplateDialog
 	// Ungefär sex templates åt gången; dialogen kan göras större och avdelaren mot
 	// förhandsvisningen dras för att visa fler.
 	private static final int LIST_HEIGHT = 300;
+	private static final int HINT_WIDTH = 130;
 	// Hur ofta olästa rader kontrolleras medan dialogen är öppen.
 	private static final int UNREAD_REFRESH_MS = 1000;
 	// Textbredd i listan: dialogens bredd minus ikon, marginaler och skrollist.
@@ -626,6 +628,15 @@ final class TemplateDialog
 				parameterPanel.add(new JLabel(parameter.getLabel() + " (" + parameter.getMin() + "-"
 					+ parameter.getMax() + ")"));
 				parameterPanel.add(spinner);
+				if (parameter.getHint() != null)
+				{
+					JLabel hint = new JLabel("<html><body style='width:" + HINT_WIDTH + "px'>"
+						+ UiText.escapeHtml(parameter.getHint()) + "</body></html>");
+					hint.setFont(FontManager.getRunescapeSmallFont());
+					hint.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+					parameterPanel.add(new JLabel());
+					parameterPanel.add(hint);
+				}
 			}
 		}
 		parameterPanel.revalidate();

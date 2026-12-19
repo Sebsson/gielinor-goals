@@ -17,7 +17,7 @@ för spelare.
   om du inte har det kvar, eller **Collection log slots** för ett visst antal. Öppna sidan i loggen, eller
   klicka på **Search** i loggen för att läsa allt på en gång. Sedan bockas målen av medan du spelar.
 - **Templates för collection loggen.** **Collection log page** lägger till alla föremål på en sida du väljer,
-  t.ex. Zulrah, med kill count för sidor som hör till en boss och torrhetsmätare där drop raten är känd.
+  t.ex. Zulrah, med ett valfritt kill count-mål för sidor som hör till en boss och torrhetsmätare där drop raten är känd.
   **Collection log slots** är ett mål för totalt antal. Lägger spelet till föremål på sidan får du med dem via
   **Update from template...**.
 

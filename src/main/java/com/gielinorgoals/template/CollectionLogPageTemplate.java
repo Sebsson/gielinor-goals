@@ -44,13 +44,14 @@ import net.runelite.client.hiscore.HiscoreSkill;
 /**
  * En sida i collection loggen: ett räknarmål med ett loggmål per föremål. Sidorna kommer ur
  * spelets cache, så nya sidor och föremål följer med av sig själva. Sidor som hör till precis en
- * hiscore-aktivitet får också ett KC-mål, och föremål med en känd drop rate en torrhetsmätare.
+ * hiscore-aktivitet kan också få ett KC-mål, och föremål med en känd drop rate en torrhetsmätare.
  */
 public class CollectionLogPageTemplate implements GoalTemplate
 {
 	static final String PAGE_KEY = "page";
-	static final TemplateParameter KILL_COUNT = TemplateParameter.number("killCount",
-		"Kill count goal, if any; 0 for none", 0, 100_000, 100);
+	// 0 som förval: loggen är klar när alla föremål finns, oavsett hur många kills det tog.
+	static final TemplateParameter KILL_COUNT = TemplateParameter.number("killCount", "Kill count goal", 0, 100_000, 0)
+		.withHint("Optional: 0 means no kill count goal. Only for pages with a single boss or activity.");
 	static final String NO_PAGES = "Log in, then choose this template again to see the pages";
 	static final String UNKNOWN_PAGE = "This page is no longer in the collection log";
 	// Visas i stället för sidorna innan spelets cache har lästs.

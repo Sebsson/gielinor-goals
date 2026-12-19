@@ -72,9 +72,12 @@ public final class TemplateParameter
 	private final List<Option> options;
 	@Nullable
 	private final String defaultChoice;
+	// Kort förklaring som visas under fältet.
+	@Nullable
+	private final String hint;
 
 	private TemplateParameter(Kind kind, String key, String label, int min, int max, int defaultValue,
-		List<Option> options, @Nullable String defaultChoice)
+		List<Option> options, @Nullable String defaultChoice, @Nullable String hint)
 	{
 		this.kind = kind;
 		this.key = key;
@@ -84,11 +87,17 @@ public final class TemplateParameter
 		this.defaultValue = defaultValue;
 		this.options = options;
 		this.defaultChoice = defaultChoice;
+		this.hint = hint;
+	}
+
+	public TemplateParameter withHint(String hint)
+	{
+		return new TemplateParameter(kind, key, label, min, max, defaultValue, options, defaultChoice, hint);
 	}
 
 	public static TemplateParameter number(String key, String label, int min, int max, int defaultValue)
 	{
-		return new TemplateParameter(Kind.NUMBER, key, label, min, max, defaultValue, Collections.emptyList(), null);
+		return new TemplateParameter(Kind.NUMBER, key, label, min, max, defaultValue, Collections.emptyList(), null, null);
 	}
 
 	/**
@@ -100,7 +109,7 @@ public final class TemplateParameter
 		{
 			throw new IllegalArgumentException("The default must be one of the options");
 		}
-		return new TemplateParameter(Kind.CHOICE, key, label, 0, 0, 0, List.copyOf(options), defaultChoice);
+		return new TemplateParameter(Kind.CHOICE, key, label, 0, 0, 0, List.copyOf(options), defaultChoice, null);
 	}
 
 	/**

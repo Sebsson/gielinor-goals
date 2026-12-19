@@ -73,6 +73,16 @@ public class CollectionLogTemplatesTest
 	}
 
 	@Test
+	public void noKillCountGoalUnlessANumberIsGiven()
+	{
+		TemplateNode root = template.build(Map.of(), Map.of("page", "527"));
+
+		assertEquals(build("527", 0).getChildren().size(), root.getChildren().size());
+		assertTrue(root.getChildren().stream()
+			.noneMatch(child -> child.getRequirement() instanceof KillCountRequirement));
+	}
+
+	@Test
 	public void killCountCanBeLeftOutAndIsNeverGuessed()
 	{
 		assertEquals(2, build("505", 0).getChildren().size());

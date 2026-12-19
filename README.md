@@ -27,7 +27,7 @@ account.
   - Ironman templates: Barrows gloves, Bow of Faerdhinen with crystal armour, Dragon warhammer, Doom of Mokhaiotl,
     The Hueycoatl, Fire cape, Infernal cape, Dragon defender, Fighter torso, Ava's assembler, Graceful, Rune pouch,
     Imbued god cape, Zenyte jewellery, and Ardougne cloak with fairy rings
-  - Collection log: every item on a page you choose, with a kill count goal where the page has one boss, or a number of
+  - Collection log: every item on a page you choose, with an optional kill count goal where the page has one boss, or a number of
     log slots
   - Optional full quest chains: every prerequisite quest, skill level and quest point requirement is added too
   - Goals you already have are linked in instead of copied, and parts you have already done are ticked off quietly
