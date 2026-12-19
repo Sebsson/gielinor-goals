@@ -26,6 +26,7 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GoalManager;
 import com.gielinorgoals.ProfileGuard;
+import com.gielinorgoals.ReadyGoalsSource;
 import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
@@ -37,6 +38,7 @@ import com.gielinorgoals.template.TemplateNode;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -65,8 +67,8 @@ import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 
 /**
- * Sidopanelen med två flikar: Active (inmatning och målträdet) och Completed (loggen
- * över klara mål). Trädet byggs om vid varje ändring, vilket är enkelt och räcker gott
+ * Sidopanelen med tre flikar: Active (inmatning och målträdet), Ready (mål som går att göra
+ * nu) och Completed (loggen över klara mål). Trädet byggs om vid varje ändring, vilket är enkelt och räcker gott
  * för några hundra mål; Completed-fliken bygger bara om när målen faktiskt ändrats.
  */
 public class GielinorGoalsPanel extends PluginPanel
@@ -113,9 +115,12 @@ public class GielinorGoalsPanel extends PluginPanel
 	private RowDragController rowDrag;
 	// En ombyggnad som kom medan en rad drogs; görs när dragningen är slut.
 	private boolean rebuildAfterDrag;
+	private final ReadyGoalsSource readyGoals;
+	private final ReadyTab readyTab;
 	private final CompletedTab completedTab;
 	private final MaterialTabGroup tabGroup;
 	private final MaterialTab activeTab;
+	private final MaterialTab readyTabButton;
 	private final MaterialTab completedTabButton;
 
 	// Målet som visas från Completed-fliken; markeras i trädet tills man byter flik.
@@ -125,9 +130,10 @@ public class GielinorGoalsPanel extends PluginPanel
 
 	@Inject
 	GielinorGoalsPanel(GoalManager goalManager, GielinorGoalsConfig config, ConfigManager configManager,
-		DialogServices services, TemplateCatalog templateCatalog)
+		DialogServices services, TemplateCatalog templateCatalog, ReadyGoalsSource readyGoals)
 	{
 		super(false);
+		this.readyGoals = readyGoals;
 		this.templateCatalog = templateCatalog;
 		this.goalManager = goalManager;
 		this.config = config;
@@ -142,12 +148,23 @@ public class GielinorGoalsPanel extends PluginPanel
 		activeContent.setOpaque(false);
 		activeContent.add(buildActiveControls(), BorderLayout.NORTH);
 		activeContent.add(buildList(), BorderLayout.CENTER);
+		readyTab = new ReadyTab(goalManager, readyGoals, services, services.getIcons()::apply, this::showInTree);
 		completedTab = new CompletedTab(goalManager, config, services, this::showInTree);
 
 		JPanel display = new JPanel(new BorderLayout());
 		display.setOpaque(false);
 		tabGroup = new MaterialTabGroup(display);
+		// Standardavståndet (8 px) och standardtypsnittet är för breda för tre flikar och ett antal.
+		tabGroup.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 0));
 		activeTab = new MaterialTab("Active", tabGroup, activeContent);
+		readyTabButton = new MaterialTab("Ready", tabGroup, readyTab);
+		readyTabButton.setToolTipText("Goals you can do right now");
+		readyTabButton.setOnSelectEvent(() ->
+		{
+			highlightId = null;
+			readyTab.refresh();
+			return true;
+		});
 		completedTabButton = new MaterialTab("Completed", tabGroup, completedTab);
 		completedTabButton.setOnSelectEvent(() ->
 		{
@@ -155,7 +172,12 @@ public class GielinorGoalsPanel extends PluginPanel
 			completedTab.refresh();
 			return true;
 		});
+		for (MaterialTab tab : List.of(activeTab, readyTabButton, completedTabButton))
+		{
+			tab.setFont(FontManager.getRunescapeSmallFont());
+		}
 		tabGroup.addTab(activeTab);
+		tabGroup.addTab(readyTabButton);
 		tabGroup.addTab(completedTabButton);
 		tabGroup.select(activeTab);
 
@@ -281,7 +303,8 @@ public class GielinorGoalsPanel extends PluginPanel
 	 */
 	private void showInTree(String goalId)
 	{
-		if (config.hideCompleted())
+		Goal goal = goalManager.getTree().find(goalId);
+		if (config.hideCompleted() && goal != null && goal.isCompleted())
 		{
 			JOptionPane.showMessageDialog(this,
 				"Completed goals are hidden in the tree. Untick \"Hide completed\" to see this goal there.",
@@ -397,6 +420,7 @@ public class GielinorGoalsPanel extends PluginPanel
 			updateStatus(tree);
 			updateBankStatus(tree);
 			completedTab.refresh();
+			refreshReady();
 			return;
 		}
 		builtFor = key;
@@ -411,12 +435,28 @@ public class GielinorGoalsPanel extends PluginPanel
 		listPanel.revalidate();
 		listPanel.repaint();
 		completedTab.refresh();
+		refreshReady();
 
 		if (scrollToHighlight && highlighted != null)
 		{
 			scrollToHighlight = false;
 			// Efter layouten, när raden har fått sin plats.
 			SwingUtilities.invokeLater(() -> listPanel.scrollRectToVisible(highlighted.getBounds()));
+		}
+	}
+
+	// Antalet i fliken hålls aktuellt; listan bara när den visas (en vald flik har en förälder).
+	private void refreshReady()
+	{
+		int count = readyGoals.get().getReady().size();
+		String text = count == 0 ? "Ready" : "Ready (" + count + ")";
+		if (!text.equals(readyTabButton.getText()))
+		{
+			readyTabButton.setText(text);
+		}
+		if (readyTab.getParent() != null)
+		{
+			readyTab.refresh();
 		}
 	}
 
