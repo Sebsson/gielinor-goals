@@ -44,13 +44,15 @@ class StorageFills
 {
 	// Så länge efter klicket som flytten väntas, i ticks.
 	private static final int FILL_TICKS = 3;
-	// Så länge ett annat klick kan vara orsaken till att något försvinner, i ticks.
-	private static final int OTHER_CLICK_TICKS = 2;
+	// Så länge ett annat klick kan vara orsaken till att något försvinner, i ticks. Lika länge som en fyllning
+	// väntas, så att en fördröjd förlust aldrig tas för en fyllning.
+	private static final int OTHER_CLICK_TICKS = FILL_TICKS;
 
 	// Klick som aldrig tar något ur inventory. Alla andra gör att en samtidig fyllning inte räknas.
 	private static final Set<String> HARMLESS_OPTIONS = Set.of("walk here", "examine", "cancel", "inventory",
 		"attack", "take", "chop down", "chop", "mine", "net", "small net", "big net", "bait", "lure", "cage",
-		"harpoon", "use-rod", "fish");
+		"harpoon", "use-rod", "fish", "bank", "open", "close", "talk-to", "follow", "enter", "exit", "climb",
+		"climb-up", "climb-down", "climb-over", "cross", "pass-through", "toggle run");
 
 	// Skills vars XP inte betyder att något i inventory förbrukats.
 	private static final Set<Skill> HARMLESS_SKILLS = EnumSet.of(Skill.WOODCUTTING, Skill.FISHING, Skill.MINING,

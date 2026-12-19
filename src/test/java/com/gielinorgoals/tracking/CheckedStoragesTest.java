@@ -358,11 +358,34 @@ public class CheckedStoragesTest
 		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
 		assertTrue(tick(Map.of()).isEmpty());
 
-		tick(Map.of(YEW, 10L));
-		tick(Map.of(YEW, 10L));
+		for (int i = 0; i < 3; i++)
+		{
+			tick(Map.of(YEW, 10L));
+		}
 		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
 		click("Drop", "Yew logs", YEW);
 		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void delayedDropIsNotTakenForAFill()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Drop", "Yew logs", YEW);
+		tick(Map.of(YEW, 10L));
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertEquals(Map.of(YEW, 9L), tick(Map.of(YEW, 9L)));
+	}
+
+	@Test
+	public void openingTheBankAfterAFillIsFine()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Close", "", -1);
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		click("Bank", "Bank booth", -1);
+		assertEquals(Map.of(YEW, 10L), tick(Map.of()));
 	}
 
 	@Test
@@ -454,8 +477,10 @@ public class CheckedStoragesTest
 		click("Empty", "Log basket", ItemID.LOG_BASKET_CLOSED);
 		assertTrue(tick(Map.of()).isEmpty());
 
-		tick(Map.of(YEW, 10L));
-		tick(Map.of(YEW, 10L));
+		for (int i = 0; i < 3; i++)
+		{
+			tick(Map.of(YEW, 10L));
+		}
 		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
 		storages.onDeath();
 		assertTrue(tick(Map.of()).isEmpty());
