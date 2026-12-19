@@ -231,3 +231,39 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-19
 - **Varför:** Samma rate på två ställen skulle kunna glida isär, och en mätare på ett redan loggat föremål är missvisande.
 - **Konsekvens:** Item-mål fungerar som förut. Källan på ett loggmål kan inte ändras i redigeringsdialogen, men finns kvar när målet redigeras.
+
+### D30. Fliken Ready: en regel för "vad kan jag göra nu?" (issue #8)
+- **Beslut:** En egen flik **Ready** mellan Active och Completed visar en platt lista över mål som går att göra nu. Ett mål är möjligt när det inte är klart, inte är ett rent räknarmål (aggregat utan eget krav) och alla dess delmål är klara. Fliken, Next goals-overlayn och kartans markering läser samma urval (`ReadyGoals`).
+- **Datum:** 2026-12-19
+- **Varför:** Trädet visar struktur, inte vad som är nästa steg. Med olika regler skulle overlayn kunna föreslå det fliken säger är omöjligt.
+- **Konsekvens:** Under ett klart mål letas inget. Ett aggregat med eget krav (t.ex. en diary med alla uppgifter klara) föreslås nu också i overlayn och på kartan. Blockerade quests föreslås inte längre där.
+
+### D31. Questkrav kontrolleras mot questdatabasen
+- **Beslut:** Quest-mål kontrolleras mot `QuestRequirementsDb`: skills, quest points, direkta förkrav-quests och delkrav ("Started X"). Skills jämförs med den riktiga nivån. Ett **boostbart** krav som inte nås räknas som saknat men märks "(boostable)". Det som inte går att läsa (före inloggning, quest som saknas i databasen, "started up until …") är okänt: questet räknas som möjligt, men raden säger att kraven inte är kontrollerade. Ett säkert saknat krav vinner över okända.
+- **Datum:** 2026-12-19
+- **Varför:** Databasen säger inte hur mycket en skill går att boosta, och en påhittad gräns vore handplockad data. Spelaren ser märkningen och avgör själv.
+- **Konsekvens:** Föremål, strid, kudos m.m. (databasens `note`) kontrolleras inte, och hover-texten säger därför bara vad som är kontrollerat. Databasens krav gäller hela questet, så ett quest som går att påbörja men inte slutföra räknas som blockerat.
+
+### D32. Direkta förkrav läses från spelet
+- **Beslut:** För ej klara quest-mål bevakar `WatchedAchievements` även questets direkta förkrav, så att ett quest utan utfälld kedja kan kontrolleras. Ingen ny tracker, inget nytt event och inget sparas.
+- **Datum:** 2026-12-19
+- **Varför:** Annars vore "tidigare quests" okänt för alla quests utan kedja.
+- **Konsekvens:** Några fler quest-script högst var femte tick, som för `doneWhen`.
+
+### D33. Gruppering och blockerade quests
+- **Beslut:** Grupper i ordningen Quests, Skills, Items, Kills, Diaries, Combat achievements, Other, med målens egen ordning inom gruppen. Quests som saknar krav ligger sist i **Blocked quests**, ihopfälld från början, med "Needs 70 Agility, …". Ett delat mål visas en gång under den förälder där det nås först; "(+N more)" och hover-texten visar resten.
+- **Datum:** 2026-12-19
+- **Varför:** Listan ska gå att skumma, och ett blockerat quest ska inte försvinna utan förklaring.
+- **Konsekvens:** Vilka grupper som är ihopfällda sparas inte (ingen schemaversion, ingen config) utan gäller tills klienten eller pluginet startas om.
+
+### D34. Overlayn när allt är blockerat
+- **Beslut:** Finns det mål kvar men alla är quests som saknar krav visar overlayn "No goals ready", det första blockerade questet och vad det behöver, samt hur många fler som är blockerade. Kartan markerar då inget.
+- **Datum:** 2026-12-19
+- **Varför:** Om overlayn bara försvann skulle det se ut som ett fel eller som att allt är klart.
+- **Konsekvens:** `NextGoals.View` bär både rubrik och rader.
+
+### D35. Ready-fliken byter bara ut det som ändrats
+- **Beslut:** Varje rad har en jämförbar modell. Är alla lika uppdateras bara progressen; annars byts bara de rader ut som skiljer. Listan uppdateras bara när fliken visas, antalet i flikens namn alltid.
+- **Datum:** 2026-12-19
+- **Varför:** D16, och Quest cape ger runt 200 rader. Att ta bort och lägga tillbaka alla rader tog cirka 150 ms, att byta en rad några få ms.
+- **Konsekvens:** Nya uppgifter på en rad måste in i `ReadyRow.Model` (eller `update()`), annars visas de inte.

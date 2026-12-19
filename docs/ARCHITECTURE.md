@@ -9,12 +9,12 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 
 | Paket | Ansvar |
 |---|---|
-| *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`. |
-| `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
+| *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`, `ReadyGoalsSource`. |
+| `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `ReadyGoals` + `RequirementCheck`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
 | `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `CollectionLogTracker` (med reglerna i `CollectionLogReader` och loggens uppbyggnad i `CollectionLogCatalog`/`CollectionLogStructure`), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault), `CollectionLogCache`. |
-| `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen. |
-| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
+| `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen, `QuestReadiness`. |
+| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `ReadyTab`/`ReadyRow`, `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
 | `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
 
 ## 2. Datamodell
@@ -24,8 +24,8 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
   Rötterna är en egen ordnad lista `rootIds`. Ett delmål kan alltså ha flera föräldrar.
 - Flyttoperationer (upp/ner, indrag/utdrag, dra) gäller kopplingen under **en** förälder
   (`parentId == null` = rotlistan). Inte trådsäker, bara EDT.
-- Ordningen är prioritet: `NextGoals` går igenom rötterna och delmålen djupet först och föreslår
-  ej klara mål utan ej klara delmål. Ett delat mål nås via sin första förälder.
+- Ordningen är prioritet: `ReadyGoals` går igenom rötterna och delmålen djupet först. Ett delat mål
+  nås via sin första förälder.
 
 ### `Goal`-fält (urval)
 `id`, `title`, `note`, `completed`, `completedAt`, `completedAtApprox` (≈-datum), `createdAt`,
@@ -83,6 +83,17 @@ farmer's outfit har kvinnliga varianter (enum 2108); allt räknas om till loggen
 - **Nytt eller bara läst:** `Requirement.isLive` avgör om målet annonseras eller bockas av tyst (D26).
 - `Requirement.unknownHint` är tipset som panelen, kartan och fästa mål visar när progressen är okänd.
 
+### Möjliga mål (`ReadyGoals`, D30–D35)
+Den enda regeln för "vad kan jag göra nu": ej klart, inget rent räknarmål och inga ej klara delmål.
+`QuestReadiness` ger en `RequirementCheck` för quest-mål ur `QuestRequirementsDb` och spelläget
+(`MET`, `UNVERIFIED`, `BLOCKED`; andra måltyper `NOT_APPLICABLE`). Blockerade hamnar i `getBlocked()`.
+`ReadyGoalsSource.get()` cachar urvalet per `revision` och spelläge och används av fliken Ready,
+overlayn (`NextGoals.view`) och kartan (`NextGoals.selectGoals`). Skriv aldrig en egen variant av
+regeln. `WatchedAchievements` bevakar de direkta förkraven till ej klara quest-mål.
+
+`ReadyTab` bygger en lista av rubriker och `ReadyRow.Model`, jämför med den förra och byter bara ut
+det som skiljer; progressen uppdateras på plats med `ReadyRow.update()`.
+
 ### Räknare (`ActivityCounters`)
 Per profil, nycklade på `KillCountRequirement.counterKey()`, med källa och tid. Flera mål läser
 samma räknare. Regler:
@@ -129,7 +140,7 @@ RuneLite-events (klienttråd)
       → resultat till GoalManager.recordHiscores på EDT
 
 GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listener
-  → onGoalsChanged: panel.rebuild(), kartfönstret, NextGoalOverlay-poster, fästa mål (PinnedRows)
+  → onGoalsChanged: panel.rebuild(), kartfönstret, NextGoalOverlay-vyn, fästa mål (PinnedRows)
   → completionListener: GoalCompletionNotifier → NotificationQueue → GoalCompletedOverlay
       (ritas på klienttråden; ljud via clientThread.invokeLater(client::playSoundEffect))
 ```

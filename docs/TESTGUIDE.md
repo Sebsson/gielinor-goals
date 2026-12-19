@@ -366,6 +366,31 @@ Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med 
 
 ---
 
+## 17. Ready-fliken
+
+- [ ] Öppna **Ready** med några mål av olika typ → rubriker med antal, rätt grupp, och raden visar
+      "in <mål>". Antalet i fliken stämmer, och alla tre flikar får plats på en rad.
+- [ ] Lägg till ett quest du saknar en skill för (utan kedja) → det ligger under **Blocked quests**, med
+      "Needs 70 Agility". Jämför hover-texten ("you have …") med spelets quest-journal.
+- [ ] Lägg till ett quest du har alla krav för → det ligger under **Quests**. Overlayn föreslår det, men
+      aldrig det blockerade. Kartans markering visar samma mål.
+- [ ] Klara ett mål som är sista delmålet → föräldern dyker upp i Ready.
+- [ ] Nå en nivå som ett blockerat quest saknade → det flyttas upp till **Quests** av sig självt.
+- [ ] Sätt in **Quest cape** → bläddra och fäll ihop/ut grupper. Få XP med fliken öppen → inget hackar
+      och listan hoppar inte.
+- [ ] Högerklicka → samma meny som i Active. Prova **Pin to screen**, **Show on map** och
+      **Show in Active**. Dubbelklick på raden hoppar också till målet.
+- [ ] Ett delat mål visas en gång, med "(+1 more)" och alla föräldrar i hover-texten.
+- [ ] Bara blockerade quests kvar → fliken förklarar det, och overlayn visar "No goals ready" med vad
+      det första questet behöver.
+- [ ] Inga mål respektive alla mål klara → olika texter.
+- [ ] Starta klienten utan att logga in, och byt konto → inget från fel konto. Quests sägs inte vara
+      kontrollerade innan kontots värden är lästa.
+
+**Utforskande frågor:** Var gruppordningen rätt? Ska boostbara krav räknas som blockerade?
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

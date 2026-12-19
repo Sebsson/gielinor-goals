@@ -39,10 +39,13 @@ account.
 - **Completion popup and sound.** A popup and an optional game sound tell you when a goal is done, with a separate
   sound for main goals.
 - **Completed tab.** Everything you have finished, grouped by date, with how long each goal took.
+- **Ready tab.** Everything you can do right now in one list, grouped by type. Quests are checked against their skill,
+  quest point and earlier quest requirements; the ones you can't do yet are listed last with what they need.
 - **Goal map.** A separate window that draws your goals as a graph: shared goals once with several arrows, collapsible
   groups, pan and zoom, search, and highlighting of everything a goal needs and unlocks. Click a goal for its
   details, double-click to edit, right-click for the same menu as in the panel.
-- **Next goals overlay.** An optional overlay shows your next few goals and how close you are.
+- **Next goals overlay.** An optional overlay shows your next few goals and how close you are. It only suggests goals from the
+  Ready tab.
 - **Pinned goals.** Right-click a goal and choose **Pin to screen** to keep up to five goals in the game view, with
   their progress, in a movable panel or as infoboxes.
 - **Open on wiki.** Most goals link to their OSRS Wiki page.
@@ -124,7 +127,10 @@ license. Item, NPC and quest names are those of the game, © Jagex.
 - Diary task sub-goals update when you open the journal, while the diary progress counter updates right away.
 - Collection log goals are unknown until you have opened the item's page, or used *Search* in the log, once.
 - NPC kill counts go up when an NPC drops loot, so kills of NPCs that sometimes drop nothing are not all counted.
-- The quest requirement data does not cover every quest yet; quests without data are added without their chain.
+- The quest requirement data does not cover every quest yet; quests without data are added without their chain
+  and marked "Requirements not checked" in the Ready tab.
+- The Ready tab checks skills, quest points and quests. Items, combat level and other special requirements are not
+  checked, and skill levels that can be boosted count as missing until you have the real level.
 
 ## Development
 

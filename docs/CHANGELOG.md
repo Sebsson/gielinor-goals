@@ -20,13 +20,22 @@ för spelare.
   t.ex. Zulrah, med ett valfritt kill count-mål för sidor som hör till en boss och torrhetsmätare där drop raten är känd.
   **Collection log slots** är ett mål för totalt antal. Lägger spelet till föremål på sidan får du med dem via
   **Update from template...**.
+- **Fliken Ready: vad kan jag göra nu?** En lista över alla mål du kan göra direkt, grupperade efter typ
+  och med det större mål de hör till. Quests kontrolleras mot krav på skills, quest points och tidigare
+  quests. De som saknar något ligger längst ner med vad som behövs, t.ex. "Needs 70 Agility".
+  Dubbelklicka på en rad för att hoppa till målet i Active.
 
 ### Ändrat
 - Föremålsbilder i panelen laddas några åt gången, så att stora mål inte hackar.
+- Next goals-overlayn och kartans markering följer samma regel och föreslår inte längre quests du saknar
+  krav för. Är allt blockerat visar overlayn vad det första questet behöver.
+- Ett räknarmål med eget krav (t.ex. en diary) föreslås när alla dess delmål är klara.
 
 ### Fixat
 - Föremål som du lämnar in i en **deposit box** räknas direkt, så att framsteget inte längre sjunker
   tills du öppnar banken.
+- Med **Hide completed** på hoppar panelen nu till en nyss tillagd template i stället för att visa en
+  ruta om dolda mål.
 
 ## 1.1.0 – 2026-12-16
 
