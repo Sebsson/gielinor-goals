@@ -207,7 +207,7 @@ public class CheckedStoragesTest
 		carried.addAll(StorageType.FISH_BARREL.getItemIds());
 		assertTrue(tick(Map.of()).isEmpty());
 		checkSharks(28);
-		storages.forgetAll();
+		storages.onDeath();
 		assertTrue(tick(Map.of()).isEmpty());
 
 		checkSharks(28);
@@ -288,10 +288,177 @@ public class CheckedStoragesTest
 	@Test
 	public void fillingIsRecognized()
 	{
-		assertTrue(CheckedStorages.isFilling("Fill", "Fish barrel", ItemID.FISH_BARREL_CLOSED));
-		assertTrue(CheckedStorages.isFilling("Use", "Raw shark -> Fish barrel", -1));
-		assertFalse(CheckedStorages.isFilling("Use", "Fish barrel -> Bank deposit box", -1));
-		assertFalse(CheckedStorages.isFilling("Fill", "Vial", ItemID.VIAL_EMPTY));
+		assertTrue(storages.isFilling("Fill", "Fish barrel", ItemID.FISH_BARREL_CLOSED));
+		assertTrue(storages.isFilling("Use", "Raw shark -> Fish barrel", -1));
+		assertFalse(storages.isFilling("Use", "Fish barrel -> Bank deposit box", -1));
+		assertFalse(storages.isFilling("Fill", "Vial", ItemID.VIAL_EMPTY));
+	}
+
+	@Test
+	public void fillingKeepsTheTotal()
+	{
+		checkSharks(5);
+		tick(Map.of(SHARK, 20L));
+		checkSharks(5);
+		assertEquals(Map.of(SHARK, 25L), tick(Map.of(SHARK, 20L)));
+		click("Fill", "Fish barrel", ItemID.FISH_BARREL_CLOSED);
+		assertEquals(Map.of(SHARK, 25L), tick(Map.of(SHARK, 20L)));
+		assertEquals(Map.of(SHARK, 25L), tick(Map.of()));
+
+		// Nästa Check ersätter värdet.
+		checkSharks(24);
+		assertEquals(Map.of(SHARK, 24L), tick(Map.of()));
+	}
+
+	@Test
+	public void unknownContentsCountOnlyWhatWasMoved()
+	{
+		tick(Map.of(YEW, 10L, ItemID.LOGS, 3L, SHARK, 2L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertEquals(Map.of(YEW, 10L, ItemID.LOGS, 3L, SHARK, 2L), tick(Map.of(SHARK, 2L)));
+	}
+
+	@Test
+	public void useInEitherOrderFills()
+	{
+		tick(Map.of(YEW, 10L));
+		assertFalse(storages.onMenuOptionClicked("Use", "Yew logs", YEW, NO_WIDGET));
+		assertFalse(storages.onMenuOptionClicked("Use", "Yew logs -> Log basket", -1, NO_WIDGET));
+		assertEquals(Map.of(YEW, 10L), tick(Map.of(YEW, 6L)));
+		assertFalse(storages.onMenuOptionClicked("Use", "Log basket -> Yew logs", -1, NO_WIDGET));
+		assertEquals(Map.of(YEW, 10L), tick(Map.of()));
+	}
+
+	@Test
+	public void onlyTheFirstDecreaseAfterTheClickIsAFill()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertEquals(Map.of(YEW, 10L), tick(Map.of(YEW, 4L)));
+		assertEquals(Map.of(YEW, 9L), tick(Map.of(YEW, 3L)));
+	}
+
+	@Test
+	public void lateDecreaseIsNotAFill()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		for (int i = 0; i < 3; i++)
+		{
+			tick(Map.of(YEW, 10L));
+		}
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void droppingAroundAFillIsNotCounted()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Drop", "Yew logs", YEW);
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertTrue(tick(Map.of()).isEmpty());
+
+		tick(Map.of(YEW, 10L));
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		click("Drop", "Yew logs", YEW);
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void walkingAndChoppingAroundAFillIsFine()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Chop down", "Yew tree", -1);
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		click("Walk here", "", -1);
+		storages.onXp(Skill.WOODCUTTING, 100);
+		assertEquals(Map.of(YEW, 10L), tick(Map.of()));
+	}
+
+	@Test
+	public void itemsUsedUpDuringAFillAreNotCounted()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		storages.onXp(Skill.FIREMAKING, 100);
+		assertEquals(Map.of(YEW, 9L), tick(Map.of(YEW, 9L)));
+
+		// Såld eller omgjord: något annat dyker upp i samma tick.
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertEquals(Map.of(ItemID.COINS, 50L), tick(Map.of(ItemID.COINS, 50L)));
+	}
+
+	@Test
+	public void itemsThatReachedTheBankAreNotAFill()
+	{
+		tickWithBank(Map.of(YEW, 10L), Map.of(YEW, 100L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertEquals(Map.of(YEW, 110L), tickWithBank(Map.of(), Map.of(YEW, 110L)));
+	}
+
+	@Test
+	public void correctedBankIsNotAFill()
+	{
+		tickWithBank(Map.of(YEW, 10L), Map.of(YEW, 100L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertEquals(Map.of(YEW, 50L), tickWithBank(Map.of(YEW, 10L), Map.of(YEW, 40L)));
+	}
+
+	@Test
+	public void answerInTheSameTickAlreadyIncludesTheFill()
+	{
+		tick(Map.of(ItemID.COAL, 20L));
+		click("Fill", "Coal bag", ItemID.COAL_BAG);
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of()));
+	}
+
+	@Test
+	public void capacityIsRespected()
+	{
+		tick(Map.of(YEW, 20L));
+		storages.onMessage("The basket contains: 20 x Yew logs");
+		tick(Map.of(YEW, 20L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		// 40 får inte plats, så det gamla innehållet var fel.
+		assertEquals(Map.of(YEW, 20L), tick(Map.of()));
+
+		tick(Map.of(SHARK, 40L));
+		click("Fill", "Fish barrel", ItemID.FISH_BARREL_CLOSED);
+		assertFalse(tick(Map.of()).containsKey(SHARK));
+	}
+
+	@Test
+	public void herbSackCapacityDependsOnTheVariant()
+	{
+		Map<Integer, Long> herbs = Map.of(RANARR, 31L);
+		assertFalse(StorageType.HERB_SACK.fits(herbs, Set.of(ItemID.SLAYER_HERB_SACK)));
+		assertTrue(StorageType.HERB_SACK.fits(herbs, Set.of(ItemID.SLAYER_HERB_SACK_SILK_OPEN)));
+	}
+
+	@Test
+	public void fillNeedsTheStorageToBeCarried()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		carried.removeAll(StorageType.LOG_BASKET.getItemIds());
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void emptyOrDeathAfterFillCancelsIt()
+	{
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		click("Empty", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		assertTrue(tick(Map.of()).isEmpty());
+
+		tick(Map.of(YEW, 10L));
+		tick(Map.of(YEW, 10L));
+		click("Fill", "Log basket", ItemID.LOG_BASKET_CLOSED);
+		storages.onDeath();
+		assertTrue(tick(Map.of()).isEmpty());
 	}
 
 	@Test
@@ -329,7 +496,20 @@ public class CheckedStoragesTest
 
 	private Map<Integer, Long> tick(Map<Integer, Long> elsewhere, Map<Integer, Long> cargo, boolean aboard)
 	{
+		return tick(elsewhere, elsewhere, cargo, aboard);
+	}
+
+	private Map<Integer, Long> tickWithBank(Map<Integer, Long> inventory, Map<Integer, Long> bank)
+	{
+		return tick(inventory, ItemTracker.sum(List.of(inventory, bank)), Map.of(), false);
+	}
+
+	private Map<Integer, Long> tick(Map<Integer, Long> inventory, Map<Integer, Long> withoutCargo,
+		Map<Integer, Long> cargo, boolean aboard)
+	{
 		storages.onGameTick(carried);
-		return new HashMap<>(storages.addTo(elsewhere, cargo, aboard));
+		Map<Integer, Long> carriedItems = new HashMap<>(inventory);
+		carried.forEach(id -> carriedItems.put(id, 1L));
+		return new HashMap<>(storages.addTo(carriedItems, withoutCargo, cargo, aboard));
 	}
 }

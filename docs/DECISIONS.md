@@ -160,11 +160,16 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   3. XP som kan betyda att innehåll förbrukats direkt ur förvaringen glömmer det också: Smithing för coal bag, och Firemaking, Hunter och Construction för log basket.
   4. Skyddsnät: ökar ett föremål i inventory, utrustning, bank, seed vault eller lastrum dras lika mycket av från förvaringen.
   5. Deposit box (D21): klick som fyller en förvaring gör att minskningar i inventory inte räknas som inlämnade de närmaste tre ticken. Det som hamnar i rune pouch eller plank sack dras av från det inlämnade.
-  6. Inget sparas mellan inloggningar. Vid världsbyte behålls innehållet, eftersom det inte kan ändras under bytet.
+  6. **Fill och Use** (2026-12-19, efter test i spelet): det spelaren själv flyttar från inventory till en förvaring förs över till dess innehåll, så att totalen är oförändrad. Var innehållet okänt räknas bara det flyttade. Nästa Check ersätter värdet. En minskning räknas som flytt bara om allt detta stämmer:
+     - Det är den första minskningen av föremål som förvaringen kan innehålla, inom tre tick efter klicket, och förvaringen bärs.
+     - Föremålen har inte hamnat i bank, seed vault eller lastrum, och inget annat har dykt upp i inventory i samma tick.
+     - Inget annat klick som kan ta föremål ur inventory gjordes strax före eller efter, och ingen XP kom i en skill som kan förbruka föremål.
+     - Det flyttade får plats. Får det inte plats ihop med det gamla innehållet räknas bara det flyttade.
+  7. Inget sparas mellan inloggningar. Vid världsbyte behålls innehållet, eftersom det inte kan ändras under bytet.
 - **Datum:** 2026-12-19
 - **Varför:** Innehållet finns varken i containrar eller kända varbits. Klara mål öppnas aldrig igen (D14), så ett för högt antal ger en permanent felaktig avbockning; ett för lågt rättas av nästa Check.
 - **Konsekvens:** Antalet kan vara för lågt tills nästa Check:
-  - Det som tillkommer i en öppen förvaring räknas först vid nästa Check. Efter **Fill** sjunker antalet tills Check (utom coal bag, vars svar på Fill anger innehållet).
+  - Det som tillkommer i en öppen förvaring räknas först vid nästa Check. Är det oklart om föremål flyttats med **Fill** eller **Use** sjunker antalet tills Check.
   - Fångas samma sorts föremål till inventory efter Check står summan still tills den ökat lika mycket som förvaringen innehöll.
   - Lämnar man in något i en deposit box precis efter att ha fyllt en förvaring räknas det först när banken öppnas.
   - Töms förvaringen i en deposit box sjunker antalet tills banken öppnas.

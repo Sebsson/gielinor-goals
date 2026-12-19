@@ -187,7 +187,7 @@ public class ItemTracker
 		{
 			textBoxOpened = false;
 		}
-		if (CheckedStorages.isFilling(option, target, itemId))
+		if (checkedStorages.isFilling(option, target, itemId))
 		{
 			depositBox.ignoreNextTicks();
 		}
@@ -213,7 +213,7 @@ public class ItemTracker
 
 	public void onLocalPlayerDeath()
 	{
-		checkedStorages.forgetAll();
+		checkedStorages.onDeath();
 		textBoxOpened = false;
 	}
 
@@ -436,7 +436,7 @@ public class ItemTracker
 			plankSack,
 			bank == null ? Collections.emptyMap() : bank.getItems(),
 			seedVault == null ? Collections.emptyMap() : seedVault.getItems()));
-		Map<Integer, Long> totals = checkedStorages.addTo(withoutCargo, cargoHold, cargoHoldReadable);
+		Map<Integer, Long> totals = checkedStorages.addTo(carried(), withoutCargo, cargoHold, cargoHoldReadable);
 		return new GameSnapshot.Items(totals, bank == null || !bank.isSeen() ? null : bank.getSavedAt());
 	}
 

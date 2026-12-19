@@ -11,7 +11,7 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 |---|---|
 | *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`. |
 | `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
-| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
+| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault). |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen. |
 | `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
@@ -126,6 +126,7 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   (coal bag, gem bag, herb sack) eller textrutan `Objectbox` (fish barrel, log basket), som läses en gång vid
   nästa tick. Innehållet sparas aldrig. `CheckedStorages.addTo` gör slutsumman: det som ökat utanför
   förvaringarna sedan förra summeringen dras av från dem, så att inget räknas två gånger.
+  `StorageFills` avgör vad spelaren själv flyttat dit med Fill eller Use; det förs över till innehållet.
 - Template-bygget (quest-kedjor m.m.) kan köras asynkront; resultatet sätts in på EDT.
 
 ## 4. Persistens

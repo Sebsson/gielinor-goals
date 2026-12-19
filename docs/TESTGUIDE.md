@@ -238,6 +238,8 @@ Inga wield-krav.
 
 ## 14. Deposit box och lastrum
 
+Produktägaren har testat deposit box i spelet och den fungerar (2026-12-19). **Lastrummet är inte testat i spelet.**
+
 - [ ] Öppna banken. Ha ett item-mål för något du bär. Lämna in **ett enstaka** föremål, en **stack** och
       ett **noterat** föremål i en deposit box → målets antal är oförändrat.
 - [ ] **Deposit inventory** och **Deposit worn items** → oförändrat antal. "Bank last seen" ändras inte.
@@ -263,11 +265,16 @@ count what is in it."* (inte för plankor).
 **Plank sack**
 - [ ] Fyll och töm säcken → målets antal är oförändrat.
 - [ ] Lägg säcken med plankor i banken och logga in igen → plankorna räknas fortfarande.
-
 - [ ] Stäng en deposit box och fyll säcken direkt → plankorna räknas bara en gång.
 
 **Varje förvaring du har** (fish barrel, log basket, coal bag, gem bag, herb sack)
 - [ ] Logga in → innehållet räknas inte. Använd **Check** → det räknas.
+- [ ] Check, sedan **Fill** → antalet är oförändrat direkt. Ny Check → fortfarande samma antal.
+- [ ] Logga in och använd **Fill** utan Check → antalet är oförändrat. Check → det som redan låg där tillkommer.
+- [ ] Använd ett föremål på förvaringen (**Use**) → antalet är oförändrat.
+- [ ] **Fill** och gå eller hugg vidare direkt → antalet är oförändrat.
+- [ ] Släng, elda, sälj eller sätt in samma sorts föremål strax efter **Fill** → de räknas inte som kvar i
+      förvaringen. Antalet kan då vara för lågt tills nästa Check.
 - [ ] **Empty** till inventory → antalet är detsamma som före.
 - [ ] Check, öppna banken och töm dit (både på förvaringen och med bankens knapp för att tömma behållare) →
       antalet är detsamma som före.
@@ -279,6 +286,8 @@ count what is in it."* (inte för plankor).
 - [ ] Coal bag: Check, **Empty** med bara några lediga platser → antalet är detsamma som före.
 - [ ] Stäng en deposit box, använd direkt **Fill** och sedan Check → inget räknas dubbelt.
 - [ ] Log basket: Check och svara **Yes** på att tömma → inget räknas dubbelt.
+
+**Testat i spelet 2026-12-19:** Check på log basket fungerar. Övriga förvaringar är inte bekräftade var för sig.
 
 **Texter att bekräfta.** Räknas innehållet inte efter Check stämmer texten troligen inte. Skriv av den exakt, eller
 skicka klientens logg (sök på `CheckedStorages`).

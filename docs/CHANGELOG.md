@@ -11,7 +11,8 @@ för spelare.
   inloggningen om innehållet inte syns.
 - **Plank sack räknas** för föremålsmål.
 - **Fish barrel, log basket, coal bag, gem bag och herb sack räknas** när du använder **Check** på dem. Gör
-  om det efter inloggning och när du fyllt på. Innehållet slutar räknas när du tömmer förvaringen.
+  om det efter inloggning och när något samlats direkt i en öppen förvaring. Det du själv lägger i med
+  **Fill** eller **Use** räknas direkt. Innehållet slutar räknas när du tömmer förvaringen.
 
 ### Fixat
 - Föremål som du lämnar in i en **deposit box** räknas direkt, så att framsteget inte längre sjunker

@@ -58,7 +58,7 @@ account.
    **Add goal...** for a single goal. Type in the field below to add a quick manual goal.
 3. Open your bank once so banked items are counted. The bank is remembered between sessions.
    Use **Check** on your fish barrel, log basket, coal bag, gem bag or herb sack to count what is in it. Do this again
-   after you log in or fill it.
+   after you log in or gather with it open. Items you move in yourself with Fill or Use are counted right away.
 4. Right-click a goal (or click `...`) to add sub-goals, edit, link it under another goal or show it on the map.
 5. Click **Map** at the top of the panel to see how your goals connect.
 

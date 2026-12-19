@@ -27,6 +27,7 @@ package com.gielinorgoals.tracking;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -43,7 +44,8 @@ import net.runelite.client.util.Text;
 
 /**
  * Innehållet i fish barrel, log basket, coal bag, gem bag och herb sack (D22), läst ur spelets svar på
- * "Check". Innehållet räknas aldrig upp löpande och sparas aldrig.
+ * "Check". Det spelaren själv flyttar dit från inventory läggs till ({@link StorageFills}). I övrigt räknas
+ * innehållet aldrig upp löpande, och det sparas aldrig.
  * <p>
  * Är innehållet osäkert räknas det inte: hellre för lågt än för högt, eftersom klara mål inte öppnas
  * igen (D14). Därför glöms det vid alla menyval som kan ta ut något, vid XP i skills som förbrukar ur
@@ -81,6 +83,7 @@ class CheckedStorages
 	private static final int CHECK_TICKS = 5;
 
 	private final IntFunction<String> itemName;
+	private final StorageFills fills = new StorageFills();
 	private final Map<StorageType, Map<Integer, Long>> contents = new EnumMap<>(StorageType.class);
 	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
 
@@ -102,6 +105,9 @@ class CheckedStorages
 	private Map<Integer, Long> previousWithoutCargo;
 	private Map<Integer, Long> previousElsewhere = Collections.emptyMap();
 	private boolean previousCargoReadable;
+	private Map<Integer, Long> previousCarried = Collections.emptyMap();
+	// Förvaringar vars innehåll lästs sedan förra summeringen. Svaret kan redan innehålla det som fylldes på.
+	private final Set<StorageType> justRead = EnumSet.noneOf(StorageType.class);
 
 	/**
 	 * @param itemName föremålets namn i spelet för ett item-id
@@ -120,6 +126,8 @@ class CheckedStorages
 		checkTicksLeft = 0;
 		coalEmptied = false;
 		coalExact = false;
+		fills.reset();
+		justRead.clear();
 	}
 
 	/**
@@ -130,10 +138,18 @@ class CheckedStorages
 		String action = Text.removeTags(option).toLowerCase(Locale.ROOT);
 		String cleanTarget = Text.removeTags(target);
 
+		StorageType filled = filledBy(option, target, itemId);
+		if (filled != null)
+		{
+			fills.onFillClicked(filled);
+			return false;
+		}
+
 		int arrow = cleanTarget.indexOf("->");
 		if (arrow >= 0)
 		{
-			// "Use X -> Y": något läggs i Y, men används förvaringen (X) på något kan den tömmas.
+			// Används förvaringen på något annat än dess innehåll kan den tömmas.
+			fills.onItemsMayLeave();
 			StorageType source = StorageType.ofItemName(cleanTarget.substring(0, arrow));
 			if (source != null)
 			{
@@ -151,8 +167,10 @@ class CheckedStorages
 		{
 			if (!emptiesAll(action, componentId))
 			{
+				fills.onOtherClick(action, action.equals("use"));
 				return false;
 			}
+			fills.onItemsMayLeave();
 			forgetAll();
 			return true;
 		}
@@ -173,6 +191,7 @@ class CheckedStorages
 			// Kan ett svar på Check vara på väg går svaren inte att skilja åt.
 			coalEmptied = checked != StorageType.COAL_BAG;
 		}
+		fills.onItemsMayLeave();
 		forget(type);
 		return true;
 	}
@@ -180,16 +199,35 @@ class CheckedStorages
 	/**
 	 * @return true om klicket kan flytta föremål från inventory till en av förvaringarna
 	 */
-	static boolean isFilling(String option, String target, int itemId)
+	boolean isFilling(String option, String target, int itemId)
+	{
+		return filledBy(option, target, itemId) != null;
+	}
+
+	@Nullable
+	private StorageType filledBy(String option, String target, int itemId)
 	{
 		String cleanTarget = Text.removeTags(target);
 		int arrow = cleanTarget.indexOf("->");
 		if (arrow >= 0)
 		{
-			return StorageType.ofItemName(cleanTarget.substring(arrow)) != null;
+			// "Use X -> Y" på två föremål: ordningen spelar ingen roll.
+			String used = cleanTarget.substring(0, arrow);
+			String usedOn = cleanTarget.substring(arrow + 2);
+			StorageType type = StorageType.ofItemName(usedOn);
+			if (type != null)
+			{
+				return type;
+			}
+			type = StorageType.ofItemName(used);
+			return type != null && findContent(type, usedOn) != null ? type : null;
 		}
-		return Text.removeTags(option).toLowerCase(Locale.ROOT).startsWith("fill")
-			&& (StorageType.ofItemId(itemId) != null || StorageType.ofItemName(cleanTarget) != null);
+		if (!Text.removeTags(option).toLowerCase(Locale.ROOT).startsWith("fill"))
+		{
+			return null;
+		}
+		StorageType type = StorageType.ofItemId(itemId);
+		return type != null ? type : StorageType.ofItemName(cleanTarget);
 	}
 
 	// Bankens och deposit boxens knappar för att tömma alla behållare.
@@ -349,6 +387,7 @@ class CheckedStorages
 		{
 			return;
 		}
+		fills.onXpGained(skill);
 		for (StorageType type : StorageType.values())
 		{
 			if (type.getConsumingSkills().contains(skill))
@@ -365,6 +404,7 @@ class CheckedStorages
 	 */
 	void onGameTick(Set<Integer> carried)
 	{
+		fills.onGameTick();
 		if (herbs != null)
 		{
 			Map<Integer, Long> found = herbs;
@@ -388,25 +428,49 @@ class CheckedStorages
 	/**
 	 * Summerar allt, med skyddsnätet: föremål som dykt upp i inventory, utrustning, bank, seed vault
 	 * eller lastrum sedan förra summeringen kan komma från en förvaring och räknas inte längre där.
+	 * Det spelaren fyllt på från inventory förs över till förvaringen.
 	 *
+	 * @param carried inventory och utrustning
 	 * @param withoutCargo alla föremål utanför förvaringarna och lastrummet
 	 * @param cargoReadable om lastrummet räknas nu (ombord)
 	 */
-	Map<Integer, Long> addTo(Map<Integer, Long> withoutCargo, Map<Integer, Long> cargo, boolean cargoReadable)
+	Map<Integer, Long> addTo(Map<Integer, Long> carried, Map<Integer, Long> withoutCargo,
+		Map<Integer, Long> cargo, boolean cargoReadable)
 	{
 		Map<Integer, Long> elsewhere = ItemTracker.sum(Arrays.asList(withoutCargo, cargo));
 		if (previousWithoutCargo != null)
 		{
 			// Att lastrummet börjar räknas är ingen flytt; jämför då utan det.
-			removeIncreases(previousCargoReadable == cargoReadable
-				? ItemTracker.excess(elsewhere, previousElsewhere)
-				: ItemTracker.excess(withoutCargo, previousWithoutCargo));
+			boolean sameCargo = previousCargoReadable == cargoReadable;
+			Map<Integer, Long> before = sameCargo ? previousElsewhere : previousWithoutCargo;
+			Map<Integer, Long> now = sameCargo ? elsewhere : withoutCargo;
+			removeIncreases(ItemTracker.excess(now, before));
+			addFilled(carried, ItemTracker.excess(before, now));
 		}
+		justRead.clear();
+		previousCarried = carried;
 		coalExact = false;
 		previousWithoutCargo = withoutCargo;
 		previousElsewhere = elsewhere;
 		previousCargoReadable = cargoReadable;
 		return ItemTracker.sum(Arrays.asList(elsewhere, ItemTracker.sum(contents.values())));
+	}
+
+	private void addFilled(Map<Integer, Long> carried, Map<Integer, Long> lostInTotal)
+	{
+		fills.takeMoved(ItemTracker.excess(previousCarried, carried), ItemTracker.excess(carried, previousCarried),
+			lostInTotal, carried.keySet()).forEach((type, moved) ->
+		{
+			if (justRead.contains(type) || Collections.disjoint(type.getItemIds(), carried.keySet()))
+			{
+				return;
+			}
+			Map<Integer, Long> filled = new HashMap<>(
+				ItemTracker.sum(Arrays.asList(contents.getOrDefault(type, Collections.emptyMap()), moved)));
+			// Får det inte plats var det gamla innehållet fel; bara det flyttade är säkert.
+			contents.put(type, type.fits(filled, carried.keySet()) ? filled : new HashMap<>(moved));
+			log.debug("{} filled with {}", type, moved);
+		});
 	}
 
 	private void removeIncreases(Map<Integer, Long> increases)
@@ -457,11 +521,18 @@ class CheckedStorages
 		}
 		log.debug("{} contains {}", type, found);
 		answered(type);
+		justRead.add(type);
 		contents.put(type, new HashMap<>(found));
 		changed = true;
 	}
 
-	void forgetAll()
+	void onDeath()
+	{
+		fills.onItemsMayLeave();
+		forgetAll();
+	}
+
+	private void forgetAll()
 	{
 		for (StorageType type : StorageType.values())
 		{
