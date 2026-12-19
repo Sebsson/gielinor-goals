@@ -62,6 +62,29 @@ public abstract class Requirement
 	}
 
 	/**
+	 * Tips om hur spelaren får pluginet att läsa datan, när {@link #progress} är null.
+	 *
+	 * @return texten, en rad per radbrytning, eller null om det inte finns något att göra
+	 */
+	@Nullable
+	public String unknownHint()
+	{
+		return null;
+	}
+
+	/**
+	 * Om kravet uppfylldes nu medan man spelar (annonseras), eller redan var uppfyllt när datan
+	 * lästes (bockas av tyst).
+	 *
+	 * @return null om datan inte säger vilket; då räknas det som nytt om progressen var känd innan
+	 */
+	@Nullable
+	public Boolean isLive(GameData data)
+	{
+		return null;
+	}
+
+	/**
 	 * Om kravet beskriver exakt samma mål som {@code other}. Används för att koppla in
 	 * befintliga mål i stället för att skapa dubbletter. Bara visningsfält (t.ex. ett
 	 * sparat namn) får skilja; liknande krav (Attack 85 och Attack 80) är olika mål.

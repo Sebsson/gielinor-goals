@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals.ui;
 
+import com.gielinorgoals.model.CollectionLogCountRequirement;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.DiaryRequirement;
@@ -83,6 +85,14 @@ final class WikiLinks
 		{
 			// Special:Lookup hittar rätt sida för item-id:t, även när namnet är tvetydigt.
 			return BASE + "Special:Lookup?type=item&id=" + ((ItemRequirement) requirement).getItemId();
+		}
+		if (requirement instanceof CollectionLogItemRequirement)
+		{
+			return BASE + "Special:Lookup?type=item&id=" + ((CollectionLogItemRequirement) requirement).getItemId();
+		}
+		if (requirement instanceof CollectionLogCountRequirement)
+		{
+			return page("Collection log");
 		}
 		if (requirement instanceof QuestRequirement)
 		{

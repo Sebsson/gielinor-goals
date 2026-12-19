@@ -65,6 +65,7 @@ public final class CompletedLog
 		COMBAT_ACHIEVEMENT("Combat achievements"),
 		// Total level, combat level och quest points i en kategori, så att listan får plats.
 		ACCOUNT("Levels & quest points"),
+		COLLECTION_LOG("Collection log"),
 		KILL_COUNT("Kill counts"),
 		POINTS("Points"),
 		MANUAL("Manual goals");
@@ -84,6 +85,9 @@ public final class CompletedLog
 					return requirement != null && (requirement.getType() == RequirementType.TOTAL_LEVEL
 						|| requirement.getType() == RequirementType.COMBAT_LEVEL
 						|| requirement.getType() == RequirementType.QUEST_POINTS);
+				case COLLECTION_LOG:
+					return requirement != null && (requirement.getType() == RequirementType.COLLECTION_LOG_ITEM
+						|| requirement.getType() == RequirementType.COLLECTION_LOG_COUNT);
 				default:
 					return requirement != null && requirement.getType().name().equals(name());
 			}

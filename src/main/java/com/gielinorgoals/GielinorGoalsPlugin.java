@@ -30,6 +30,8 @@ import com.gielinorgoals.model.NextGoals;
 import com.gielinorgoals.template.CustomTemplates;
 import com.gielinorgoals.tracking.AccountStatus;
 import com.gielinorgoals.tracking.AchievementTracker;
+import com.gielinorgoals.tracking.CollectionLogSnapshot;
+import com.gielinorgoals.tracking.CollectionLogTracker;
 import com.gielinorgoals.tracking.DiaryJournalParser;
 import com.gielinorgoals.model.KillCountRequirement;
 import com.gielinorgoals.tracking.GameSnapshot;
@@ -73,6 +75,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WidgetLoaded;
@@ -126,6 +129,9 @@ public class GielinorGoalsPlugin extends Plugin
 
 	@Inject
 	private AchievementTracker achievementTracker;
+
+	@Inject
+	private CollectionLogTracker collectionLogTracker;
 
 	@Inject
 	private Client client;
@@ -193,6 +199,7 @@ public class GielinorGoalsPlugin extends Plugin
 	private Map<Skill, Long> latestXp = Collections.emptyMap();
 	private GameSnapshot.Items latestItems = GameSnapshot.Items.UNKNOWN;
 	private AchievementTracker.Achievements latestAchievements = AchievementTracker.Achievements.NONE;
+	private CollectionLogSnapshot latestCollectionLog = CollectionLogSnapshot.UNKNOWN;
 
 	@Override
 	protected void startUp() throws Exception
@@ -218,11 +225,13 @@ public class GielinorGoalsPlugin extends Plugin
 			latestXp = Collections.emptyMap();
 			latestItems = GameSnapshot.Items.UNKNOWN;
 			latestAchievements = AchievementTracker.Achievements.NONE;
+			latestCollectionLog = CollectionLogSnapshot.UNKNOWN;
 			// Mitt i en laddningsskärm är man också inloggad; nästa LOGGED_IN är ingen ny inloggning.
 			initialSync.onStartUp(loggedIn || client.getGameState() == GameState.LOADING);
 			skillTracker.reset(loggedIn);
 			itemTracker.reset(loggedIn);
 			achievementTracker.reset();
+			collectionLogTracker.reset();
 		});
 
 		BufferedImage icon = ImageUtil.loadImageResource(GielinorGoalsPlugin.class, "panel_icon.png");
@@ -317,6 +326,7 @@ public class GielinorGoalsPlugin extends Plugin
 		skillTracker.onGameStateChanged(event.getGameState());
 		itemTracker.onGameStateChanged(event.getGameState());
 		achievementTracker.onGameStateChanged(event.getGameState());
+		collectionLogTracker.onGameStateChanged(event.getGameState());
 
 		// Första synken efter inloggning, världsbyte och återanslutning ska bara bocka av tyst.
 		// En regionladdning (LOADING → LOGGED_IN) startar inget nytt fönster.
@@ -401,7 +411,8 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	/**
-	 * Spelets räknemeddelanden: kill count, chest count och klarade clues. Absoluta värden.
+	 * Spelets räknemeddelanden (kill count, chest count och klarade clues, absoluta värden) och
+	 * nya föremål i collection loggen.
 	 */
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
@@ -411,6 +422,7 @@ public class GielinorGoalsPlugin extends Plugin
 			return;
 		}
 		itemTracker.onChatMessage(event.getMessage());
+		collectionLogTracker.onChatMessage(event.getMessage());
 		KillCountMessages.Count count = KillCountMessages.parse(event.getMessage());
 		if (count == null)
 		{
@@ -462,12 +474,24 @@ public class GielinorGoalsPlugin extends Plugin
 		// Kommer mycket ofta; trackern läser först vid nästa tick.
 		achievementTracker.onVarChanged();
 		itemTracker.onVarbitChanged(event.getVarbitId());
+		// Varbit-event bär också varpens id men med varbitens värde.
+		if (event.getVarbitId() == -1)
+		{
+			collectionLogTracker.onVarpChanged(event.getVarpId(), event.getValue());
+		}
+	}
+
+	@Subscribe
+	public void onScriptPreFired(ScriptPreFired event)
+	{
+		collectionLogTracker.onScriptPreFired(event);
 	}
 
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
 		itemTracker.onItemContainerChanged(event.getContainerId(), event.getItemContainer());
+		collectionLogTracker.onItemContainerChanged(event.getContainerId(), event.getItemContainer());
 	}
 
 	@Subscribe
@@ -487,7 +511,8 @@ public class GielinorGoalsPlugin extends Plugin
 		Map<Skill, Long> xp = skillTracker.onGameTick();
 		GameSnapshot.Items items = itemTracker.onGameTick(profile);
 		AchievementTracker.Achievements achievements = achievementTracker.onGameTick();
-		if (xp == null && items == null && achievements == null)
+		CollectionLogSnapshot collectionLog = collectionLogTracker.onGameTick(profile);
+		if (xp == null && items == null && achievements == null && collectionLog == null)
 		{
 			return;
 		}
@@ -504,8 +529,13 @@ public class GielinorGoalsPlugin extends Plugin
 		{
 			latestAchievements = achievements;
 		}
+		if (collectionLog != null)
+		{
+			latestCollectionLog = collectionLog;
+		}
 
-		GameSnapshot snapshot = new GameSnapshot(latestXp, latestItems, latestAchievements);
+		GameSnapshot snapshot = new GameSnapshot(latestXp, latestItems, latestAchievements,
+			latestCollectionLog);
 		SwingUtilities.invokeLater(() -> goalManager.updateGameData(profile, snapshot));
 	}
 

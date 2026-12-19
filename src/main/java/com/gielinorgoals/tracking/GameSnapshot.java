@@ -55,12 +55,20 @@ public class GameSnapshot implements GameData
 	private final Map<Skill, Long> xp;
 	private final Items items;
 	private final AchievementTracker.Achievements achievements;
+	private final CollectionLogSnapshot collectionLog;
 
 	public GameSnapshot(Map<Skill, Long> xp, Items items, AchievementTracker.Achievements achievements)
+	{
+		this(xp, items, achievements, CollectionLogSnapshot.UNKNOWN);
+	}
+
+	public GameSnapshot(Map<Skill, Long> xp, Items items, AchievementTracker.Achievements achievements,
+		CollectionLogSnapshot collectionLog)
 	{
 		this.xp = Collections.unmodifiableMap(xp);
 		this.items = items;
 		this.achievements = achievements;
+		this.collectionLog = collectionLog;
 	}
 
 	@Nullable
@@ -113,5 +121,30 @@ public class GameSnapshot implements GameData
 	public Long getBankSeenAt()
 	{
 		return items.getBankSeenAt();
+	}
+
+	@Nullable
+	@Override
+	public Boolean isCollectionLogged(int itemId)
+	{
+		return collectionLog.getLogged().get(itemId);
+	}
+
+	@Override
+	public boolean isCollectionLogUnlockLive(int itemId)
+	{
+		return collectionLog.getLive().contains(itemId);
+	}
+
+	@Override
+	public int getCollectionLogCount()
+	{
+		return collectionLog.getCount();
+	}
+
+	@Override
+	public boolean isCollectionLogCountLive()
+	{
+		return collectionLog.isCountLive();
 	}
 }

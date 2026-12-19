@@ -96,6 +96,11 @@ public final class PinnedRows
 				tooltip.append("</br>").append(Text.escapeJagex(described).replace("\n", "</br>"));
 			}
 		}
+		String hint = UiText.unknownHint(goal, progressById.apply(goal.getId()));
+		if (hint != null)
+		{
+			tooltip.append("</br>").append(Text.escapeJagex(hint).replace("\n", "</br>"));
+		}
 		for (String line : extra)
 		{
 			tooltip.append("</br>").append(Text.escapeJagex(line));

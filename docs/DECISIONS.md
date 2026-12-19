@@ -181,3 +181,34 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-19
 - **Varför:** Varbitarna hör till spelaren, inte till föremålet, och uppdateras av servern. Andra plugins räknar på samma sätt.
 - **Konsekvens:** Att värdena gäller när säcken ligger i banken, och vad som händer om den förstörs, är inte bekräftat i spelet (TESTGUIDE §15).
+
+### D24. Collection log är egna måltyper (issue #6)
+- **Beslut:**
+  1. "Föremålet finns i collection loggen" är en egen måltyp (`COLLECTION_LOG_ITEM`), skild från item-mål som räknar det man äger nu. Ett loggat föremål som man inte längre äger är klart, utan särskild märkning.
+  2. Totalt antal loggade föremål är en egen måltyp (`COLLECTION_LOG_COUNT`) som följer spelets egen räknare.
+  3. En sida som inte är läst ger **okänt**, inte "saknas". Målet visar då ett tips i hover-texten om hur loggen läses.
+- **Datum:** 2026-12-19
+- **Varför:** Att äga och att ha loggat är olika saker: ett föremål kan vara sålt eller förbrukat men loggat, eller köpt men inte loggat.
+- **Konsekvens:** Schema 18. Samma föremål kan vara både ett item-mål och ett loggmål.
+
+### D25. Collection loggen läses passivt, och bara den egna
+- **Beslut:**
+  1. Pluginet läser bara det spelet ändå skickar: sidans container när spelaren öppnar den, scriptet per föremål när spelaren klickar på **Search** i loggen, spelets räknare, listan med senaste föremål, och chattraden/popupen om nya föremål. Det skickar aldrig klick eller menyval. (Andra pluginer startar sökningen åt spelaren; det gör vi inte.)
+  2. Någon annans logg (adventure log i deras hus) visas i samma gränssnitt. Det som läses väntar två tick och kastas om spelets flagga för en annans logg är satt under tiden.
+  3. Föremål som en gång lästs tas aldrig bort. Cachen sparas per RS-profil (`collectionLogCache`), som D17.
+  4. Delar flera loggföremål namnet i chattraden gissas inget; målet väntar på en källa med item-id.
+- **Datum:** 2026-12-19
+- **Varför:** Fel avbockning är värst, eftersom klara mål inte öppnas igen (D14). Att köra menyval åt spelaren skickar handlingar till servern.
+- **Konsekvens:** Spelaren måste själv öppna sidan eller klicka på Search en gång. Därefter följer pluginet med medan man spelar, även om chattens och popupens besked är avstängda (via senaste föremål och räknaren).
+
+### D26. Loggade föremål annonseras bara när de kom medan man spelade
+- **Beslut:** Föremål som lästs ur loggen bockas av tyst med ≈-datum, även om sidan tidigare var läst som "saknas". Föremål som spelet meddelar, eller som dyker upp i senaste föremål under sessionen, ger popup direkt, även om sidan aldrig är läst.
+- **Datum:** 2026-12-19
+- **Varför:** Regeln "tyst första gången datan blir känd" räcker inte här: en ny drop på en oläst sida är en riktig händelse, och en omläsning efter spel på mobilen är det inte.
+- **Konsekvens:** `Requirement.isLive` låter en kravtyp själv avgöra vilket det är. Övriga kravtyper följer den gamla regeln.
+
+### D27. Kill count läses inte ur collection loggen
+- **Beslut:** Sidornas kill count i loggen används inte som källa.
+- **Datum:** 2026-12-19
+- **Varför:** Talen ligger i några delade varps som byter betydelse med sidan. Läses de mitt i ett sidbyte hamnar ett tal på fel boss, och ett fel värde kan bocka av ett mål för gott. Chatt, hiscores och loot täcker redan behovet.
+- **Konsekvens:** KC-mål fungerar som förut (se ARCHITECTURE.md §2, Räknare).

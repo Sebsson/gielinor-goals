@@ -82,8 +82,10 @@ public class SchemaMigrator
 	 * 17 – valfri sektion "pinnedIds": ordnad lista med mål som är fästa på skärmen (högst fem).
 	 *     Ingen dataändring; äldre filer har inga fästa mål. Höjd så att äldre versioner blir
 	 *     skrivskyddade i stället för att tyst kasta bort fästningarna när de sparar.
+	 * 18 – kravtyperna COLLECTION_LOG_ITEM och COLLECTION_LOG_COUNT. Ingen dataändring; höjd så att
+	 *     äldre versioner blir skrivskyddade i stället för att läsa målen som trasiga.
 	 */
-	public static final int CURRENT_VERSION = 17;
+	public static final int CURRENT_VERSION = 18;
 	static final String VERSION_FIELD = "schemaVersion";
 	private static final String GOALS_FIELD = GoalSerializer.GOALS_FIELD;
 	private static final String ROOT_IDS_FIELD = GoalSerializer.ROOT_IDS_FIELD;
@@ -113,7 +115,8 @@ public class SchemaMigrator
 			Map.entry(13, SchemaMigrator::noStructuralChange),
 			Map.entry(14, SchemaMigrator::noStructuralChange),
 			Map.entry(15, SchemaMigrator::noStructuralChange),
-			Map.entry(16, SchemaMigrator::noStructuralChange)));
+			Map.entry(16, SchemaMigrator::noStructuralChange),
+			Map.entry(17, SchemaMigrator::noStructuralChange)));
 	}
 
 	/**

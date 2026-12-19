@@ -13,6 +13,9 @@ för spelare.
 - **Fish barrel, log basket, coal bag, gem bag och herb sack räknas** när du använder **Check** på dem. Gör
   om det efter inloggning och när något samlats direkt i en öppen förvaring. Det du själv lägger i med
   **Fill** eller **Use** räknas direkt. Innehållet slutar räknas när du tömmer förvaringen.
+- **Mål för collection loggen.** Välj **Collection log item** för ett föremål som ska finnas i loggen, även
+  om du inte har det kvar, eller **Collection log slots** för ett visst antal. Öppna sidan i loggen, eller
+  klicka på **Search** i loggen för att läsa allt på en gång. Sedan bockas målen av medan du spelar.
 
 ### Fixat
 - Föremål som du lämnar in i en **deposit box** räknas direkt, så att framsteget inte längre sjunker

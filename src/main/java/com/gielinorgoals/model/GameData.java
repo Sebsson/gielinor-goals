@@ -113,4 +113,37 @@ public interface GameData
 	{
 		return null;
 	}
+
+	/**
+	 * @return om föremålet finns i collection loggen, eller null om dess sida inte är läst
+	 */
+	@Nullable
+	default Boolean isCollectionLogged(int itemId)
+	{
+		return null;
+	}
+
+	/**
+	 * @return om föremålet kom in i collection loggen medan man spelade, till skillnad från när den lästes
+	 */
+	default boolean isCollectionLogUnlockLive(int itemId)
+	{
+		return false;
+	}
+
+	/**
+	 * @return antal föremål i collection loggen, eller -1 om det inte är läst
+	 */
+	default int getCollectionLogCount()
+	{
+		return -1;
+	}
+
+	/**
+	 * @return om antalet i collection loggen ändrades medan man spelade
+	 */
+	default boolean isCollectionLogCountLive()
+	{
+		return false;
+	}
 }

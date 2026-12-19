@@ -43,7 +43,9 @@ public enum RequirementType
 	COMBAT_LEVEL(CombatLevelRequirement.class),
 	QUEST_POINTS(QuestPointsRequirement.class),
 	KILL_COUNT(KillCountRequirement.class),
-	POINTS(PointsRequirement.class);
+	POINTS(PointsRequirement.class),
+	COLLECTION_LOG_ITEM(CollectionLogItemRequirement.class),
+	COLLECTION_LOG_COUNT(CollectionLogCountRequirement.class);
 
 	private final Class<? extends Requirement> implementation;
 }

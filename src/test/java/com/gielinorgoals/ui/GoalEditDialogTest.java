@@ -14,6 +14,34 @@ import org.junit.Test;
 public class GoalEditDialogTest
 {
 	@Test
+	public void collectionLogSearchMatchesPagesAndHidesLoggedItems()
+	{
+		com.gielinorgoals.tracking.CollectionLogStructure log = new com.gielinorgoals.tracking.CollectionLogStructure(
+			List.of(new com.gielinorgoals.tracking.CollectionLogStructure.Page(1, "Bosses", "Zulrah", List.of(10, 11)),
+				new com.gielinorgoals.tracking.CollectionLogStructure.Page(2, "Bosses", "Vorkath", List.of(11, 12))),
+			Map.of(), id -> "Item " + id);
+		List<com.gielinorgoals.tracking.CollectionLogStructure.LogItem> items =
+			new java.util.ArrayList<>(log.getItems().values());
+		com.gielinorgoals.model.GameData data = new com.gielinorgoals.model.GameData()
+		{
+			@Override
+			public long getXp(net.runelite.api.Skill skill)
+			{
+				return -1;
+			}
+
+			@Override
+			public Boolean isCollectionLogged(int itemId)
+			{
+				return itemId == 10 ? null : Boolean.valueOf(itemId == 12);
+			}
+		};
+		assertEquals("[Item 10 (Zulrah), Item 11 (Zulrah)]",
+			GoalEditDialog.filterCollectionLog(items, data, "").toString());
+		assertEquals("[Item 11 (Zulrah)]", GoalEditDialog.filterCollectionLog(items, data, "vorkath").toString());
+	}
+
+	@Test
 	public void parsesPlainAndAbbreviatedXp()
 	{
 		assertEquals(13_034_431L, GoalEditDialog.parseXp("13034431"));

@@ -19,6 +19,15 @@ public class PinnedRowsTest
 	private final GoalTree tree = new GoalTree();
 
 	@Test
+	public void unreadCollectionLogGoalSaysHowToReadIt()
+	{
+		Goal fang = add(new Goal(""), new com.gielinorgoals.model.CollectionLogItemRequirement(12922, "Tanzanite fang"));
+		assertTrue(PinnedRows.row(fang, tree, id -> null, key -> -1).getTooltip().contains("Open this item's page"));
+		assertFalse(PinnedRows.row(fang, tree, id -> new GoalProgress(0, 1, false, "Not logged"), key -> -1)
+			.getTooltip().contains("Not read yet"));
+	}
+
+	@Test
 	public void itemGoalShowsExactNumbers()
 	{
 		Goal runes = add(new Goal(""), new ItemRequirement(ItemID.BLOODRUNE, "Blood rune", 5000, false));

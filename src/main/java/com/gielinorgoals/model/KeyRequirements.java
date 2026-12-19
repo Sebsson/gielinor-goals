@@ -66,6 +66,8 @@ public final class KeyRequirements
 						return new ItemRequirement(Integer.parseInt(parts[1]), "", quantity, true);
 					}
 					return null;
+				case "clog":
+					return parts.length == 2 ? new CollectionLogItemRequirement(Integer.parseInt(parts[1]), "") : null;
 				case "skill":
 					return parts.length == 3 ? SkillRequirement.level(Skill.valueOf(parts[1]), Integer.parseInt(parts[2]))
 						: null;

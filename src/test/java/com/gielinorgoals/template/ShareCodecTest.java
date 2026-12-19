@@ -43,6 +43,28 @@ public class ShareCodecTest
 	private final ShareCodec codec = new ShareCodec(gson);
 
 	@Test
+	public void collectionLogGoalsSurviveExportAndImport() throws Exception
+	{
+		GoalTree tree = new GoalTree();
+		Goal root = new Goal("Log");
+		tree.add(null, root);
+		Goal item = new Goal("");
+		item.setRequirement(new com.gielinorgoals.model.CollectionLogItemRequirement(12922, "Tanzanite fang"));
+		Goal count = new Goal("");
+		count.setRequirement(new com.gielinorgoals.model.CollectionLogCountRequirement(500));
+		tree.add(root.getId(), item);
+		tree.add(root.getId(), count);
+		assertEquals("clog:12922", TemplateKeys.of(item));
+		assertEquals("clogcount:500", TemplateKeys.of(count));
+
+		ShareCodec.Payload payload = codec.decode(codec.encode(
+			TemplateExport.export(tree, root, "Log", "", List.of()), ShareCodec.Kind.TEMPLATE));
+		List<TemplateNode> children = payload.getTemplate().build(Map.of()).getChildren();
+		assertEquals(item.getRequirement(), children.get(0).getRequirement());
+		assertEquals(count.getRequirement(), children.get(1).getRequirement());
+	}
+
+	@Test
 	public void exportThenImportGivesTheSameStructure() throws Exception
 	{
 		GoalTree tree = sampleTree();

@@ -14,6 +14,7 @@ account.
     boat's cargo hold, optionally with variants such as charged and uncharged versions
   - Items in your fish barrel, log basket, coal bag, gem bag and herb sack, after you use **Check** on them
   - Quests, achievement diaries (with progress such as `7/11 tasks`) and combat achievement tasks
+  - Collection log: an item being in your log, even if you no longer own it, or a number of log slots
   - Total level, combat level and quest points
   - Kill counts: bosses, clues and minigames from the game's own chat messages and the official hiscores, other NPCs
     counted from their loot, and manual counters you count yourself
@@ -92,6 +93,9 @@ you add a kill count goal, and can be turned off with *Fetch from hiscores*.
   and plank sack are read from their game variables, and your boat's cargo hold counts only while you are aboard.
 - Quests, diaries and combat achievements are read from game variables. The list of combat achievement tasks is read
   from the game cache, so it stays up to date with the game.
+- The collection log is read when you open it yourself; the plugin never clicks anything for you. Open the item's page,
+  or click *Search* in the log to have all of it read at once. New items are picked up while you play. Another
+  player's log is ignored.
 - Kill counts come from the game's chat messages, the hiscores and NPC loot. The chat message always wins; the
   hiscores lag behind and are only used when they are higher.
 - Diary tasks are read from the journal text when you open it, because the task texts are not part of the game cache.
@@ -116,6 +120,7 @@ license. Item, NPC and quest names are those of the game, © Jagex.
   low until you use Check again.
 - Your boat's cargo hold may only be counted once you have opened it since logging in.
 - Diary task sub-goals update when you open the journal, while the diary progress counter updates right away.
+- Collection log goals are unknown until you have opened the item's page, or used *Search* in the log, once.
 - NPC kill counts go up when an NPC drops loot, so kills of NPCs that sometimes drop nothing are not all counted.
 - The quest requirement data does not cover every quest yet; quests without data are added without their chain.
 

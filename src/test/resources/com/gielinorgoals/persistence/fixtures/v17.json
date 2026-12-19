@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 17,
+  "rootIds": ["runes", "cape"],
+  "goals": [
+    {"id": "runes", "title": "Blood runes", "childIds": [],
+      "requirement": {"type": "ITEM", "itemId": 565, "itemName": "Blood rune", "quantity": 5000}},
+    {"id": "cape", "title": "Fire cape", "childIds": [], "completed": true, "completedAt": 1750000000000}
+  ],
+  "counters": {"hiscore:ZULRAH": {"value": 12, "source": "CHAT", "updatedAt": 1740000000000}},
+  "pinnedIds": ["runes"]
+}

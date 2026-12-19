@@ -25,6 +25,8 @@
 package com.gielinorgoals.template;
 
 import com.gielinorgoals.model.CombatLevelRequirement;
+import com.gielinorgoals.model.CollectionLogCountRequirement;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.DiaryArea;
 import com.gielinorgoals.model.DiaryRequirement;
 import com.gielinorgoals.model.DiaryTier;
@@ -82,6 +84,8 @@ import net.runelite.client.hiscore.HiscoreSkill;
  * <p>
  * Poäng som spelet håller i en varbit eller varp skrivs
  * {@code {"points": {"activity": "SLAYER", "count": 750}}} (se {@link PointsActivity}).
+ * Collection log skrivs {@code {"collectionLogItem": {"id": 11286, "name": "Draconic visage"}}}
+ * (föremålet finns i loggen) och {@code {"collectionLogCount": 500}}.
  * {@code "version"} är templatens eget innehåll: den höjs när en handplockad template ändras
  * så att uppdateringsdialogen kan säga det. {@code "replaces": ["kc:manual:slayer points:750"]}
  * på en nod betyder att den ersätter ett mål med den nyckeln från en äldre version; dialogen
@@ -155,6 +159,8 @@ public class JsonTemplate implements GoalTemplate
 		Integer combatLevel;
 		DiarySpec diary;
 		ItemSpec item;
+		LogItemSpec collectionLogItem;
+		Integer collectionLogCount;
 		List<NodeSpec> children;
 	}
 
@@ -162,6 +168,12 @@ public class JsonTemplate implements GoalTemplate
 	{
 		String activity;
 		Integer count;
+	}
+
+	static final class LogItemSpec
+	{
+		Integer id;
+		String name;
 	}
 
 	static final class CombatAchievementSpec
@@ -844,7 +856,8 @@ public class JsonTemplate implements GoalTemplate
 	private static Requirement toRequirement(NodeSpec spec)
 	{
 		int kinds = count(spec.quest, spec.skill, spec.combatAchievement, spec.questPoints, spec.totalLevel,
-			spec.combatLevel, spec.diary, spec.item, spec.killCount, spec.points);
+			spec.combatLevel, spec.diary, spec.item, spec.killCount, spec.points, spec.collectionLogItem,
+			spec.collectionLogCount);
 		if (kinds > 1)
 		{
 			throw new IllegalArgumentException("A goal can only have one requirement");
@@ -892,6 +905,19 @@ public class JsonTemplate implements GoalTemplate
 				throw new IllegalArgumentException("combatAchievement needs a task id");
 			}
 			return new com.gielinorgoals.model.CombatAchievementRequirement(ca.id, ca.name, ca.tier);
+		}
+		if (spec.collectionLogItem != null)
+		{
+			LogItemSpec item = spec.collectionLogItem;
+			if (item.id == null || item.name == null || item.id < 1 || item.id > MAX_ITEM_ID)
+			{
+				throw new IllegalArgumentException("collectionLogItem needs a valid item id and a name");
+			}
+			return new CollectionLogItemRequirement(item.id, item.name);
+		}
+		if (spec.collectionLogCount != null)
+		{
+			return new CollectionLogCountRequirement(spec.collectionLogCount);
 		}
 		if (spec.questPoints != null)
 		{

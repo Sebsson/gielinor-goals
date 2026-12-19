@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.model.CollectionLogCountRequirement;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.DiaryRequirement;
@@ -285,6 +287,8 @@ public final class TemplateExport
 		copy.item = spec.item;
 		copy.killCount = spec.killCount;
 		copy.points = spec.points;
+		copy.collectionLogItem = spec.collectionLogItem;
+		copy.collectionLogCount = spec.collectionLogCount;
 		file.root = copy;
 		return JsonTemplate.from(file).build(Map.of()).getRequirement();
 	}
@@ -383,6 +387,19 @@ public final class TemplateExport
 			spec.points = new JsonTemplate.PointsSpec();
 			spec.points.activity = points.getActivity().name();
 			spec.points.count = points.getTarget();
+			return true;
+		}
+		if (requirement instanceof CollectionLogItemRequirement)
+		{
+			CollectionLogItemRequirement item = (CollectionLogItemRequirement) requirement;
+			spec.collectionLogItem = new JsonTemplate.LogItemSpec();
+			spec.collectionLogItem.id = item.getItemId();
+			spec.collectionLogItem.name = item.getItemName();
+			return true;
+		}
+		if (requirement instanceof CollectionLogCountRequirement)
+		{
+			spec.collectionLogCount = ((CollectionLogCountRequirement) requirement).getTarget();
 			return true;
 		}
 		if (requirement instanceof CombatAchievementRequirement)

@@ -125,6 +125,16 @@ public class MigrationFixturesTest
 		assertEquals(12, result.getCounters().value("hiscore:ZULRAH"));
 	}
 
+	@Test
+	public void version17KeepsEverythingAndGetsNoCollectionLogGoals()
+	{
+		LoadResult result = loadResult("v17");
+		assertEquals(List.of("runes"), result.getPinned().getIds());
+		assertEquals(new ItemRequirement(565, "Blood rune", 5000, false), result.getTree().find("runes").getRequirement());
+		assertEquals(Long.valueOf(1_750_000_000_000L), result.getTree().find("cape").getCompletedAt());
+		assertEquals(12, result.getCounters().value("hiscore:ZULRAH"));
+	}
+
 	private GoalTree load(String name)
 	{
 		return loadResult(name).getTree();

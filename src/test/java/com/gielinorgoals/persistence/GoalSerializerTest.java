@@ -33,6 +33,22 @@ public class GoalSerializerTest
 	private final GoalSerializer serializer = new GoalSerializer(new Gson(), new SchemaMigrator());
 
 	@Test
+	public void collectionLogGoalsAreSavedAndRead()
+	{
+		GoalTree tree = new GoalTree();
+		Goal item = new Goal("");
+		item.setRequirement(new com.gielinorgoals.model.CollectionLogItemRequirement(12922, "Tanzanite fang"));
+		Goal count = new Goal("");
+		count.setRequirement(new com.gielinorgoals.model.CollectionLogCountRequirement(500));
+		tree.add(null, item);
+		tree.add(null, count);
+
+		GoalTree read = serializer.deserialize(serializer.serialize(tree)).getTree();
+		assertEquals(item.getRequirement(), read.find(item.getId()).getRequirement());
+		assertEquals(count.getRequirement(), read.find(count.getId()).getRequirement());
+	}
+
+	@Test
 	public void roundTripKeepsTreeAndFields()
 	{
 		Goal parent = new Goal("Get Fire cape");

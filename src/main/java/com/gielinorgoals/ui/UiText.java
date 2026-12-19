@@ -25,6 +25,8 @@
 package com.gielinorgoals.ui;
 
 import com.gielinorgoals.model.ActivityCounters;
+import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.GoalProgress;
 import javax.annotation.Nullable;
 
 /**
@@ -34,6 +36,16 @@ final class UiText
 {
 	private UiText()
 	{
+	}
+
+	/**
+	 * Tips om hur målets progress blir känd, eller null om den är det eller målet är klart.
+	 */
+	@Nullable
+	static String unknownHint(Goal goal, @Nullable GoalProgress progress)
+	{
+		return goal.getRequirement() == null || progress != null || goal.isCompleted()
+			? null : goal.getRequirement().unknownHint();
 	}
 
 	/**

@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.model.CollectionLogCountRequirement;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.DiaryRequirement;
@@ -121,6 +123,14 @@ public final class TemplateKeys
 		{
 			com.gielinorgoals.model.PointsRequirement points = (com.gielinorgoals.model.PointsRequirement) requirement;
 			return "points:" + points.getActivity().name() + ":" + points.getTarget();
+		}
+		if (requirement instanceof CollectionLogItemRequirement)
+		{
+			return "clog:" + ((CollectionLogItemRequirement) requirement).getItemId();
+		}
+		if (requirement instanceof CollectionLogCountRequirement)
+		{
+			return "clogcount:" + ((CollectionLogCountRequirement) requirement).getTarget();
 		}
 		if (requirement instanceof KillCountRequirement)
 		{

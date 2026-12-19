@@ -99,4 +99,29 @@ public final class CountedGameData implements GameData
 	{
 		return counters.value(counterKey);
 	}
+
+	@Nullable
+	@Override
+	public Boolean isCollectionLogged(int itemId)
+	{
+		return data.isCollectionLogged(itemId);
+	}
+
+	@Override
+	public boolean isCollectionLogUnlockLive(int itemId)
+	{
+		return data.isCollectionLogUnlockLive(itemId);
+	}
+
+	@Override
+	public int getCollectionLogCount()
+	{
+		return data.getCollectionLogCount();
+	}
+
+	@Override
+	public boolean isCollectionLogCountLive()
+	{
+		return data.isCollectionLogCountLive();
+	}
 }

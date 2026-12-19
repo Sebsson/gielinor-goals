@@ -36,6 +36,7 @@ Kryssa i medan du testar. Skriv en issue med mallarna längst ner för allt som 
   - [ ] **Quest**, med och utan **Add the quest's requirements as sub-goals**.
   - [ ] **Achievement diary**, **Combat achievement** (listorna döljer det du redan gjort när du är inloggad).
   - [ ] **Total level**, **Combat level**, **Quest points**.
+  - [ ] **Collection log item**, **Collection log slots** (se §16).
   - [ ] **Kill count**, **Activity points**, **Manual** (se §5–6).
 - [ ] ⋮ → **Add sub-goal**, **Edit goal**, **Delete goal**, **Move up**/**Move down**,
       **Make sub-goal of goal above**, **Move out one level**.
@@ -299,6 +300,48 @@ skicka klientens logg (sök på `CheckedStorages`).
 | Coal bag | `The coal bag contains 27 pieces of coal.` / `... one piece of coal.` / `The coal bag is empty.` | chatt |
 | Gem bag | `Sapphires: 5 / Emeralds: 4 / Rubies: 3 / Diamonds: 2 / Dragonstones: 1` | chatt |
 | Herb sack | `You look in your herb sack and see:` och en rad per ört: `3 x Grimy ranarr weed` | chatt |
+
+---
+
+## 16. Collection log
+
+Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med pluginet förut.
+
+**Läsning**
+- [ ] **Add goal...** → **Collection log item** → sök ett föremål **du har i loggen** → sök även på en sidas
+      namn, t.ex. "zulrah". Lägg till ett du har (A), ett du saknar på samma sida (B) och ett på en annan sida (C).
+- [ ] Håll musen över målen → *"Not read yet. Open this item's page in your collection log…"*. Inget är klart.
+- [ ] Öppna sidan för A och B i loggen → A klaras efter någon sekund **utan popup** och med ≈-datum. B visar
+      *"Not in your collection log yet"*. C är fortfarande oläst.
+- [ ] Bläddra snabbt mellan många sidor → inget mål för ett föremål du saknar klaras.
+- [ ] Klicka på **Search** i loggen → även C blir känt, och alla mål för föremål du har klaras tyst.
+- [ ] Lägg till ett mål för något du har loggat men **sålt eller förbrukat** → klart.
+- [ ] Logga ut och in, och starta om klienten → det som var läst är fortfarande känt.
+
+**Antal**
+- [ ] **Collection log slots** med ett tal strax över ditt → siffran stämmer med loggens rubrik. Är den okänd:
+      öppna loggen en gång.
+- [ ] Ett tal under ditt → klaras tyst.
+
+**Nya föremål**
+- [ ] Få ett nytt föremål i loggen (t.ex. en billig clue- eller bossdrop) med ett mål för det → popup och ljud
+      inom ett par sekunder. Antalet går upp ett.
+- [ ] Samma sak med spelets besked om nya loggföremål **avstängda** i spelets inställningar.
+
+**Någon annans logg (viktigast)**
+- [ ] Gå till någon annans hus och läs deras logg via adventure log. Öppna sidor med föremål **du saknar men de
+      har**, och klicka på Search → inga av dina mål klaras, och ditt antal ändras inte.
+- [ ] Öppna din egen logg direkt efteråt → dina värden stämmer.
+
+**Övrigt**
+- [ ] Öppna wikin från båda måltyperna, fäst dem på skärmen, visa dem på kartan, och exportera/importera dem.
+- [ ] Fliken **Completed** → filtret **Collection log**.
+- [ ] Byt till ett annat konto → inget från det första kontots logg räknas.
+
+**Kända begränsningar:** loggen måste öppnas av dig; pluginet klickar aldrig åt dig. Delar flera föremål namn
+(t.ex. Ancient page) kan ett nytt föremål klaras först när listan med senaste föremål uppdateras eller sidan öppnas.
+
+**Utforskande frågor:** Förstod du tipset om Search? Var det tydligt vad som är oläst och vad som saknas?
 
 ---
 

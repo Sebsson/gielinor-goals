@@ -21,6 +21,15 @@ public class WikiLinksTest
 	private static final String W = "https://oldschool.runescape.wiki/w/";
 
 	@Test
+	public void collectionLogGoalsLinkToTheItemOrTheLog()
+	{
+		assertEquals(W + "Special:Lookup?type=item&id=12922",
+			WikiLinks.url(new com.gielinorgoals.model.CollectionLogItemRequirement(12922, "Tanzanite fang")));
+		assertEquals(W + "Collection_log",
+			WikiLinks.url(new com.gielinorgoals.model.CollectionLogCountRequirement(500)));
+	}
+
+	@Test
 	public void itemsUseSpecialLookupWithTheId()
 	{
 		assertEquals(W + "Special:Lookup?type=item&id=7462",

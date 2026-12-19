@@ -11,8 +11,8 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 |---|---|
 | *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`. |
 | `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
-| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
-| `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault). |
+| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `CollectionLogTracker` (med reglerna i `CollectionLogReader` och loggens uppbyggnad i `CollectionLogCatalog`/`CollectionLogStructure`), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
+| `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault), `CollectionLogCache`. |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen. |
 | `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
 | `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
@@ -44,6 +44,8 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | `TOTAL_LEVEL`, `COMBAT_LEVEL`, `QUEST_POINTS` | respektive klass | kontonivåer |
 | `KILL_COUNT` | `KillCountRequirement` | räknare, aktivitetstyp `HISCORE`, `NPC` eller manuell |
 | `POINTS` | `PointsRequirement` | varbit/varp via `PointsActivity` (Slayer, Tithe Farm, Giants' Foundry, Tempoross, Soul Wars, NMZ …) |
+| `COLLECTION_LOG_ITEM` | `CollectionLogItemRequirement` | föremålet finns i collection loggen (D24) |
+| `COLLECTION_LOG_COUNT` | `CollectionLogCountRequirement` | spelets räknare för loggade föremål |
 
 Mål utan krav är manuella (bockas av för hand).
 
@@ -57,6 +59,29 @@ Mål utan krav är manuella (bockas av för hand).
 - **`doneWhen`**: lista med template-nycklar; målet klaras när något (eller alla, om
   `doneWhenAll`) av målen med de nycklarna är klart, t.ex. lägre defenders när dragon defendern finns.
 - Aggregat och `doneWhen` itereras tills inget ändras, så kedjor klaras i samma utvärdering.
+
+### Collection log (D24–D27)
+`CollectionLogCatalog` läser flikar, sidor och föremål ur spelets cache (enum 2102 → struct-params
+682/683 → 689/690). Vissa föremål har ett annat id i sidlistan än det loggen visar (enum 3721), och
+farmer's outfit har kvinnliga varianter (enum 2108); allt räknas om till loggens eget id.
+
+`CollectionLogTracker` lyssnar på fem källor och lämnar dem till `CollectionLogReader`:
+
+| Källa | Ger |
+|---|---|
+| container 620 (`COLLECTION_TRANSMIT`) | föremål på sidan som visas; det som finns där är loggat |
+| script 4100, körs av spelet per föremål vid **Search** | alla loggade föremål |
+| varp `COLLECTION_COUNT` | antalet; 0 = inte skickat |
+| varps `COLLECTION_OVERVIEW_LAST_ITEM0–11` | senaste föremål med item-id |
+| chattrad och popup | nytt föremål, på namn och bara om namnet är entydigt |
+
+- **Okänt ≠ saknas:** `isCollectionLogged` ger null tills föremålet är sett eller en sida det står på
+  är läst. En sida räknas som läst bara om containern inte har föremål från en annan sida. Har lika många
+  föremål lästs som räknaren visar är resten också kända som saknade.
+- **Någon annans logg:** uppgifter väntar `COMMIT_TICKS` tick och kastas om varbit
+  `COLLECTION_POH_HOST_BOOK_OPEN` är satt. Varps tas ur eventet, inte ur klientens gamla värden.
+- **Nytt eller bara läst:** `Requirement.isLive` avgör om målet annonseras eller bockas av tyst (D26).
+- `Requirement.unknownHint` är tipset som panelen, kartan och fästa mål visar när progressen är okänd.
 
 ### Räknare (`ActivityCounters`)
 Per profil, nycklade på `KillCountRequirement.counterKey()`, med källa och tid. Flera mål läser
@@ -88,9 +113,9 @@ musen; `PinnedGoalInfoBoxes` visar dem som infoboxar. Config `pinnedDisplay` och
 
 ```
 RuneLite-events (klienttråd)
-  StatChanged / ItemContainerChanged / VarbitChanged / WidgetLoaded
-      → SkillTracker, ItemTracker, AchievementTracker (markerar ändrat)
-  GameTick → trackers läser → GameSnapshot (xp, items, achievements)
+  StatChanged / ItemContainerChanged / VarbitChanged / WidgetLoaded / ScriptPreFired
+      → SkillTracker, ItemTracker, AchievementTracker, CollectionLogTracker (markerar ändrat)
+  GameTick → trackers läser → GameSnapshot (xp, items, achievements, collection log)
       → SwingUtilities.invokeLater → GoalManager.updateGameData(profil, snapshot)   [EDT]
   ChatMessage → KillCountMessages → invokeLater → GoalManager.recordChatCount       [EDT]
   NpcLootReceived → invokeLater → GoalManager.recordNpcKill                         [EDT]
@@ -139,13 +164,14 @@ All lagring går via `ConfigManager`, grupp `gielinorgoals` (`GielinorGoalsConfi
 | `goalsCorruptBackup` | RS-profil | rådata som inte gick att läsa (sparas innan något skrivs över) |
 | `goalsBackupBeforeV<N>` | RS-profil | rådata före migrering till version N |
 | `bankCache`, `seedVaultCache` | RS-profil | `ContainerCache` (skrivs av `ItemTracker` på klienttråden); `savedAt` = 0 betyder att banken aldrig öppnats, bara fått saker via deposit box |
+| `collectionLogCache` | RS-profil | `CollectionLogCache`: lästa föremål, lästa sidor och räknaren (skrivs av `CollectionLogTracker`) |
 | `customTemplates` (+ `customTemplatesCorrupt`) | global | egna templates, samma format som handplockade |
 | `mapWindowBounds` m.fl. | global | dolda config-poster för kartfönstret |
 
 En fil med **högre** schemaversion än pluginet känner till laddas skrivskyddad i stället för att
 sparas över (därför höjs versionen även för rena fälttillägg).
 
-### Schemaversioner (`SchemaMigrator.CURRENT_VERSION = 17`)
+### Schemaversioner (`SchemaMigrator.CURRENT_VERSION = 18`)
 | V | Tillägg |
 |---|---|
 | 1 | manuella mål |
@@ -165,6 +191,7 @@ sparas över (därför höjs versionen även för rena fälttillägg).
 | 15 | `doneWhenAll` |
 | 16 | `approximate`, `approximateNote` på drop-källor |
 | 17 | sektionen `pinnedIds` (fästa mål, högst 5) |
+| 18 | `COLLECTION_LOG_ITEM`, `COLLECTION_LOG_COUNT` |
 
 ### Lägga till en migrering
 1. Höj `CURRENT_VERSION` och lägg en rad i versionshistoriken i `SchemaMigrator`.
@@ -202,6 +229,7 @@ Nod: valfri `title`, `note`, `wikiPage`, `aggregate`, `icon`, `doneWhen`/`doneWh
 {"killCount": {"hiscore": "ZULRAH" | "npc": "Lizardman shaman" | "manual": "…", "count": 100}}
 {"points": {"activity": "SLAYER", "count": 750}}
 {"combatAchievement": {"id": 12, "name": "Noxious Foe", "tier": "Easy"}}
+{"collectionLogItem": {"id": 12922, "name": "Tanzanite fang"}}   {"collectionLogCount": 500}
 ```
 Ikon för noder utan krav: `{"item": id}`, `{"activity": "THE_HUEYCOATL"}` eller `{"sideIcon": "QUEST"}`.
 
@@ -215,7 +243,7 @@ En trasig fil ger ingen template alls, aldrig en halv.
 
 ### Nycklar, dubblettkoppling och uppdateringar
 - `TemplateKeys` härleder en stabil nyckel ur kravet (`quest:117`, `skill:ATTACK:70`, `item:7462`,
-  `kc:manual:slayer points:750`); noder utan krav får en nyckel av titeln. Sparas som
+  `kc:manual:slayer points:750`, `clog:12922`, `clogcount:500`); noder utan krav får en nyckel av titeln. Sparas som
   `templateNodeKey`; formatet får inte ändras utan migrering.
 - `TemplateInserter`: roten blir ett nytt rotmål; för varje delmål med krav letas ett befintligt
   mål med exakt samma krav och kopplas in i stället för en dubblett (det behåller sina egna delmål).

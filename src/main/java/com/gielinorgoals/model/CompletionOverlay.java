@@ -106,4 +106,29 @@ public final class CompletionOverlay implements GameData
 		Boolean complete = status.isCombatAchievementComplete(taskId);
 		return complete != null ? complete : base.isCombatAchievementComplete(taskId);
 	}
+
+	@Nullable
+	@Override
+	public Boolean isCollectionLogged(int itemId)
+	{
+		return base.isCollectionLogged(itemId);
+	}
+
+	@Override
+	public boolean isCollectionLogUnlockLive(int itemId)
+	{
+		return base.isCollectionLogUnlockLive(itemId);
+	}
+
+	@Override
+	public int getCollectionLogCount()
+	{
+		return base.getCollectionLogCount();
+	}
+
+	@Override
+	public boolean isCollectionLogCountLive()
+	{
+		return base.isCollectionLogCountLive();
+	}
 }

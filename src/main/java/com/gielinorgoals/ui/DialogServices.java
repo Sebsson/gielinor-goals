@@ -34,6 +34,7 @@ import com.gielinorgoals.template.ShareCodec;
 import com.gielinorgoals.template.TemplateBuilder;
 import com.gielinorgoals.tracking.AccountStatus;
 import com.gielinorgoals.template.TemplateUpdates;
+import com.gielinorgoals.tracking.CollectionLogCatalog;
 import com.gielinorgoals.tracking.CompletionLookup;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -54,6 +55,8 @@ public class DialogServices
 	private final CombatAchievementCatalog combatAchievements;
 	@Getter
 	private final CompletionLookup completionLookup;
+	@Getter
+	private final CollectionLogCatalog collectionLog;
 	@Getter
 	private final GoalIcons icons;
 	@Getter
@@ -81,9 +84,11 @@ public class DialogServices
 	DialogServices(ItemSearch itemSearch, CombatAchievementCatalog combatAchievements,
 		CompletionLookup completionLookup, GoalIcons icons, GoalManager goalManager,
 		QuestRequirementsDb questRequirements, TemplateUpdates templateUpdates, AccountStatus accountStatus,
-		TemplateBuilder templateBuilder, CustomTemplates customTemplates, ShareCodec shareCodec)
+		TemplateBuilder templateBuilder, CustomTemplates customTemplates, ShareCodec shareCodec,
+		CollectionLogCatalog collectionLog)
 	{
 		this.shareCodec = shareCodec;
+		this.collectionLog = collectionLog;
 		this.templateBuilder = templateBuilder;
 		this.customTemplates = customTemplates;
 		this.itemSearch = itemSearch;

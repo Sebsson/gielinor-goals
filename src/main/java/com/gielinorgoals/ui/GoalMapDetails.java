@@ -174,6 +174,11 @@ final class GoalMapDetails extends JPanel
 		{
 			line(goal.isCompleted() ? "Done" : "Not done yet");
 		}
+		String hint = UiText.unknownHint(goal, progress);
+		if (hint != null)
+		{
+			line(hint.replace('\n', ' '));
+		}
 
 		if (goal.getRequirement() instanceof KillCountRequirement)
 		{

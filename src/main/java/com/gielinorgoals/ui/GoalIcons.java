@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals.ui;
 
+import com.gielinorgoals.model.CollectionLogCountRequirement;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.DiaryRequirement;
@@ -47,6 +49,7 @@ import javax.inject.Singleton;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
@@ -123,8 +126,7 @@ public class GoalIcons
 		}
 		if (icon.getItemId() != null)
 		{
-			AsyncBufferedImage image = itemManager.getImage(icon.getItemId());
-			image.onLoaded(() -> consumer.accept(image));
+			loadItem(icon.getItemId(), consumer);
 		}
 		else
 		{
@@ -169,6 +171,14 @@ public class GoalIcons
 		else if (requirement instanceof ItemRequirement)
 		{
 			applyItem(((ItemRequirement) requirement).getItemId(), label);
+		}
+		else if (requirement instanceof CollectionLogItemRequirement)
+		{
+			applyItem(((CollectionLogItemRequirement) requirement).getItemId(), label);
+		}
+		else if (requirement instanceof CollectionLogCountRequirement)
+		{
+			applyItem(ItemID.COLLECTION_LOG, label);
 		}
 		else if (requirement instanceof QuestRequirement)
 		{
@@ -224,8 +234,15 @@ public class GoalIcons
 		}
 		else if (requirement instanceof ItemRequirement)
 		{
-			AsyncBufferedImage image = itemManager.getImage(((ItemRequirement) requirement).getItemId());
-			image.onLoaded(() -> consumer.accept(image));
+			loadItem(((ItemRequirement) requirement).getItemId(), consumer);
+		}
+		else if (requirement instanceof CollectionLogItemRequirement)
+		{
+			loadItem(((CollectionLogItemRequirement) requirement).getItemId(), consumer);
+		}
+		else if (requirement instanceof CollectionLogCountRequirement)
+		{
+			loadItem(ItemID.COLLECTION_LOG, consumer);
 		}
 		else if (requirement instanceof QuestRequirement)
 		{
@@ -277,6 +294,12 @@ public class GoalIcons
 	public void applyItem(int itemId, JLabel label)
 	{
 		itemManager.getImage(itemId).addTo(label);
+	}
+
+	private void loadItem(int itemId, Consumer<BufferedImage> consumer)
+	{
+		AsyncBufferedImage image = itemManager.getImage(itemId);
+		image.onLoaded(() -> consumer.accept(image));
 	}
 
 	private void applySprite(int spriteId, JLabel label)

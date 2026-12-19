@@ -720,6 +720,11 @@ class GoalRow extends JPanel
 					.append(" to count what is in it.</i>");
 			}
 		}
+		String hint = UiText.unknownHint(goal, progress);
+		if (hint != null)
+		{
+			html.append("<br><i>").append(UiText.escapeHtml(hint).replace("\n", "<br>")).append("</i>");
+		}
 		if (goal.getRequirement() instanceof KillCountRequirement)
 		{
 			html.append("<br><i>").append(counterSource()).append("</i>");

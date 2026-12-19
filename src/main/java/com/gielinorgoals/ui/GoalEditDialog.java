@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals.ui;
 
+import com.gielinorgoals.model.CollectionLogCountRequirement;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.DiaryArea;
@@ -47,6 +49,7 @@ import com.gielinorgoals.model.Requirement;
 import com.gielinorgoals.model.SkillRequirement;
 import com.gielinorgoals.model.TotalLevelRequirement;
 import com.gielinorgoals.tracking.AchievementTracker;
+import com.gielinorgoals.tracking.CollectionLogStructure;
 import com.gielinorgoals.tracking.CompletionStatus;
 import com.gielinorgoals.tracking.SkillTracker;
 import java.awt.BorderLayout;
@@ -108,6 +111,8 @@ final class GoalEditDialog
 		QUEST("Quest"),
 		DIARY("Achievement diary"),
 		COMBAT_ACHIEVEMENT("Combat achievement"),
+		COLLECTION_LOG_ITEM("Collection log item"),
+		COLLECTION_LOG_COUNT("Collection log slots"),
 		TOTAL_LEVEL("Total level"),
 		COMBAT_LEVEL("Combat level"),
 		QUEST_POINTS("Quest points"),
@@ -117,7 +122,8 @@ final class GoalEditDialog
 		// Ett tal mot ett mål, i samma kort; POINTS har dessutom ett val av aktivitet.
 		boolean isAccountLevel()
 		{
-			return this == TOTAL_LEVEL || this == COMBAT_LEVEL || this == QUEST_POINTS || this == POINTS;
+			return this == TOTAL_LEVEL || this == COMBAT_LEVEL || this == QUEST_POINTS || this == POINTS
+				|| this == COLLECTION_LOG_COUNT;
 		}
 
 		private final String label;
@@ -304,6 +310,10 @@ final class GoalEditDialog
 	private final SearchPanel<DiaryOption> diaryPanel;
 	private final SearchPanel<CombatAchievementCatalog.Task> caPanel;
 
+	// Collection log-kortet. Föremålen läses en gång när dialogen öppnas.
+	private final SearchPanel<CollectionLogStructure.LogItem> logPanel;
+	private List<CollectionLogStructure.LogItem> logItems = new ArrayList<>();
+
 	private GoalEditDialog(DialogServices services, @Nullable String editingGoalId, String title,
 		@Nullable String note, @Nullable Requirement requirement, boolean aggregate)
 	{
@@ -331,12 +341,17 @@ final class GoalEditDialog
 			CombatAchievementCatalog.Task::toString, task -> null, 0);
 		caPanel.setOnSelect(task -> caPanel.setToolTipText(task.getDescription()));
 
+		logPanel = new SearchPanel<>("Type an item or log page, e.g. zulrah", this::searchCollectionLog,
+			CollectionLogStructure.LogItem::toString, item -> itemIcon(item.getId()), 0);
+		logPanel.setHint("Loading the collection log...");
+
 		cardPanel.add(new JPanel(), GoalKind.MANUAL.name());
 		cardPanel.add(buildSkillCard(), GoalKind.SKILL_LEVEL.name());
 		cardPanel.add(buildItemCard(), GoalKind.ITEM.name());
 		cardPanel.add(questPanel, GoalKind.QUEST.name());
 		cardPanel.add(diaryPanel, GoalKind.DIARY.name());
 		cardPanel.add(caPanel, GoalKind.COMBAT_ACHIEVEMENT.name());
+		cardPanel.add(logPanel, GoalKind.COLLECTION_LOG_ITEM.name());
 		cardPanel.add(buildAccountCard(), ACCOUNT_CARD);
 
 		kcPanel = new SearchPanel<>("Search bosses, clues and activities", this::searchActivities, KcOption::getLabel,
@@ -378,6 +393,7 @@ final class GoalEditDialog
 
 		// Läs vad som redan är klart och fyll listorna när det är klart.
 		services.getCompletionLookup().load(this::onStatusLoaded);
+		services.getCollectionLog().loadItems(this::onCollectionLogLoaded);
 	}
 
 	/**
@@ -438,6 +454,14 @@ final class GoalEditDialog
 		caPanel.refresh();
 	}
 
+	private void onCollectionLogLoaded(List<CollectionLogStructure.LogItem> items)
+	{
+		logItems = items;
+		logPanel.setHint(items.isEmpty() ? "Log in to see the items in the collection log."
+			: "Done once the item is in your log, even if you no longer own it.");
+		logPanel.refresh();
+	}
+
 	private void prefill(@Nullable Requirement requirement)
 	{
 		if (requirement instanceof SkillRequirement)
@@ -495,6 +519,17 @@ final class GoalEditDialog
 			}
 			kcTargetField.setText(String.valueOf(kc.getTarget()));
 			updateKillCountFields();
+		}
+		else if (requirement instanceof CollectionLogItemRequirement)
+		{
+			CollectionLogItemRequirement item = (CollectionLogItemRequirement) requirement;
+			kindBox.setSelectedItem(GoalKind.COLLECTION_LOG_ITEM);
+			logPanel.preselect(new CollectionLogStructure.LogItem(item.getItemId(), item.getItemName(), List.of()));
+		}
+		else if (requirement instanceof CollectionLogCountRequirement)
+		{
+			kindBox.setSelectedItem(GoalKind.COLLECTION_LOG_COUNT);
+			accountTargetField.setText(String.valueOf(((CollectionLogCountRequirement) requirement).getTarget()));
 		}
 		else if (requirement instanceof QuestPointsRequirement)
 		{
@@ -893,6 +928,8 @@ final class GoalEditDialog
 				return new int[]{CombatLevelRequirement.MIN, CombatLevelRequirement.MAX};
 			case POINTS:
 				return new int[]{PointsRequirement.MIN, PointsRequirement.MAX};
+			case COLLECTION_LOG_COUNT:
+				return new int[]{CollectionLogCountRequirement.MIN, CollectionLogCountRequirement.MAX};
 			default:
 				return new int[]{QuestPointsRequirement.MIN, QuestPointsRequirement.MAX};
 		}
@@ -908,6 +945,8 @@ final class GoalEditDialog
 				return new CombatLevelRequirement(target);
 			case POINTS:
 				return new PointsRequirement((PointsActivity) pointsBox.getSelectedItem(), target);
+			case COLLECTION_LOG_COUNT:
+				return new CollectionLogCountRequirement(target);
 			default:
 				return new QuestPointsRequirement(target);
 		}
@@ -923,6 +962,10 @@ final class GoalEditDialog
 			{
 				// Poängen läses först när ett mål bevakar dem, så de är okända innan målet finns.
 				return "Your current points are read from the game once the goal is added.";
+			}
+			if (kind == GoalKind.COLLECTION_LOG_COUNT)
+			{
+				return "Open your collection log in game once to see your current number.";
 			}
 			return "Log in to see your current " + kind.toString().toLowerCase(Locale.ROOT) + ".";
 		}
@@ -960,7 +1003,11 @@ final class GoalEditDialog
 		return itemIcons.computeIfAbsent(itemId, id ->
 		{
 			AsyncBufferedImage image = services.getItemSearch().getImage(id);
-			image.onLoaded(itemPanel::repaintList);
+			image.onLoaded(() ->
+			{
+				itemPanel.repaintList();
+				logPanel.repaintList();
+			});
 			return new ImageIcon(image);
 		});
 	}
@@ -1050,6 +1097,7 @@ final class GoalEditDialog
 			case COMBAT_LEVEL:
 			case QUEST_POINTS:
 			case POINTS:
+			case COLLECTION_LOG_COUNT:
 			{
 				// Ett redan uppnått mål är tillåtet; det bockas av med ungefärligt datum.
 				int[] range = accountRange(kind);
@@ -1069,6 +1117,11 @@ final class GoalEditDialog
 					default:
 						return KillCountRequirement.hiscore(option.getSkill(), target);
 				}
+			}
+			case COLLECTION_LOG_ITEM:
+			{
+				CollectionLogStructure.LogItem item = requireSelected(logPanel, "Pick an item in the list.");
+				return new CollectionLogItemRequirement(item.getId(), item.getName());
 			}
 			case COMBAT_ACHIEVEMENT:
 			{
@@ -1165,6 +1218,33 @@ final class GoalEditDialog
 			}
 			callback.accept(remaining);
 		});
+	}
+
+	private void searchCollectionLog(String query, Consumer<List<CollectionLogStructure.LogItem>> callback)
+	{
+		callback.accept(filterCollectionLog(logItems, services.currentGameData(), query));
+	}
+
+	/**
+	 * Föremål som inte redan finns i loggen, på namn eller på någon av sidorna de står på.
+	 */
+	static List<CollectionLogStructure.LogItem> filterCollectionLog(List<CollectionLogStructure.LogItem> items,
+		GameData data, String query)
+	{
+		List<CollectionLogStructure.LogItem> remaining = new ArrayList<>();
+		for (CollectionLogStructure.LogItem item : items)
+		{
+			if (!Boolean.TRUE.equals(data.isCollectionLogged(item.getId())))
+			{
+				remaining.add(item);
+			}
+		}
+		return SearchRanking.rank(remaining, item ->
+		{
+			StringBuilder text = new StringBuilder(item.getName());
+			item.getPages().forEach(page -> text.append(" (").append(page.getName()).append(')'));
+			return text.toString();
+		}, query, MAX_LIST_RESULTS);
 	}
 
 	/**

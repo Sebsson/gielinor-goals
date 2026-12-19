@@ -296,7 +296,7 @@ public class GoalManager
 			}
 			else
 			{
-				List<Goal> announced = withoutFirstReadings(completed, before);
+				List<Goal> announced = withoutFirstReadings(completed, before, data);
 				save();
 				if (!announced.isEmpty())
 				{
@@ -316,7 +316,8 @@ public class GoalManager
 	 *
 	 * @return målen som ska annonseras
 	 */
-	private static List<Goal> withoutFirstReadings(List<Goal> completed, Map<String, GoalProgress> before)
+	private static List<Goal> withoutFirstReadings(List<Goal> completed, Map<String, GoalProgress> before,
+		GameData data)
 	{
 		List<Goal> announced = new ArrayList<>();
 		List<Goal> quiet = new ArrayList<>();
@@ -327,7 +328,7 @@ public class GoalManager
 			{
 				withoutRequirement.add(goal);
 			}
-			else if (before.containsKey(goal.getId()))
+			else if (completedNow(goal, before, data))
 			{
 				announced.add(goal);
 			}
@@ -349,6 +350,12 @@ public class GoalManager
 		List<Goal> ordered = new ArrayList<>(completed);
 		ordered.retainAll(announced);
 		return ordered;
+	}
+
+	private static boolean completedNow(Goal goal, Map<String, GoalProgress> before, GameData data)
+	{
+		Boolean live = goal.getRequirement().isLive(data);
+		return live != null ? live : before.containsKey(goal.getId());
 	}
 
 	/**
