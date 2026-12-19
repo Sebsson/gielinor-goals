@@ -113,6 +113,20 @@ public class QuestReadinessTest
 	}
 
 	@Test
+	public void levelGoalTickedByHandCoversOnlyBoostableRequirements()
+	{
+		data.level(Skill.AGILITY, 66).level(Skill.MAGIC, 59).quest(2, QuestState.FINISHED).questPoints = 50;
+		for (Skill skill : List.of(Skill.AGILITY, Skill.MAGIC))
+		{
+			Goal goal = new Goal("");
+			goal.setRequirement(SkillRequirement.level(skill, 70));
+			goal.markCompleted(true, 1L);
+			tree.add(null, goal);
+		}
+		assertEquals(List.of("60 Magic"), texts(check(1)));
+	}
+
+	@Test
 	public void otherGoalTypesAreNotChecked()
 	{
 		Goal goal = new Goal("");

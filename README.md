@@ -130,7 +130,8 @@ license. Item, NPC and quest names are those of the game, © Jagex.
 - The quest requirement data does not cover every quest yet; quests without data are added without their chain
   and marked "Requirements not checked" in the Ready tab.
 - The Ready tab checks skills, quest points and quests. Items, combat level and other special requirements are not
-  checked, and skill levels that can be boosted count as missing until you have the real level.
+  checked, and skill levels that can be boosted count as missing until you have the real level
+  or tick off the level goal yourself.
 
 ## Development
 

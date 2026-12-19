@@ -30,9 +30,12 @@ import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.QuestRequirement;
 import com.gielinorgoals.model.RequirementCheck;
+import com.gielinorgoals.model.SkillRequirement;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import net.runelite.api.QuestState;
@@ -43,7 +46,8 @@ import net.runelite.api.Skill;
  * points och tidigare quests (bara de direkta; ett klart quest har sina egna krav uppfyllda).
  * <p>
  * Skills jämförs med den riktiga nivån. Ett boostbart krav räknas också som saknat, men märks
- * "(boostable)", eftersom databasen inte säger hur mycket som går att boosta. Det som inte går
+ * "(boostable)", eftersom databasen inte säger hur mycket som går att boosta. Har användaren själv
+ * bockat av ett nivåmål som täcker kravet räknas det som uppfyllt. Det som inte går
  * att läsa (före inloggning, quest som saknas i databasen) blir okänt, aldrig uppfyllt.
  */
 public final class QuestReadiness implements Function<Goal, RequirementCheck>
@@ -52,6 +56,9 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 	private final GameData data;
 	// Quest-mål som är klara i listan; används när spelet inte har sagt något om questet.
 	private final Set<Integer> completedQuestGoals = new HashSet<>();
+	// Högsta klara nivåmålet per skill. Är nivån inte nådd har användaren bockat av det själv, alltså
+	// tänkt boosta; det gäller bara krav som går att boosta.
+	private final Map<Skill, Long> completedLevelGoals = new EnumMap<>(Skill.class);
 
 	public QuestReadiness(QuestRequirementsDb db, GameData data, GoalTree tree)
 	{
@@ -62,6 +69,14 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 			if (goal.isCompleted() && goal.getRequirement() instanceof QuestRequirement)
 			{
 				completedQuestGoals.add(((QuestRequirement) goal.getRequirement()).getQuestId());
+			}
+			else if (goal.isCompleted() && goal.getRequirement() instanceof SkillRequirement)
+			{
+				SkillRequirement skill = (SkillRequirement) goal.getRequirement();
+				if (skill.getMode() == SkillRequirement.Mode.LEVEL)
+				{
+					completedLevelGoals.merge(skill.getSkill(), skill.getTarget(), Math::max);
+				}
 			}
 		});
 	}
@@ -115,6 +130,10 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 		if (skill == null)
 		{
 			unknown.add(req.getLevel() + " " + req.getSkill());
+			return;
+		}
+		if (req.isBoostable() && completedLevelGoals.getOrDefault(skill, 0L) >= req.getLevel())
+		{
 			return;
 		}
 		checkNumber(req.getLevel(), AccountLevels.realLevel(data, skill),
