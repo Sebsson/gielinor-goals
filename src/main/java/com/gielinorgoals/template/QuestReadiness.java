@@ -44,6 +44,7 @@ import net.runelite.api.Skill;
 /**
  * Kontrollerar ett quest-måls krav i {@link QuestRequirementsDb} mot spelläget: skills, quest
  * points och tidigare quests (bara de direkta; ett klart quest har sina egna krav uppfyllda).
+ * Ett redan påbörjat quest blockeras aldrig, men det som saknas följer med.
  * <p>
  * Skills jämförs med den riktiga nivån. Ett boostbart krav räknas också som saknat, men märks
  * "(boostable)", eftersom databasen inte säger hur mycket som går att boosta. Har användaren själv
@@ -88,7 +89,8 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 		{
 			return RequirementCheck.NOT_APPLICABLE;
 		}
-		QuestRequirementsDb.Entry entry = db.get(((QuestRequirement) goal.getRequirement()).getQuestId());
+		int questId = ((QuestRequirement) goal.getRequirement()).getQuestId();
+		QuestRequirementsDb.Entry entry = db.get(questId);
 		if (entry == null)
 		{
 			return RequirementCheck.of(List.of(), List.of("No requirement data for this quest"));
@@ -121,7 +123,8 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 		{
 			checkPartial(partial, missing, unknown);
 		}
-		return RequirementCheck.of(missing, unknown);
+		RequirementCheck check = RequirementCheck.of(missing, unknown);
+		return data.getQuestState(questId) == QuestState.IN_PROGRESS ? check.started() : check;
 	}
 
 	private void checkSkill(QuestRequirementsDb.SkillReq req, List<RequirementCheck.Missing> missing, List<String> unknown)

@@ -239,10 +239,10 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Under ett klart mål letas inget. Ett aggregat med eget krav (t.ex. en diary med alla uppgifter klara) föreslås nu också i overlayn och på kartan. Blockerade quests föreslås inte längre där.
 
 ### D31. Questkrav kontrolleras mot questdatabasen
-- **Beslut:** Quest-mål kontrolleras mot `QuestRequirementsDb`: skills, quest points, direkta förkrav-quests och delkrav ("Started X"). Skills jämförs med den riktiga nivån. Ett **boostbart** krav som inte nås räknas som saknat men märks "(boostable)", om inte användaren själv har bockat av ett nivåmål som täcker det. Det som inte går att läsa (före inloggning, quest som saknas i databasen, "started up until …") är okänt: questet räknas som möjligt, men raden säger att kraven inte är kontrollerade. Ett säkert saknat krav vinner över okända.
+- **Beslut:** Quest-mål kontrolleras mot `QuestRequirementsDb`: skills, quest points, direkta förkrav-quests och delkrav ("Started X"). Skills jämförs med den riktiga nivån. Ett **boostbart** krav som inte nås räknas som saknat men märks "(boostable)", om inte användaren själv har bockat av ett nivåmål som täcker det. Det som inte går att läsa (före inloggning, quest som saknas i databasen, "started up until …") är okänt: questet räknas som möjligt, men raden säger att kraven inte är kontrollerade. Ett säkert saknat krav vinner över okända. Ett **påbörjat** quest räknas som möjligt även om krav saknas; det som saknas syns på raden. Gäller även overlayn och kartan.
 - **Datum:** 2026-12-19
-- **Varför:** Databasen säger inte hur mycket en skill går att boosta, och en påhittad gräns vore handplockad data. Spelaren ser märkningen och avgör själv.
-- **Konsekvens:** Föremål, strid, kudos m.m. (databasens `note`) kontrolleras inte, och hover-texten säger därför bara vad som är kontrollerat. Databasens krav gäller hela questet, så ett quest som går att påbörja men inte slutföra räknas som blockerat.
+- **Varför:** Databasen säger inte hur mycket en skill går att boosta, och en påhittad gräns vore handplockad data. Spelaren ser märkningen och avgör själv. Ett påbörjat quest går bevisligen att starta, t.ex. med en boost.
+- **Konsekvens:** Föremål, strid, kudos m.m. (databasens `note`) kontrolleras inte, och hover-texten säger därför bara vad som är kontrollerat. Databasens krav gäller hela questet, så ett quest som går att påbörja men inte slutföra räknas som blockerat tills det är påbörjat.
 
 ### D32. Direkta förkrav läses från spelet
 - **Beslut:** För ej klara quest-mål bevakar `WatchedAchievements` även questets direkta förkrav, så att ett quest utan utfälld kedja kan kontrolleras. Ingen ny tracker, inget nytt event och inget sparas.

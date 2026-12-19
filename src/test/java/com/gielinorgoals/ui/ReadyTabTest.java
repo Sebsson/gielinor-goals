@@ -6,6 +6,7 @@ import com.gielinorgoals.ReadyGoalsSource;
 import com.gielinorgoals.TestGoalManagers;
 import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.NextGoals;
 import com.gielinorgoals.model.QuestRequirement;
 import com.gielinorgoals.model.Requirement;
 import com.gielinorgoals.model.SkillRequirement;
@@ -106,6 +107,39 @@ public class ReadyTabTest
 		assertEquals(List.of("- Blocked quests (1)"), headers());
 		assertTrue(row(quest).getToolTipText().contains("56 Agility"));
 		assertTrue(row(quest).getToolTipText().contains("you have 1"));
+	}
+
+	@Test
+	public void startedQuestIsReadyEverywhereAndShowsWhatIsMissing()
+	{
+		Goal quest = add("", new QuestRequirement(Quest.REGICIDE.getId(), Quest.REGICIDE.getName()));
+		manager.updateGameData(PROFILE, data(1, QuestState.IN_PROGRESS));
+		tab.refresh();
+
+		assertEquals(List.of("- Quests (1)"), headers());
+		List<String> texts = new ArrayList<>();
+		texts(row(quest), texts);
+		assertTrue(texts.toString(), texts.stream().anyMatch(text -> text.contains("Needs 10 Crafting, 56 Agility (boostable)")));
+		assertTrue(texts.toString(), texts.stream().anyMatch(text -> text.contains("In progress")));
+		assertTrue(row(quest).getToolTipText().contains("you have 1"));
+
+		assertEquals("Next goal", NextGoals.view(source.get(), manager::getProgress, 5).getTitle());
+		assertEquals(List.of(quest), NextGoals.selectGoals(source.get(), 5));
+	}
+
+	private static void texts(Container container, List<String> texts)
+	{
+		for (Component component : container.getComponents())
+		{
+			if (component instanceof JLabel && ((JLabel) component).getText() != null)
+			{
+				texts.add(((JLabel) component).getText());
+			}
+			if (component instanceof Container)
+			{
+				texts((Container) component, texts);
+			}
+		}
 	}
 
 	@Test
@@ -232,6 +266,11 @@ public class ReadyTabTest
 	// Samma nivå i allt, inga quests gjorda.
 	static GameData data(int level)
 	{
+		return data(level, QuestState.NOT_STARTED);
+	}
+
+	private static GameData data(int level, QuestState quests)
+	{
 		return new GameData()
 		{
 			@Override
@@ -249,7 +288,7 @@ public class ReadyTabTest
 			@Override
 			public QuestState getQuestState(int questId)
 			{
-				return QuestState.NOT_STARTED;
+				return quests;
 			}
 		};
 	}

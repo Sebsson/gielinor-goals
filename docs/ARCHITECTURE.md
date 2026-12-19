@@ -86,7 +86,7 @@ farmer's outfit har kvinnliga varianter (enum 2108); allt räknas om till loggen
 ### Möjliga mål (`ReadyGoals`, D30–D35)
 Den enda regeln för "vad kan jag göra nu": ej klart, inget rent räknarmål och inga ej klara delmål.
 `QuestReadiness` ger en `RequirementCheck` för quest-mål ur `QuestRequirementsDb` och spelläget
-(`MET`, `UNVERIFIED`, `BLOCKED`; andra måltyper `NOT_APPLICABLE`). Blockerade hamnar i `getBlocked()`.
+(`MET`, `UNVERIFIED`, `STARTED` = påbörjat men något saknas, `BLOCKED`; andra måltyper `NOT_APPLICABLE`). Blockerade hamnar i `getBlocked()`.
 `ReadyGoalsSource.get()` cachar urvalet per `revision` och spelläge och används av fliken Ready,
 overlayn (`NextGoals.view`) och kartan (`NextGoals.selectGoals`). Skriv aldrig en egen variant av
 regeln. `WatchedAchievements` bevakar de direkta förkraven till ej klara quest-mål.

@@ -374,6 +374,10 @@ Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med 
       "Needs 70 Agility". Jämför hover-texten ("you have …") med spelets quest-journal.
 - [ ] Lägg till ett quest du har alla krav för → det ligger under **Quests**. Overlayn föreslår det, men
       aldrig det blockerade. Kartans markering visar samma mål.
+- [ ] Ett påbörjat quest som du saknar ett krav för (t.ex. startat med en boost) → det ligger under
+      **Quests** med "Needs …" och "In progress", och overlayn och kartan kan föreslå det.
+- [ ] Ett boostbart krav du inte når → "(boostable)" under **Blocked quests**. Bocka av nivåmålet för
+      hand → questet flyttas upp till **Quests**.
 - [ ] Klara ett mål som är sista delmålet → föräldern dyker upp i Ready.
 - [ ] Nå en nivå som ett blockerat quest saknade → det flyttas upp till **Quests** av sig självt.
 - [ ] Sätt in **Quest cape** → bläddra och fäll ihop/ut grupper. Få XP med fliken öppen → inget hackar
@@ -387,7 +391,7 @@ Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med 
 - [ ] Starta klienten utan att logga in, och byt konto → inget från fel konto. Quests sägs inte vara
       kontrollerade innan kontots värden är lästa.
 
-**Utforskande frågor:** Var gruppordningen rätt? Ska boostbara krav räknas som blockerade?
+**Utforskande frågor:** Var gruppordningen rätt? Saknade du något på raderna?
 
 ---
 

@@ -56,6 +56,23 @@ public class QuestReadinessTest
 	}
 
 	@Test
+	public void startedQuestIsNotBlockedButKeepsWhatIsMissing()
+	{
+		data.level(Skill.AGILITY, 66).level(Skill.MAGIC, 60).quest(1, QuestState.IN_PROGRESS)
+			.quest(2, QuestState.FINISHED).questPoints = 50;
+		RequirementCheck check = check(1);
+		assertEquals(RequirementCheck.Status.STARTED, check.getStatus());
+		assertEquals(List.of("70 Agility (boostable)"), texts(check));
+
+		data.quest(1, QuestState.NOT_STARTED);
+		assertEquals(RequirementCheck.Status.BLOCKED, check(1).getStatus());
+
+		// Är allt uppfyllt gör det ingen skillnad att questet är påbörjat.
+		data.level(Skill.AGILITY, 70).quest(1, QuestState.IN_PROGRESS);
+		assertSame(RequirementCheck.MET, check(1));
+	}
+
+	@Test
 	public void unknownBeforeLoginIsNotClaimedAsMet()
 	{
 		RequirementCheck check = check(1);

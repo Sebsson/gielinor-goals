@@ -336,7 +336,7 @@ class ReadyRow extends JPanel
 			// Bara det databasen täcker; föremål och strid kontrolleras inte.
 			html.append("<br>Required skills, quest points and quests are met");
 		}
-		if (check.isBlocked())
+		if (!check.getMissing().isEmpty())
 		{
 			html.append("<br>Needs:");
 			for (RequirementCheck.Missing missing : check.getMissing())

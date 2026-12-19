@@ -45,6 +45,8 @@ public class RequirementCheck
 		MET,
 		// Inget saknas så vitt känt, men allt gick inte att kontrollera.
 		UNVERIFIED,
+		// Redan påbörjat i spelet, alltså möjligt, men något krav saknas för att bli klart.
+		STARTED,
 		// Minst ett krav saknas säkert.
 		BLOCKED
 	}
@@ -66,9 +68,9 @@ public class RequirementCheck
 		new RequirementCheck(Status.MET, Collections.emptyList(), Collections.emptyList());
 
 	Status status;
-	// Bara för BLOCKED.
+	// Bara för BLOCKED och STARTED.
 	List<Missing> missing;
-	// Krav som inte gick att kontrollera, t.ex. "70 Agility"; finns för UNVERIFIED och BLOCKED.
+	// Krav som inte gick att kontrollera, t.ex. "70 Agility"; aldrig för MET.
 	List<String> unknown;
 
 	/**
@@ -83,6 +85,14 @@ public class RequirementCheck
 		return new RequirementCheck(missing.isEmpty() ? Status.UNVERIFIED : Status.BLOCKED,
 			Collections.unmodifiableList(new ArrayList<>(missing)),
 			Collections.unmodifiableList(new ArrayList<>(unknown)));
+	}
+
+	/**
+	 * Samma kontroll för något som redan är påbörjat: det som saknas syns men blockerar inte.
+	 */
+	public RequirementCheck started()
+	{
+		return isBlocked() ? new RequirementCheck(Status.STARTED, missing, unknown) : this;
 	}
 
 	public boolean isBlocked()
