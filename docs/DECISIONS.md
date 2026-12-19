@@ -152,3 +152,25 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Kapsejsning känns igen på att båtens hamn-varbit är 254 och sparad hp 0 (enligt pluginet Dude, Where's My Stuff, inte bekräftat i spelet).
   - Dör eller förlorar man föremål medan deposit box är öppen räknas de som inlämnade tills banken öppnas.
   - Andra vägar till banken använder andra interface och räknas först när banken öppnas: imp-in-a-box (`BankDepositImp`), Grand Exchange "Collect to bank" och looting bagens innehåll (knappen finns i deposit box-interfacet, men bagen räknas inte och dess innehåll är inte säkert känt).
+
+### D22. Förvaringar utan container räknas efter Check (issue #20)
+- **Beslut:**
+  1. Fish barrel, log basket, coal bag, gem bag och herb sack (med varianter) räknas från spelets svar på **Check**. Ingen löpande räkning via fångstmeddelanden.
+  2. Är innehållet osäkert räknas det inte. Det glöms vid menyval på förvaringen som kan ta ut något, bankens och deposit boxens knappar för att tömma behållare, död, utloggning, tappad anslutning, när förvaringen inte längre bärs, och vid svar som inte går att tolka.
+  3. XP som kan betyda att innehåll förbrukats direkt ur förvaringen glömmer det också: Smithing för coal bag, och Firemaking, Hunter och Construction för log basket.
+  4. Skyddsnät: ökar ett föremål i inventory, utrustning, bank, seed vault eller lastrum dras lika mycket av från förvaringen.
+  5. Inget sparas mellan inloggningar. Vid världsbyte behålls innehållet, eftersom det inte kan ändras under bytet.
+- **Datum:** 2026-12-19
+- **Varför:** Innehållet finns varken i containrar eller kända varbits. Klara mål öppnas aldrig igen (D14), så ett för högt antal ger en permanent felaktig avbockning; ett för lågt rättas av nästa Check.
+- **Konsekvens:** Antalet kan vara för lågt tills nästa Check:
+  - Det som tillkommer i en öppen förvaring räknas först vid nästa Check. Efter **Fill** sjunker antalet tills Check (utom coal bag, vars svar på Fill anger innehållet).
+  - Fångas samma sorts föremål till inventory efter Check står summan still tills den ökat lika mycket som förvaringen innehöll.
+  - Töms förvaringen i en deposit box sjunker antalet tills banken öppnas.
+  - Andra gem-behållare (pouch, satchel, tote, sack) räknas inte.
+  - Meddelandetexterna kommer från andra plugins källkod och OSRS Wiki och ska bekräftas i spelet (TESTGUIDE §15).
+
+### D23. Plank sack räknas via varbits (issue #20)
+- **Beslut:** Plankorna läses ur `PLANK_SACK_PLAIN` … `PLANK_SACK_ROSEWOOD` och räknas oavsett var säcken finns, precis som rune pouchen (D17).
+- **Datum:** 2026-12-19
+- **Varför:** Varbitarna hör till spelaren, inte till föremålet, och uppdateras av servern. Andra plugins räknar på samma sätt.
+- **Konsekvens:** Att värdena gäller när säcken ligger i banken, och vad som händer om den förstörs, är inte bekräftat i spelet (TESTGUIDE §15).

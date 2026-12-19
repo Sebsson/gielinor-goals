@@ -11,7 +11,7 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 |---|---|
 | *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`. |
 | `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
-| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox` och `CargoHold`), `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
+| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault). |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen. |
 | `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
@@ -37,7 +37,7 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | Typ | Klass | Källa |
 |---|---|---|
 | `SKILL` | `SkillRequirement` | nivå eller XP; läget `XP_GAIN` mäter vinst från `startXp` |
-| `ITEM` | `ItemRequirement` | inventory, equipment, bank, seed vault, rune pouch, lastrummet ombord (D21); `includeVariants`, `countsAlso` (t.ex. crystal armour räknas mot seeds) |
+| `ITEM` | `ItemRequirement` | inventory, equipment, bank, seed vault, rune pouch, plank sack, lastrummet ombord (D21), förvaringar efter Check (D22); `includeVariants`, `countsAlso` (t.ex. crystal armour räknas mot seeds) |
 | `QUEST` | `QuestRequirement` | quest-status |
 | `DIARY` | `DiaryRequirement` | diary-varbits (område + nivå) |
 | `COMBAT_ACHIEVEMENT` | `CombatAchievementRequirement` | CA-flaggor |
@@ -121,6 +121,11 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   `SAILING_PLAYER_IS_ON_PLAYER_BOAT` (ombord) och `SAILING_BOAT_SPAWNED` (båt 1–5) ändras, och bara
   om båtens `WorldEntity` är spelarens egen. Kapsejsar båten ignoreras innehållet tills containern
   uppdateras. Cachas aldrig.
+- **Plank sack** (`PlankSack`): ett antal per planksort i varbits, läses som rune pouchen (D23).
+- **Förvaringar efter Check** (`CheckedStorages`, typerna i `StorageType`, D22): svaret på Check läses ur chatten
+  (coal bag, gem bag, herb sack) eller textrutan `Objectbox` (fish barrel, log basket), som läses en gång vid
+  nästa tick. Innehållet sparas aldrig. `CheckedStorages.addTo` gör slutsumman: det som ökat utanför
+  förvaringarna sedan förra summeringen dras av från dem, så att inget räknas två gånger.
 - Template-bygget (quest-kedjor m.m.) kan köras asynkront; resultatet sätts in på EDT.
 
 ## 4. Persistens

@@ -255,6 +255,40 @@ Inga wield-krav.
 
 ---
 
+## 15. Plank sack och förvaringar med Check
+
+Ha ett item-mål för något som varje förvaring innehåller. Målets tooltip ska visa *"Use Check on your … to
+count what is in it."* (inte för plankor).
+
+**Plank sack**
+- [ ] Fyll och töm säcken → målets antal är oförändrat.
+- [ ] Lägg säcken med plankor i banken och logga in igen → plankorna räknas fortfarande.
+
+**Varje förvaring du har** (fish barrel, log basket, coal bag, gem bag, herb sack)
+- [ ] Logga in → innehållet räknas inte. Använd **Check** → det räknas.
+- [ ] **Empty** till inventory → antalet är detsamma som före.
+- [ ] Check, öppna banken och töm dit (både på förvaringen och med bankens knapp för att tömma behållare) →
+      antalet är detsamma som före.
+- [ ] Check, **Empty** i en deposit box → antalet sjunker, och är rätt igen när banken öppnats.
+- [ ] Check, lämna annat av samma sort i en deposit box → oförändrat antal.
+- [ ] Check, lägg undan förvaringen i banken → innehållet räknas inte längre.
+- [ ] Check, logga ut och in → innehållet räknas inte förrän ny Check. Byt värld → det räknas fortfarande.
+- [ ] Coal bag: Check och smält en bar med kol ur påsen → kolet räknas inte förrän ny Check.
+- [ ] Log basket: Check och svara **Yes** på att tömma → inget räknas dubbelt.
+
+**Texter att bekräfta.** Räknas innehållet inte efter Check stämmer texten troligen inte. Skriv av den exakt, eller
+skicka klientens logg (sök på `CheckedStorages`).
+
+| Förvaring | Väntad text | Var |
+|---|---|---|
+| Fish barrel | `The barrel contains: 3 x Raw shark, 2 x ...` / `The barrel is empty.` | textruta |
+| Log basket | `The basket contains: 3 x Yew logs, 2 x ...` / `The basket is empty.` | textruta |
+| Coal bag | `The coal bag contains 27 pieces of coal.` / `... one piece of coal.` / `The coal bag is empty.` | chatt |
+| Gem bag | `Sapphires: 5 / Emeralds: 4 / Rubies: 3 / Diamonds: 2 / Dragonstones: 1` | chatt |
+| Herb sack | `You look in your herb sack and see:` och en rad per ört: `3 x Grimy ranarr weed` | chatt |
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

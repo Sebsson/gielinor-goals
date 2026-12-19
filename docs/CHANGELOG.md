@@ -9,6 +9,9 @@ för spelare.
 ### Nytt
 - **Lastrummet på din båt räknas** för föremålsmål medan du är ombord. Öppna lastrummet en gång efter
   inloggningen om innehållet inte syns.
+- **Plank sack räknas** för föremålsmål.
+- **Fish barrel, log basket, coal bag, gem bag och herb sack räknas** när du använder **Check** på dem. Gör
+  om det efter inloggning och när du fyllt på. Innehållet slutar räknas när du tömmer förvaringen.
 
 ### Fixat
 - Föremål som du lämnar in i en **deposit box** räknas direkt, så att framsteget inte längre sjunker

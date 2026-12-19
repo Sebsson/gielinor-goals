@@ -10,8 +10,9 @@ account.
 
 - **Goals of every kind, ticked off automatically**
   - Skills: a level (virtual levels up to 126), an amount of XP, or XP gained from now
-  - Items, counting your inventory, equipment, bank, seed vault and rune pouch, optionally with variants such as
-    charged and uncharged versions
+  - Items, counting your inventory, equipment, bank, seed vault, rune pouch, plank sack and, while you are aboard, your
+    boat's cargo hold, optionally with variants such as charged and uncharged versions
+  - Items in your fish barrel, log basket, coal bag, gem bag and herb sack, after you use **Check** on them
   - Quests, achievement diaries (with progress such as `7/11 tasks`) and combat achievement tasks
   - Total level, combat level and quest points
   - Kill counts: bosses, clues and minigames from the game's own chat messages and the official hiscores, other NPCs
@@ -56,6 +57,8 @@ account.
 2. Click **Add from template...** and pick a plan, for example *Barrows gloves* or *Quest cape*, or click
    **Add goal...** for a single goal. Type in the field below to add a quick manual goal.
 3. Open your bank once so banked items are counted. The bank is remembered between sessions.
+   Use **Check** on your fish barrel, log basket, coal bag, gem bag or herb sack to count what is in it. Do this again
+   after you log in or fill it.
 4. Right-click a goal (or click `...`) to add sub-goals, edit, link it under another goal or show it on the map.
 5. Click **Map** at the top of the panel to see how your goals connect.
 
@@ -85,8 +88,8 @@ OSRS hiscores, made through RuneLite's own hiscore client straight to Jagex's se
 you add a kill count goal, and can be turned off with *Fetch from hiscores*.
 
 - Skills and items come from RuneLite events. The bank and seed vault can only be read while they are open, so their
-  contents are cached per account. Items you deposit through a deposit box are added to that cache. The rune pouch is
-  read from its game variables, and your boat's cargo hold counts only while you are aboard.
+  contents are cached per account. Items you deposit through a deposit box are added to that cache. The rune pouch
+  and plank sack are read from their game variables, and your boat's cargo hold counts only while you are aboard.
 - Quests, diaries and combat achievements are read from game variables. The list of combat achievement tasks is read
   from the game cache, so it stays up to date with the game.
 - Kill counts come from the game's chat messages, the hiscores and NPC loot. The chat message always wins; the
@@ -108,6 +111,9 @@ license. Item, NPC and quest names are those of the game, © Jagex.
 
 - Items sent to the bank in other ways than a deposit box (an imp-in-a-box, a looting bag, collecting from the Grand
   Exchange to the bank) are counted the next time you open your bank.
+- The contents of a fish barrel, log basket, coal bag, gem bag or herb sack are only known when you use Check, and are
+  forgotten when you empty it, die, log out or put it away. If in doubt they are not counted, so the number can be too
+  low until you use Check again.
 - Your boat's cargo hold may only be counted once you have opened it since logging in.
 - Diary task sub-goals update when you open the journal, while the diary progress counter updates right away.
 - NPC kill counts go up when an NPC drops loot, so kills of NPCs that sometimes drop nothing are not all counted.
