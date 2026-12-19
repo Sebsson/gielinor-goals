@@ -248,6 +248,8 @@ final class GoalEditDialog
 	}
 
 	static final int MAX_LIST_RESULTS = 500;
+	// Listan visar en föremålsbild per rad, så den hålls kortare än textlistorna. Rymmer de flesta sidor.
+	static final int MAX_LOG_RESULTS = 100;
 
 	private final DialogServices services;
 	@Nullable
@@ -342,7 +344,7 @@ final class GoalEditDialog
 		caPanel.setOnSelect(task -> caPanel.setToolTipText(task.getDescription()));
 
 		logPanel = new SearchPanel<>("Type an item or log page, e.g. zulrah", this::searchCollectionLog,
-			CollectionLogStructure.LogItem::toString, item -> itemIcon(item.getId()), 0);
+			CollectionLogStructure.LogItem::toString, item -> itemIcon(item.getId()), 2);
 		logPanel.setHint("Loading the collection log...");
 
 		cardPanel.add(new JPanel(), GoalKind.MANUAL.name());
@@ -1244,7 +1246,7 @@ final class GoalEditDialog
 			StringBuilder text = new StringBuilder(item.getName());
 			item.getPages().forEach(page -> text.append(" (").append(page.getName()).append(')'));
 			return text.toString();
-		}, query, MAX_LIST_RESULTS);
+		}, query, MAX_LOG_RESULTS);
 	}
 
 	/**

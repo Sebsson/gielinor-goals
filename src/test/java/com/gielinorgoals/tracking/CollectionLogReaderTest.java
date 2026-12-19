@@ -151,6 +151,19 @@ public class CollectionLogReaderTest
 	}
 
 	@Test
+	public void emptyLatestListIsNotABaseline()
+	{
+		// Vid inloggning kan listan nollställas först och skickas på riktigt senare.
+		reader.observeLatest(0, 0);
+		reader.observeLatest(1, -1);
+		assertFalse(settle());
+		reader.observeLatest(0, FANG);
+		assertTrue(settle());
+		assertEquals(true, logged(FANG));
+		assertTrue(snapshot().getLive().isEmpty());
+	}
+
+	@Test
 	public void alternativeIdsFollowTheLogsOwnId()
 	{
 		reader.observeItem(BOOTS_FEMALE, 1);

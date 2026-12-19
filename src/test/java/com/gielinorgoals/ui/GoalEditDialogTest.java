@@ -39,6 +39,14 @@ public class GoalEditDialogTest
 		assertEquals("[Item 10 (Zulrah), Item 11 (Zulrah)]",
 			GoalEditDialog.filterCollectionLog(items, data, "").toString());
 		assertEquals("[Item 11 (Zulrah)]", GoalEditDialog.filterCollectionLog(items, data, "vorkath").toString());
+
+		// Varje rad laddar en bild, så listan är begränsad.
+		List<com.gielinorgoals.tracking.CollectionLogStructure.LogItem> many = new java.util.ArrayList<>();
+		for (int id = 100; id < 400; id++)
+		{
+			many.add(new com.gielinorgoals.tracking.CollectionLogStructure.LogItem(id, "Item " + id, List.of()));
+		}
+		assertEquals(GoalEditDialog.MAX_LOG_RESULTS, GoalEditDialog.filterCollectionLog(many, data, "item").size());
 	}
 
 	@Test

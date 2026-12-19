@@ -263,6 +263,11 @@ final class CollectionLogReader
 				current.add(canonical);
 			}
 		}
+		if (current.isEmpty())
+		{
+			// Nollställda värden vid inloggning säger inget om vad som fanns innan.
+			return false;
+		}
 		Set<Integer> added = new HashSet<>(current);
 		if (latestBaseline != null)
 		{
