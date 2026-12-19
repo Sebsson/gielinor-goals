@@ -30,8 +30,10 @@ import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -43,6 +45,9 @@ import net.runelite.api.EnumID;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.Player;
+import net.runelite.api.WorldEntity;
+import net.runelite.api.WorldView;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
@@ -92,6 +97,8 @@ public class ItemTracker
 	private boolean needCargoHoldRead;
 	// Den senast uppdaterade lastrumscontainerns id, med eventuell flagga; -1 = ingen än.
 	private int latestCargoHoldId = -1;
+	// Lastrum (utan flagga) på kapsejsade båtar: klienten kan ha kvar det gamla innehållet.
+	private final Set<Integer> lostCargoHolds = new HashSet<>();
 	@Nullable
 	private ContainerCache bank;
 	@Nullable
@@ -126,6 +133,7 @@ public class ItemTracker
 		cargoHoldReadable = false;
 		needCargoHoldRead = false;
 		latestCargoHoldId = -1;
+		lostCargoHolds.clear();
 		depositBox.reset();
 		bank = null;
 		seedVault = null;
@@ -161,6 +169,7 @@ public class ItemTracker
 		{
 			// Läses vid nästa tick, bara om det är båten spelaren står på.
 			latestCargoHoldId = containerId;
+			lostCargoHolds.remove(containerId & ~CargoHold.NOT_OWN_INVENTORY);
 			needCargoHoldRead = true;
 			return;
 		}
@@ -219,6 +228,15 @@ public class ItemTracker
 		else if (CargoHold.isBoatVarbit(varbitId))
 		{
 			needCargoHoldRead = true;
+		}
+		else
+		{
+			int lost = CargoHold.capsized(varbitId, client::getVarbitValue);
+			if (lost != -1)
+			{
+				lostCargoHolds.add(lost);
+				needCargoHoldRead = true;
+			}
 		}
 	}
 
@@ -365,12 +383,27 @@ public class ItemTracker
 		int containerId = CargoHold.containerFor(
 			client.getVarbitValue(VarbitID.SAILING_PLAYER_IS_ON_PLAYER_BOAT),
 			client.getVarbitValue(VarbitID.SAILING_BOAT_SPAWNED));
-		ItemContainer container = containerId == -1 ? null : findCargoHold(containerId);
+		ItemContainer container = null;
+		if (containerId != -1)
+		{
+			if (!isOnOwnBoat())
+			{
+				// Någon annans båt, eller så har båten inte laddats än: försök igen nästa tick.
+				needCargoHoldRead = true;
+			}
+			else if (!lostCargoHolds.contains(containerId))
+			{
+				container = findCargoHold(containerId);
+			}
+		}
 
 		Map<Integer, Long> contents = container == null ? Collections.<Integer, Long>emptyMap() : count(container);
 		boolean readable = container != null;
-		log.debug("Cargo hold: container {}, latest {}, readable {}, {} item types",
-			containerId, latestCargoHoldId, readable, contents.size());
+		if (readable != cargoHoldReadable || !contents.equals(cargoHold))
+		{
+			log.debug("Cargo hold: container {}, latest {}, readable {}, {} item types",
+				containerId, latestCargoHoldId, readable, contents.size());
+		}
 		if (readable && !cargoHoldReadable && !contents.isEmpty())
 		{
 			initialSync.start();
@@ -381,6 +414,18 @@ public class ItemTracker
 			cargoHold = contents;
 			dirty = true;
 		}
+	}
+
+	private boolean isOnOwnBoat()
+	{
+		Player player = client.getLocalPlayer();
+		WorldView view = player == null ? null : player.getWorldView();
+		if (view == null || view.isTopLevel())
+		{
+			return false;
+		}
+		WorldEntity boat = client.getTopLevelWorldView().worldEntities().byIndex(view.getId());
+		return boat != null && boat.getOwnerType() == WorldEntity.OWNER_TYPE_SELF_PLAYER;
 	}
 
 	// Den variant (med eller utan flagga) som uppdaterades senast är färskast.

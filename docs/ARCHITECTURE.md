@@ -118,7 +118,9 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   jämförs summan av båda per tick, och det som minskat läggs till i bankcachen. Ett ticks marginal
   efter stängning. När banken öppnas ersätts cachen av det riktiga innehållet.
 - **Lastrum** (`CargoHold`): läses vid nästa tick när containern eller varbitarna
-  `SAILING_PLAYER_IS_ON_PLAYER_BOAT` (ombord) och `SAILING_BOAT_SPAWNED` (båt 1–5) ändras. Cachas aldrig.
+  `SAILING_PLAYER_IS_ON_PLAYER_BOAT` (ombord) och `SAILING_BOAT_SPAWNED` (båt 1–5) ändras, och bara
+  om båtens `WorldEntity` är spelarens egen. Kapsejsar båten ignoreras innehållet tills containern
+  uppdateras. Cachas aldrig.
 - Template-bygget (quest-kedjor m.m.) kan köras asynkront; resultatet sätts in på EDT.
 
 ## 4. Persistens

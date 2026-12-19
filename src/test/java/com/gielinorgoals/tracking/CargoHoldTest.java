@@ -1,6 +1,8 @@
 package com.gielinorgoals.tracking;
 
+import java.util.Map;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -21,6 +23,24 @@ public class CargoHoldTest
 		assertEquals(-1, CargoHold.containerFor(0, 3));
 		assertEquals(-1, CargoHold.containerFor(1, 0));
 		assertEquals(-1, CargoHold.containerFor(1, 6));
+	}
+
+	@Test
+	public void capsizedBoatLosesItsCargo()
+	{
+		Map<Integer, Integer> varbits = Map.of(
+			VarbitID.SAILING_BOAT_2_PORT, 254, VarbitID.SAILING_BOAT_2_STORED_HP, 0,
+			// Ute till sjöss med skrov kvar, respektive i hamn utan sparad hp.
+			VarbitID.SAILING_BOAT_3_PORT, 254, VarbitID.SAILING_BOAT_3_STORED_HP, 50,
+			VarbitID.SAILING_BOAT_4_PORT, 7, VarbitID.SAILING_BOAT_4_STORED_HP, 0);
+
+		assertEquals(InventoryID.SAILING_BOAT_2_CARGOHOLD,
+			CargoHold.capsized(VarbitID.SAILING_BOAT_2_STORED_HP, varbits::get));
+		assertEquals(InventoryID.SAILING_BOAT_2_CARGOHOLD,
+			CargoHold.capsized(VarbitID.SAILING_BOAT_2_PORT, varbits::get));
+		assertEquals(-1, CargoHold.capsized(VarbitID.SAILING_BOAT_3_PORT, varbits::get));
+		assertEquals(-1, CargoHold.capsized(VarbitID.SAILING_BOAT_4_PORT, varbits::get));
+		assertEquals(-1, CargoHold.capsized(VarbitID.SAILING_BOAT_SPAWNED, varbits::get));
 	}
 
 	@Test

@@ -248,6 +248,8 @@ Inga wield-krav.
 - [ ] Öppna lastrummet → innehållet räknas. Flytta föremål in och ut → totalen är oförändrad.
 - [ ] Gå i land → antalet sjunker, klara mål förblir klara. Gå ombord igen → ingen popup.
 - [ ] Byt till en annan båt → bara den båtens lastrum räknas.
+- [ ] Om du kan: gå ombord på en annan spelares båt → lastrummet räknas inte.
+- [ ] Om båten kapsejsar: den förlorade lasten räknas inte när du går ombord igen.
 
 **Utforskande frågor:** Använde du någon deposit box där antalet ändå sjönk? Var?
 

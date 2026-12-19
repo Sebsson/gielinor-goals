@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.tracking;
 
+import java.util.function.IntUnaryOperator;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 
@@ -32,7 +33,8 @@ import net.runelite.api.gameval.VarbitID;
  * sin egen båt och cachas inte: på land vet vi inte om lasten finns kvar (båten kan sjunka).
  * <p>
  * Ombord: {@link VarbitID#SAILING_PLAYER_IS_ON_PLAYER_BOAT} = 1. Vilken båt (1–5):
- * {@link VarbitID#SAILING_BOAT_SPAWNED}, båten som ligger ute just nu.
+ * {@link VarbitID#SAILING_BOAT_SPAWNED}, båten som ligger ute just nu. Att båten är spelarens egen
+ * kontrolleras dessutom via dess {@code WorldEntity}, eftersom man kan stå på någon annans båt.
  * <p>
  * Containern uppdateras såvitt känt bara medan lastrummet är öppet; klienten behåller den sedan.
  * Den kan komma både med och utan flaggan {@link #NOT_OWN_INVENTORY}.
@@ -46,6 +48,17 @@ final class CargoHold
 		InventoryID.SAILING_BOAT_4_CARGOHOLD,
 		InventoryID.SAILING_BOAT_5_CARGOHOLD,
 	};
+
+	private static final int[] PORT_VARBITS = {
+		VarbitID.SAILING_BOAT_1_PORT, VarbitID.SAILING_BOAT_2_PORT, VarbitID.SAILING_BOAT_3_PORT,
+		VarbitID.SAILING_BOAT_4_PORT, VarbitID.SAILING_BOAT_5_PORT,
+	};
+	private static final int[] HP_VARBITS = {
+		VarbitID.SAILING_BOAT_1_STORED_HP, VarbitID.SAILING_BOAT_2_STORED_HP, VarbitID.SAILING_BOAT_3_STORED_HP,
+		VarbitID.SAILING_BOAT_4_STORED_HP, VarbitID.SAILING_BOAT_5_STORED_HP,
+	};
+	// Hamnvärdet för en kapsejsad båt, enligt pluginet Dude, Where's My Stuff; saknas i gameval.
+	private static final int PORT_CAPSIZED = 254;
 
 	// Serverns flagga på containrar som inte är spelarens eget inventory.
 	static final int NOT_OWN_INVENTORY = 0x8000;
@@ -70,6 +83,24 @@ final class CargoHold
 	static boolean isBoatVarbit(int varbitId)
 	{
 		return varbitId == VarbitID.SAILING_PLAYER_IS_ON_PLAYER_BOAT || varbitId == VarbitID.SAILING_BOAT_SPAWNED;
+	}
+
+	/**
+	 * @return lastrummets container-id (utan flagga) för båten som varbiten gäller, om den just har
+	 * kapsejsat och lasten gått förlorad; annars -1
+	 */
+	static int capsized(int varbitId, IntUnaryOperator varbits)
+	{
+		for (int i = 0; i < CONTAINERS.length; i++)
+		{
+			if (varbitId == PORT_VARBITS[i] || varbitId == HP_VARBITS[i])
+			{
+				boolean lost = varbits.applyAsInt(PORT_VARBITS[i]) == PORT_CAPSIZED
+					&& varbits.applyAsInt(HP_VARBITS[i]) == 0;
+				return lost ? CONTAINERS[i] : -1;
+			}
+		}
+		return -1;
 	}
 
 	/**

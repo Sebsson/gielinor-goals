@@ -149,5 +149,6 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Framsteg hoppar vid på- och avstigning, men klara mål förblir klara (D14). Kända begränsningar:
   - Under fönstrets 10 s är alla avbockningar tysta, även t.ex. en ny level.
   - Enligt andra plugins uppdateras lastrummets container bara medan det är öppet. Före första öppningen efter inloggning räknas det i så fall inte, och sådant besättningen lägger in syns först när det öppnas igen.
+  - Kapsejsning känns igen på att båtens hamn-varbit är 254 och sparad hp 0 (enligt pluginet Dude, Where's My Stuff, inte bekräftat i spelet).
   - Dör eller förlorar man föremål medan deposit box är öppen räknas de som inlämnade tills banken öppnas.
   - Andra vägar till banken använder andra interface och räknas först när banken öppnas: imp-in-a-box (`BankDepositImp`), Grand Exchange "Collect to bank" och looting bagens innehåll (knappen finns i deposit box-interfacet, men bagen räknas inte och dess innehåll är inte säkert känt).
