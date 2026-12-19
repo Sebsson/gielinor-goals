@@ -29,6 +29,7 @@ import com.gielinorgoals.ReadyGoalsSource;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.ReadyGoals;
 import com.gielinorgoals.model.RequirementCheck;
+import com.gielinorgoals.persistence.LoadResult;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -232,6 +233,10 @@ class ReadyTab extends JPanel
 		if (!goalManager.hasProfile())
 		{
 			return "Log in to see the goals for your account.";
+		}
+		if (goalManager.getLoadStatus() == LoadResult.Status.CORRUPT)
+		{
+			return "Saved goals could not be read. A backup of the old data was kept.";
 		}
 		switch (ready.getState())
 		{

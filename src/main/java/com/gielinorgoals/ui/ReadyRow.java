@@ -275,6 +275,14 @@ class ReadyRow extends JPanel
 		};
 	}
 
+	@Override
+	public void removeNotify()
+	{
+		// Raden återanvänds när fliken visas igen, och då har musen lämnat den utan mouseExited.
+		setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		super.removeNotify();
+	}
+
 	Model getModel()
 	{
 		return model;

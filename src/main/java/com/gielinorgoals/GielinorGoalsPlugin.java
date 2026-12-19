@@ -669,8 +669,8 @@ public class GielinorGoalsPlugin extends Plugin
 	{
 		if (mapWindow == null)
 		{
-			mapWindow = new GoalMapWindow(goalManager, readyGoals, config, configManager, injector.getInstance(DialogServices.class),
-				pluginIcon);
+			mapWindow = new GoalMapWindow(goalManager, readyGoals, config, configManager,
+				injector.getInstance(DialogServices.class), pluginIcon);
 		}
 		return mapWindow;
 	}

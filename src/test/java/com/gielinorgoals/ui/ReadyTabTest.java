@@ -144,6 +144,20 @@ public class ReadyTabTest
 	}
 
 	@Test
+	public void unreadableGoalsAreNotCalledNoGoals()
+	{
+		GoalManager corrupt = TestGoalManagers.withSaved(PROFILE, "{broken");
+		ReadyTab corruptTab = new ReadyTab(corrupt, new ReadyGoalsSource(corrupt, QuestRequirementsDb.load(new Gson())),
+			null, (goal, label) ->
+		{
+		}, id ->
+		{
+		});
+		corruptTab.refresh();
+		assertTrue(corruptTab.getStatusText().contains("could not be read"));
+	}
+
+	@Test
 	public void menuIsTheSameAsInActiveWithAJump()
 	{
 		Goal goal = add("Goal", null);
