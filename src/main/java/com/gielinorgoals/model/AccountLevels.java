@@ -36,7 +36,7 @@ import net.runelite.client.util.QuantityFormatter;
  * nivåer (max 99, inte virtuella och inte boostade). Gränserna räknas från
  * {@link Skill}, så att de stämmer även när spelet får fler skills.
  */
-final class AccountLevels
+public final class AccountLevels
 {
 	static final List<Skill> SKILLS;
 
@@ -73,7 +73,7 @@ final class AccountLevels
 	/**
 	 * @return riktig nivå (1–99), eller -1 om skillens XP inte är känd
 	 */
-	static int realLevel(GameData data, Skill skill)
+	public static int realLevel(GameData data, Skill skill)
 	{
 		long xp = data.getXp(skill);
 		if (xp < 0)

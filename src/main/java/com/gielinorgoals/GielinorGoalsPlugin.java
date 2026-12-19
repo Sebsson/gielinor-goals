@@ -28,6 +28,8 @@ import com.gielinorgoals.model.DiaryJournal;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.NextGoals;
 import com.gielinorgoals.template.CustomTemplates;
+import com.gielinorgoals.template.QuestReadiness;
+import com.gielinorgoals.template.QuestRequirementsDb;
 import com.gielinorgoals.tracking.AccountStatus;
 import com.gielinorgoals.tracking.AchievementTracker;
 import com.gielinorgoals.tracking.CollectionLogSnapshot;
@@ -120,6 +122,13 @@ public class GielinorGoalsPlugin extends Plugin
 
 	@Inject
 	private GoalManager goalManager;
+
+	// Vilka mål som går att göra nu; samma urval för fliken Ready, overlayn och kartan.
+	@Inject
+	private ReadyGoalsSource readyGoals;
+
+	@Inject
+	private QuestRequirementsDb questRequirements;
 
 	@Inject
 	private SkillTracker skillTracker;
@@ -269,7 +278,7 @@ public class GielinorGoalsPlugin extends Plugin
 		overlayManager.remove(goalCompletedOverlay);
 		stopPinnedGoals();
 		completionNotifier.clear();
-		nextGoalOverlay.setEntries(Collections.emptyList());
+		nextGoalOverlay.setView(NextGoals.View.EMPTY);
 		goalManager.setListener(() ->
 		{
 		});
@@ -550,11 +559,12 @@ public class GielinorGoalsPlugin extends Plugin
 		{
 			mapWindow.refresh();
 		}
-		achievementTracker.setWatched(WatchedAchievements.from(goalManager.getTree()));
+		achievementTracker.setWatched(WatchedAchievements.from(goalManager.getTree(),
+			questId -> QuestReadiness.prerequisites(questRequirements, questId)));
 		requestHiscoresForNewGoals();
-		nextGoalOverlay.setEntries(goalManager.hasProfile()
-			? NextGoals.select(goalManager.getTree(), goalManager::getProgress, config.overlayGoalCount())
-			: Collections.emptyList());
+		nextGoalOverlay.setView(goalManager.hasProfile()
+			? NextGoals.view(readyGoals.get(), goalManager::getProgress, config.overlayGoalCount())
+			: NextGoals.View.EMPTY);
 		updatePinnedGoals();
 	}
 
@@ -659,7 +669,7 @@ public class GielinorGoalsPlugin extends Plugin
 	{
 		if (mapWindow == null)
 		{
-			mapWindow = new GoalMapWindow(goalManager, config, configManager, injector.getInstance(DialogServices.class),
+			mapWindow = new GoalMapWindow(goalManager, readyGoals, config, configManager, injector.getInstance(DialogServices.class),
 				pluginIcon);
 		}
 		return mapWindow;

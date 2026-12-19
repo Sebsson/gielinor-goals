@@ -8,6 +8,7 @@ import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.NextGoals;
 import com.gielinorgoals.template.GoalTemplate;
 import com.gielinorgoals.template.QuestChains;
+import com.gielinorgoals.template.QuestReadiness;
 import com.gielinorgoals.template.QuestRequirementsDb;
 import com.gielinorgoals.template.TemplateCatalog;
 import com.gielinorgoals.template.TemplateNode;
@@ -57,11 +58,14 @@ public class StressTest
 				}
 			});
 		});
+		ReadyGoalsSource readyGoals = new ReadyGoalsSource(manager, db);
 		LongSupplier pluginWork = () -> time(() ->
 		{
-			WatchedAchievements.from(manager.getTree());
+			// Ett nytt spelläge, så att urvalet räknas om varje gång som i spelet.
+			manager.updateGameData("stress", skill -> 1_000_000);
+			WatchedAchievements.from(manager.getTree(), questId -> QuestReadiness.prerequisites(db, questId));
 			manager.watchedCounterKeys();
-			NextGoals.select(manager.getTree(), manager::getProgress, 5);
+			NextGoals.view(readyGoals.get(), manager::getProgress, 5);
 		});
 		// Panelen slår upp föräldrarna för varje rad den bygger (GoalRow); raderna själva går
 		// inte att skapa utan RuneLites ikontjänster, men uppslaget är den kvadratiska delen.

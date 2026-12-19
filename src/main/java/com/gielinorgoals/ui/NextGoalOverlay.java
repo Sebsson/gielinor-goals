@@ -28,8 +28,6 @@ import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.model.NextGoals;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.util.Collections;
-import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -54,7 +52,7 @@ public class NextGoalOverlay extends OverlayPanel
 	private final Client client;
 	private final GielinorGoalsConfig config;
 
-	private volatile List<NextGoals.Entry> entries = Collections.emptyList();
+	private volatile NextGoals.View view = NextGoals.View.EMPTY;
 
 	@Inject
 	NextGoalOverlay(Client client, GielinorGoalsConfig config)
@@ -65,27 +63,27 @@ public class NextGoalOverlay extends OverlayPanel
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, OverlayManager.OPTION_CONFIGURE, "Gielinor Goals overlay");
 	}
 
-	public void setEntries(List<NextGoals.Entry> entries)
+	public void setView(NextGoals.View view)
 	{
-		this.entries = entries;
+		this.view = view;
 	}
 
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		List<NextGoals.Entry> current = entries;
-		if (!config.showOverlay() || current.isEmpty() || client.getGameState() != GameState.LOGGED_IN)
+		NextGoals.View current = view;
+		if (!config.showOverlay() || current.getEntries().isEmpty() || client.getGameState() != GameState.LOGGED_IN)
 		{
 			return null;
 		}
 
 		panelComponent.setPreferredSize(new Dimension(WIDTH, 0));
 		panelComponent.getChildren().add(TitleComponent.builder()
-			.text(current.size() == 1 ? "Next goal" : "Next goals")
+			.text(current.getTitle())
 			.color(ColorScheme.BRAND_ORANGE)
 			.build());
 
-		for (NextGoals.Entry entry : current)
+		for (NextGoals.Entry entry : current.getEntries())
 		{
 			panelComponent.getChildren().add(LineComponent.builder()
 				.left(entry.getTitle())

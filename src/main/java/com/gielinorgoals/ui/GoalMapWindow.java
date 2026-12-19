@@ -26,6 +26,7 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.GoalManager;
+import com.gielinorgoals.ReadyGoalsSource;
 import com.gielinorgoals.map.MapGraph;
 import com.gielinorgoals.map.MapLayout;
 import com.gielinorgoals.map.MapLayoutCache;
@@ -82,6 +83,7 @@ public final class GoalMapWindow extends JFrame
 	private static final int NEXT_GOALS = 5;
 
 	private final GoalManager goalManager;
+	private final ReadyGoalsSource readyGoals;
 	private final GielinorGoalsConfig config;
 	private final ConfigManager configManager;
 	private final MapLayoutCache cache = new MapLayoutCache();
@@ -125,11 +127,12 @@ public final class GoalMapWindow extends JFrame
 
 	private static final RootOption ALL_GOALS = new RootOption(null, "All goals");
 
-	public GoalMapWindow(GoalManager goalManager, GielinorGoalsConfig config, ConfigManager configManager,
-		DialogServices services, BufferedImage windowIcon)
+	public GoalMapWindow(GoalManager goalManager, ReadyGoalsSource readyGoals, GielinorGoalsConfig config,
+		ConfigManager configManager, DialogServices services, BufferedImage windowIcon)
 	{
 		super("Gielinor Goals - Map");
 		this.goalManager = goalManager;
+		this.readyGoals = readyGoals;
 		this.config = config;
 		this.configManager = configManager;
 		this.services = services;
@@ -302,7 +305,7 @@ public final class GoalMapWindow extends JFrame
 		MapLayout layout = cache.get(tree, revision, view);
 		MapGraph graph = Objects.requireNonNull(cache.getGraph());
 		Set<String> next = new HashSet<>();
-		NextGoals.selectGoals(tree, NEXT_GOALS).forEach(goal -> next.add(goal.getId()));
+		NextGoals.selectGoals(readyGoals.get(), NEXT_GOALS).forEach(goal -> next.add(goal.getId()));
 		long signature = signature(graph, next);
 		pulseNewlyCompleted(tree, graph);
 

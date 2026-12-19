@@ -252,7 +252,7 @@ public final class QuestChains
 	}
 
 	@javax.annotation.Nullable
-	private static Skill skill(String name)
+	static Skill skill(String name)
 	{
 		try
 		{

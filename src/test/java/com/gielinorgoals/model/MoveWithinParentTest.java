@@ -138,7 +138,8 @@ public class MoveWithinParentTest
 
 	private List<String> next()
 	{
-		return titles(NextGoals.selectGoals(tree, 10));
+		return titles(NextGoals.selectGoals(
+			ReadyGoals.build(tree, goal -> RequirementCheck.NOT_APPLICABLE), 10));
 	}
 
 	private Goal add(Goal under, String title)

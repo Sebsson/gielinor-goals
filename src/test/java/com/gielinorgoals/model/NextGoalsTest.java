@@ -19,7 +19,7 @@ public class NextGoalsTest
 		tree.add(fireCape.getId(), new Goal("43 Prayer"));
 		tree.add(null, new Goal("Barrows gloves"));
 
-		assertEquals(List.of("70 Ranged", "43 Prayer", "Barrows gloves"), titles(NextGoals.select(tree, id -> null, 5)));
+		assertEquals(List.of("70 Ranged", "43 Prayer", "Barrows gloves"), titles(NextGoals.select(ready(tree), id -> null, 5)));
 	}
 
 	@Test
@@ -32,7 +32,7 @@ public class NextGoalsTest
 		tree.add(null, parent);
 		tree.add(parent.getId(), child);
 
-		assertEquals(List.of("Fire cape"), titles(NextGoals.select(tree, id -> null, 5)));
+		assertEquals(List.of("Fire cape"), titles(NextGoals.select(ready(tree), id -> null, 5)));
 	}
 
 	@Test
@@ -45,7 +45,7 @@ public class NextGoalsTest
 		tree.add(done.getId(), new Goal("Leftover child"));
 		tree.add(null, new Goal("Next"));
 
-		assertEquals(List.of("Next"), titles(NextGoals.select(tree, id -> null, 5)));
+		assertEquals(List.of("Next"), titles(NextGoals.select(ready(tree), id -> null, 5)));
 	}
 
 	@Test
@@ -58,12 +58,17 @@ public class NextGoalsTest
 		tree.add(null, new Goal("Third"));
 		Map<String, GoalProgress> progress = Map.of(first.getId(), new GoalProgress(1, 4, false, "1/4"));
 
-		List<NextGoals.Entry> entries = NextGoals.select(tree, progress::get, 2);
+		List<NextGoals.Entry> entries = NextGoals.select(ready(tree), progress::get, 2);
 
 		assertEquals(List.of("First", "Second"), titles(entries));
 		assertEquals("1/4", entries.get(0).getProgressLabel());
 		assertEquals(0.25, entries.get(0).getFraction(), 0.0);
 		assertNull(entries.get(1).getProgressLabel());
+	}
+
+	private static ReadyGoals ready(GoalTree tree)
+	{
+		return ReadyGoals.build(tree, goal -> RequirementCheck.NOT_APPLICABLE);
 	}
 
 	private static List<String> titles(List<NextGoals.Entry> entries)
@@ -86,7 +91,7 @@ public class NextGoalsTest
 		tree.link(questCape.getId(), rfd.getId());
 		tree.add(questCape.getId(), new Goal("Dragon Slayer II"));
 
-		assertEquals(List.of("Recipe for Disaster", "Dragon Slayer II"), titles(NextGoals.select(tree, id -> null, 5)));
+		assertEquals(List.of("Recipe for Disaster", "Dragon Slayer II"), titles(NextGoals.select(ready(tree), id -> null, 5)));
 	}
 
 	@Test
@@ -102,10 +107,10 @@ public class NextGoalsTest
 		tree.add(cape.getId(), new Goal("Dragon Slayer II"));
 		tree.add(null, new Goal("Fire cape"));
 
-		assertEquals(List.of("Dragon Slayer II", "Fire cape"), titles(NextGoals.select(tree, id -> null, 5)));
+		assertEquals(List.of("Dragon Slayer II", "Fire cape"), titles(NextGoals.select(ready(tree), id -> null, 5)));
 
 		// Med alla delmål klara men utan att vara klart självt (t.ex. eget krav) föreslås det ändå inte.
 		tree.getChildren(cape).forEach(goal -> goal.markCompleted(true, 1L));
-		assertEquals(List.of("Fire cape"), titles(NextGoals.select(tree, id -> null, 5)));
+		assertEquals(List.of("Fire cape"), titles(NextGoals.select(ready(tree), id -> null, 5)));
 	}
 }

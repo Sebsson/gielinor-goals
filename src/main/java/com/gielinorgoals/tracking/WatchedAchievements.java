@@ -35,6 +35,7 @@ import com.gielinorgoals.model.Requirement;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.IntFunction;
 import lombok.Value;
 
 /**
@@ -73,6 +74,14 @@ public class WatchedAchievements
 
 	public static WatchedAchievements from(GoalTree tree)
 	{
+		return from(tree, questId -> Collections.emptySet());
+	}
+
+	/**
+	 * @param prerequisites quests som måste läsas för att avgöra om ett ej klart quest-mål går att göra
+	 */
+	public static WatchedAchievements from(GoalTree tree, IntFunction<Set<Integer>> prerequisites)
+	{
 		Set<Integer> quests = new HashSet<>();
 		Set<Integer> varbits = new HashSet<>();
 		Set<Integer> tasks = new HashSet<>();
@@ -91,7 +100,12 @@ public class WatchedAchievements
 			Requirement requirement = goal.getRequirement();
 			if (requirement instanceof QuestRequirement)
 			{
-				quests.add(((QuestRequirement) requirement).getQuestId());
+				int questId = ((QuestRequirement) requirement).getQuestId();
+				quests.add(questId);
+				if (!goal.isCompleted())
+				{
+					quests.addAll(prerequisites.apply(questId));
+				}
 			}
 			else if (requirement instanceof DiaryRequirement)
 			{
