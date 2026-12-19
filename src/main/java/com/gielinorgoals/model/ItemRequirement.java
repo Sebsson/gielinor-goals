@@ -36,7 +36,8 @@ import net.runelite.client.game.ItemVariationMapping;
 import net.runelite.client.util.QuantityFormatter;
 
 /**
- * Ha ett visst antal av ett föremål. Räknas över inventory, equipment, bank och seed vault.
+ * Ha ett visst antal av ett föremål. Räknas över inventory, equipment, bank, seed vault och
+ * rune pouch, samt lastrummet medan spelaren är ombord på sin båt.
  * Med {@link #includeVariants} räknas även varianter enligt RuneLites variationstabell,
  * t.ex. laddade och oladdade versioner av samma föremål.
  * <p>

@@ -85,7 +85,8 @@ OSRS hiscores, made through RuneLite's own hiscore client straight to Jagex's se
 you add a kill count goal, and can be turned off with *Fetch from hiscores*.
 
 - Skills and items come from RuneLite events. The bank and seed vault can only be read while they are open, so their
-  contents are cached per account. The rune pouch is read from its game variables.
+  contents are cached per account. Items you deposit through a deposit box are added to that cache. The rune pouch is
+  read from its game variables, and your boat's cargo hold counts only while you are aboard.
 - Quests, diaries and combat achievements are read from game variables. The list of combat achievement tasks is read
   from the game cache, so it stays up to date with the game.
 - Kill counts come from the game's chat messages, the hiscores and NPC loot. The chat message always wins; the
@@ -105,7 +106,9 @@ license. Item, NPC and quest names are those of the game, © Jagex.
 
 ## Known limitations
 
-- Items deposited through a deposit box or bank chest are counted the next time you open a normal bank.
+- Items sent to the bank in other ways than a deposit box (an imp-in-a-box, a looting bag, collecting from the Grand
+  Exchange to the bank) are counted the next time you open your bank.
+- Your boat's cargo hold may only be counted once you have opened it since logging in.
 - Diary task sub-goals update when you open the journal, while the diary progress counter updates right away.
 - NPC kill counts go up when an NPC drops loot, so kills of NPCs that sometimes drop nothing are not all counted.
 - The quest requirement data does not cover every quest yet; quests without data are added without their chain.

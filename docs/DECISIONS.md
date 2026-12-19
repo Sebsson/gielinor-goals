@@ -137,3 +137,17 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-16
 - **Varför:** Användningsfallet är att se t.ex. blood runes "1 240 / 5 000" medan man spelar utan att öppna panelen, som när man fäster XP i XP-trackern. InfoBox passar den som redan har många infoboxar; overlay-panelen ger plats för progressbar och extrainfo.
 - **Konsekvens:** Ordnad lista `pinnedIds` i profilens målfil (schema 17), så att fästningen följer målen, sparas i samma skrivning och blir skrivskyddad med resten av en nyare fil. Klara mål går inte att fästa. Lossningen av borttagna och klara mål sker när målen sparas. Overlayens värden räknas om när progressen ändras, aldrig per frame.
+
+### D21. Deposit box och lastrum räknas (issue #20)
+- **Beslut:**
+  1. **Deposit box:** det som försvinner ur inventory och utrustning medan interfacet `BankDepositbox` är öppet läggs till i bankcachen (D17).
+  2. Finns ingen bankcache skapas en med bara det inlämnade och `savedAt` = 0 ("aldrig sedd"). Panelen ber då fortfarande om att banken öppnas. En inlämning ändrar aldrig "Bank last seen".
+  3. **Lastrum:** innehållet räknas bara medan spelaren är ombord på sin egen båt och cachas inte.
+  4. När lastrummet börjar räknas startar ett tyst synkfönster (`InitialSync`): mål som klaras då får ≈-datum och ingen popup.
+- **Datum:** 2026-12-16 (4: 2026-12-19)
+- **Varför:** Framsteg ska inte sjunka efter en inlämning. Lasten kan gå förlorad när båten sjunker och är inte åtkomlig på land.
+- **Konsekvens:** Framsteg hoppar vid på- och avstigning, men klara mål förblir klara (D14). Kända begränsningar:
+  - Under fönstrets 10 s är alla avbockningar tysta, även t.ex. en ny level.
+  - Enligt andra plugins uppdateras lastrummets container bara medan det är öppet. Före första öppningen efter inloggning räknas det i så fall inte, och sådant besättningen lägger in syns först när det öppnas igen.
+  - Dör eller förlorar man föremål medan deposit box är öppen räknas de som inlämnade tills banken öppnas.
+  - Andra vägar till banken använder andra interface och räknas först när banken öppnas: imp-in-a-box (`BankDepositImp`), Grand Exchange "Collect to bank" och looting bagens innehåll (knappen finns i deposit box-interfacet, men bagen räknas inte och dess innehåll är inte säkert känt).

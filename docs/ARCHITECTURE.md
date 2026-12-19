@@ -11,7 +11,7 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 |---|---|
 | *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`. |
 | `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
-| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker`, `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
+| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox` och `CargoHold`), `AchievementTracker` (quests, diaries, CA), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault). |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen. |
 | `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
@@ -37,7 +37,7 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | Typ | Klass | Källa |
 |---|---|---|
 | `SKILL` | `SkillRequirement` | nivå eller XP; läget `XP_GAIN` mäter vinst från `startXp` |
-| `ITEM` | `ItemRequirement` | inventory, equipment, bank, seed vault, rune pouch; `includeVariants`, `countsAlso` (t.ex. crystal armour räknas mot seeds) |
+| `ITEM` | `ItemRequirement` | inventory, equipment, bank, seed vault, rune pouch, lastrummet ombord (D21); `includeVariants`, `countsAlso` (t.ex. crystal armour räknas mot seeds) |
 | `QUEST` | `QuestRequirement` | quest-status |
 | `DIARY` | `DiaryRequirement` | diary-varbits (område + nivå) |
 | `COMBAT_ACHIEVEMENT` | `CombatAchievementRequirement` | CA-flaggor |
@@ -112,8 +112,13 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   laddade. Dialoger fångar profilen med `ProfileGuard` och kastar resultatet vid profilbyte.
 - `InitialSync`: ett tidsfönster efter inloggning, världsbyte, återanslutning, profilbyte eller påslag.
   Mål som klaras då får ingen popup och ≈-datum. En vanlig regionladdning (`LOADING` → `LOGGED_IN`)
-  startar inget fönster. `CompletionWatcher` gör att kartan inte pulserar vid första
+  startar inget fönster. Fönstret startar också när lastrummet börjar räknas (D21). `CompletionWatcher` gör att kartan inte pulserar vid första
   uppdateringen eller profilbyte.
+- **Deposit box** (`DepositBox`): ändras inventory/equipment medan interfacet `BankDepositbox` är öppet
+  jämförs summan av båda per tick, och det som minskat läggs till i bankcachen. Ett ticks marginal
+  efter stängning. När banken öppnas ersätts cachen av det riktiga innehållet.
+- **Lastrum** (`CargoHold`): läses vid nästa tick när containern eller varbitarna
+  `SAILING_PLAYER_IS_ON_PLAYER_BOAT` (ombord) och `SAILING_BOAT_SPAWNED` (båt 1–5) ändras. Cachas aldrig.
 - Template-bygget (quest-kedjor m.m.) kan köras asynkront; resultatet sätts in på EDT.
 
 ## 4. Persistens
@@ -125,7 +130,7 @@ All lagring går via `ConfigManager`, grupp `gielinorgoals` (`GielinorGoalsConfi
 | `goals` | RS-profil | mål, `rootIds`, `counters`, `pinnedIds`, `schemaVersion` |
 | `goalsCorruptBackup` | RS-profil | rådata som inte gick att läsa (sparas innan något skrivs över) |
 | `goalsBackupBeforeV<N>` | RS-profil | rådata före migrering till version N |
-| `bankCache`, `seedVaultCache` | RS-profil | `ContainerCache` (skrivs av `ItemTracker` på klienttråden) |
+| `bankCache`, `seedVaultCache` | RS-profil | `ContainerCache` (skrivs av `ItemTracker` på klienttråden); `savedAt` = 0 betyder att banken aldrig öppnats, bara fått saker via deposit box |
 | `customTemplates` (+ `customTemplatesCorrupt`) | global | egna templates, samma format som handplockade |
 | `mapWindowBounds` m.fl. | global | dolda config-poster för kartfönstret |
 

@@ -236,6 +236,23 @@ Inga wield-krav.
 
 ---
 
+## 14. Deposit box och lastrum
+
+- [ ] Öppna banken. Ha ett item-mål för något du bär. Lämna in **ett enstaka** föremål, en **stack** och
+      ett **noterat** föremål i en deposit box → målets antal är oförändrat.
+- [ ] **Deposit inventory** och **Deposit worn items** → oförändrat antal. "Bank last seen" ändras inte.
+- [ ] Lämna in och tryck Esc direkt → oförändrat antal.
+- [ ] Öppna banken efteråt → samma antal, inget räknas dubbelt.
+- [ ] Släng ett föremål när deposit box är stängd → antalet sjunker.
+- [ ] Gå ombord utan att öppna lastrummet → räknas innehållet redan? Notera svaret.
+- [ ] Öppna lastrummet → innehållet räknas. Flytta föremål in och ut → totalen är oförändrad.
+- [ ] Gå i land → antalet sjunker, klara mål förblir klara. Gå ombord igen → ingen popup.
+- [ ] Byt till en annan båt → bara den båtens lastrum räknas.
+
+**Utforskande frågor:** Använde du någon deposit box där antalet ändå sjönk? Var?
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

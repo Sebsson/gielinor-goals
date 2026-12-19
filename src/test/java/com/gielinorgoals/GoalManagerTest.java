@@ -2,6 +2,7 @@ package com.gielinorgoals;
 
 import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.SkillRequirement;
 import com.gielinorgoals.tracking.InitialSync;
 import com.google.gson.Gson;
@@ -171,6 +172,45 @@ public class GoalManagerTest
 
 		assertTrue(parent.isExpanded());
 		assertFalse(manager.reveal("missing"));
+	}
+
+	@Test
+	public void boardingAgainDoesNotReopenOrAnnounceCompletedGoal()
+	{
+		manager.addGoal(null, "", null, new ItemRequirement(385, "Shark", 100, false));
+		Goal goal = manager.getTree().getRoots().get(0);
+		manager.updateGameData(PROFILE, sharks(40));
+
+		// Ombord: lastrummet räknas och det tysta fönstret är öppet.
+		initialSync.start();
+		manager.updateGameData(PROFILE, sharks(100));
+		assertTrue(goal.isCompletedAtApprox());
+		int calls = announced.size();
+
+		// I land sjunker antalet, och ombord igen efter fönstret stiger det.
+		now += InitialSync.WINDOW_MS;
+		manager.updateGameData(PROFILE, sharks(40));
+		assertTrue(goal.isCompleted());
+		manager.updateGameData(PROFILE, sharks(100));
+		assertEquals(calls, announced.size());
+	}
+
+	private static GameData sharks(long count)
+	{
+		return new GameData()
+		{
+			@Override
+			public long getXp(Skill skill)
+			{
+				return 0;
+			}
+
+			@Override
+			public long getItemCount(int itemId)
+			{
+				return itemId == 385 ? count : 0;
+			}
+		};
 	}
 
 	private Goal addCookingGoal()

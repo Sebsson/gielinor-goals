@@ -39,6 +39,11 @@ import lombok.Getter;
 @Getter
 public class ContainerCache
 {
+	/**
+	 * {@code savedAt} för ett förråd som aldrig öppnats men fått saker inlämnade.
+	 */
+	public static final long NEVER_SEEN = 0;
+
 	private long savedAt;
 	private Map<Integer, Long> items;
 
@@ -51,6 +56,24 @@ public class ContainerCache
 	{
 		this.savedAt = savedAt;
 		this.items = Collections.unmodifiableMap(new HashMap<>(items));
+	}
+
+	/**
+	 * @return false om förrådet aldrig har öppnats, bara fått saker inlämnade (t.ex. via en deposit box)
+	 */
+	public boolean isSeen()
+	{
+		return savedAt != NEVER_SEEN;
+	}
+
+	/**
+	 * @return en kopia med {@code added} tillagt; när förrådet senast sågs ändras inte
+	 */
+	public ContainerCache withAdded(Map<Integer, Long> added)
+	{
+		Map<Integer, Long> merged = new HashMap<>(items);
+		added.forEach((id, quantity) -> merged.merge(id, quantity, Long::sum));
+		return new ContainerCache(savedAt, merged);
 	}
 
 	public String toJson(Gson gson)

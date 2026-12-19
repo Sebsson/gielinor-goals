@@ -6,6 +6,14 @@ för spelare.
 
 ## [Ej släppt]
 
+### Nytt
+- **Lastrummet på din båt räknas** för föremålsmål medan du är ombord. Öppna lastrummet en gång efter
+  inloggningen om innehållet inte syns.
+
+### Fixat
+- Föremål som du lämnar in i en **deposit box** räknas direkt, så att framsteget inte längre sjunker
+  tills du öppnar banken.
+
 ## 1.1.0 – 2026-12-16
 
 ### Nytt
