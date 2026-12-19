@@ -32,7 +32,9 @@ import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalEvaluator;
 import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.GoalTree;
+import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
+import com.gielinorgoals.tracking.StorageType;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -708,6 +710,15 @@ class GoalRow extends JPanel
 		if (numbers != null)
 		{
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));
+		}
+		if (goal.getRequirement() instanceof ItemRequirement && !goal.isCompleted())
+		{
+			// Innehållet kan bara läsas när spelaren själv kontrollerar förvaringen (D22).
+			for (StorageType storage : StorageType.holding(((ItemRequirement) goal.getRequirement()).countedItemIds()))
+			{
+				html.append("<br><i>Use Check on your ").append(storage.getLabel())
+					.append(" to count what is in it.</i>");
+			}
 		}
 		if (goal.getRequirement() instanceof KillCountRequirement)
 		{

@@ -25,7 +25,6 @@
 package com.gielinorgoals.tracking;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -70,7 +69,7 @@ class DepositBox
 		{
 			return Collections.emptyMap();
 		}
-		Map<Integer, Long> deposited = removed(carriedBefore, carried.get());
+		Map<Integer, Long> deposited = ItemTracker.excess(carriedBefore, carried.get());
 		carriedBefore = null;
 		return deposited;
 	}
@@ -79,20 +78,5 @@ class DepositBox
 	{
 		carriedBefore = null;
 		openLastTick = false;
-	}
-
-	// Det som minskat från before till after, per föremål.
-	private static Map<Integer, Long> removed(Map<Integer, Long> before, Map<Integer, Long> after)
-	{
-		Map<Integer, Long> removed = new HashMap<>();
-		before.forEach((id, quantity) ->
-		{
-			long left = after.getOrDefault(id, 0L);
-			if (quantity > left)
-			{
-				removed.put(id, quantity - left);
-			}
-		});
-		return removed;
 	}
 }

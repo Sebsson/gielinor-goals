@@ -28,10 +28,10 @@ import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.persistence.ContainerCache;
 import com.google.gson.Gson;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntUnaryOperator;
@@ -46,6 +46,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
+import net.runelite.api.Skill;
 import net.runelite.api.WorldEntity;
 import net.runelite.api.WorldView;
 import net.runelite.api.gameval.InterfaceID;
@@ -61,6 +62,7 @@ import net.runelite.client.game.ItemManager;
  * Det som lämnas in via en deposit box läggs till i bankcachen ({@link DepositBox}).
  * Runorna i rune pouchen ligger i varbits och räknas oavsett var pouchen finns.
  * Detsamma gäller plankorna i plank sacken ({@link PlankSack}).
+ * Fish barrel, log basket, coal bag, gem bag och herb sack räknas efter "Check" ({@link CheckedStorages}).
  * Lastrummet på båten räknas bara medan spelaren är ombord ({@link CargoHold}).
  * Alla metoder körs på klienttråden.
  */
@@ -87,6 +89,9 @@ public class ItemTracker
 	private final Gson gson;
 	private final InitialSync initialSync;
 	private final DepositBox depositBox = new DepositBox();
+	private final CheckedStorages checkedStorages;
+	// En textruta öppnades och ska läsas en gång, vid nästa tick när texten är satt.
+	private boolean textBoxOpened;
 
 	private Map<Integer, Long> inventory = Collections.emptyMap();
 	private Map<Integer, Long> worn = Collections.emptyMap();
@@ -124,6 +129,7 @@ public class ItemTracker
 		this.configManager = configManager;
 		this.gson = gson;
 		this.initialSync = initialSync;
+		checkedStorages = new CheckedStorages(id -> itemManager.getItemComposition(id).getName());
 	}
 
 	public void reset(boolean loggedIn)
@@ -138,6 +144,8 @@ public class ItemTracker
 		latestCargoHoldId = -1;
 		lostCargoHolds.clear();
 		depositBox.reset();
+		checkedStorages.reset();
+		textBoxOpened = false;
 		bank = null;
 		seedVault = null;
 		cacheProfileKey = null;
@@ -159,6 +167,48 @@ public class ItemTracker
 			// Glöm förra kontots föremål så att de aldrig räknas för en ny profil.
 			reset(false);
 		}
+		else if (state == GameState.CONNECTION_LOST)
+		{
+			// Kontot kan ha använts någon annanstans innan man är tillbaka.
+			checkedStorages.reset();
+		}
+	}
+
+	/**
+	 * Ett menyval som kan vara Check eller tömma en förvaring.
+	 *
+	 * @param componentId komponenten som klickades, eller ett annat tal om det inte var ett interface
+	 */
+	public void onMenuOptionClicked(String option, String target, int itemId, int componentId)
+	{
+		if (checkedStorages.onMenuOptionClicked(option, target, itemId, componentId))
+		{
+			textBoxOpened = false;
+		}
+	}
+
+	public void onChatMessage(String message)
+	{
+		checkedStorages.onMessage(message);
+	}
+
+	/**
+	 * En textruta med ett föremål öppnades, t.ex. svaret på Check för fish barrel.
+	 */
+	public void onTextBoxOpened()
+	{
+		textBoxOpened = true;
+	}
+
+	public void onStatChanged(Skill skill, int xp)
+	{
+		checkedStorages.onXp(skill, xp);
+	}
+
+	public void onLocalPlayerDeath()
+	{
+		checkedStorages.forgetAll();
+		textBoxOpened = false;
 	}
 
 	public void onItemContainerChanged(int containerId, @Nullable ItemContainer container)
@@ -347,6 +397,12 @@ public class ItemTracker
 		}
 
 		saveCaches();
+		readTextBox();
+		checkedStorages.onGameTick(carried().keySet());
+		if (checkedStorages.takeChanged())
+		{
+			dirty = true;
+		}
 
 		if (!dirty)
 		{
@@ -359,15 +415,29 @@ public class ItemTracker
 			return GameSnapshot.Items.UNKNOWN;
 		}
 
-		Map<Integer, Long> totals = sum(Arrays.asList(
+		Map<Integer, Long> withoutCargo = sum(Arrays.asList(
 			inventory,
 			worn,
 			runePouch,
 			plankSack,
-			cargoHold,
 			bank == null ? Collections.emptyMap() : bank.getItems(),
 			seedVault == null ? Collections.emptyMap() : seedVault.getItems()));
+		Map<Integer, Long> totals = checkedStorages.addTo(withoutCargo, cargoHold, cargoHoldReadable);
 		return new GameSnapshot.Items(totals, bank == null || !bank.isSeen() ? null : bank.getSavedAt());
+	}
+
+	private void readTextBox()
+	{
+		if (!textBoxOpened)
+		{
+			return;
+		}
+		textBoxOpened = false;
+		Widget text = client.getWidget(InterfaceID.Objectbox.TEXT);
+		if (text != null && text.getText() != null)
+		{
+			checkedStorages.onMessage(text.getText());
+		}
 	}
 
 	/**
@@ -522,7 +592,7 @@ public class ItemTracker
 		return counts;
 	}
 
-	static Map<Integer, Long> sum(List<Map<Integer, Long>> sources)
+	static Map<Integer, Long> sum(Collection<Map<Integer, Long>> sources)
 	{
 		Map<Integer, Long> totals = new HashMap<>();
 		for (Map<Integer, Long> source : sources)
@@ -530,5 +600,22 @@ public class ItemTracker
 			source.forEach((id, quantity) -> totals.merge(id, quantity, Long::sum));
 		}
 		return totals;
+	}
+
+	/**
+	 * @return hur mycket mer av varje föremål som finns i {@code items} än i {@code other}; bara det som är fler
+	 */
+	static Map<Integer, Long> excess(Map<Integer, Long> items, Map<Integer, Long> other)
+	{
+		Map<Integer, Long> excess = new HashMap<>();
+		items.forEach((id, quantity) ->
+		{
+			long base = other.getOrDefault(id, 0L);
+			if (quantity > base)
+			{
+				excess.put(id, quantity - base);
+			}
+		});
+		return excess;
 	}
 }

@@ -67,10 +67,12 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Skill;
+import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WidgetLoaded;
@@ -290,6 +292,23 @@ public class GielinorGoalsPlugin extends Plugin
 	public void onStatChanged(StatChanged event)
 	{
 		skillTracker.onStatChanged(event.getSkill(), event.getXp());
+		itemTracker.onStatChanged(event.getSkill(), event.getXp());
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		itemTracker.onMenuOptionClicked(event.getMenuOption(), event.getMenuTarget(), event.getItemId(),
+			event.getParam1());
+	}
+
+	@Subscribe
+	public void onActorDeath(ActorDeath event)
+	{
+		if (event.getActor() == client.getLocalPlayer())
+		{
+			itemTracker.onLocalPlayerDeath();
+		}
 	}
 
 	@Subscribe
@@ -319,6 +338,11 @@ public class GielinorGoalsPlugin extends Plugin
 	@Subscribe(priority = 1)
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
+		if (event.getGroupId() == InterfaceID.OBJECTBOX)
+		{
+			itemTracker.onTextBoxOpened();
+			return;
+		}
 		if (event.getGroupId() != InterfaceID.JOURNALSCROLL)
 		{
 			return;
@@ -386,6 +410,7 @@ public class GielinorGoalsPlugin extends Plugin
 		{
 			return;
 		}
+		itemTracker.onChatMessage(event.getMessage());
 		KillCountMessages.Count count = KillCountMessages.parse(event.getMessage());
 		if (count == null)
 		{

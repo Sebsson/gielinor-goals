@@ -1,0 +1,270 @@
+package com.gielinorgoals.tracking;
+
+import com.gielinorgoals.persistence.ContainerCache;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.runelite.api.Skill;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ItemID;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import org.junit.Before;
+import org.junit.Test;
+
+public class CheckedStoragesTest
+{
+	private static final int SHARK = ItemID.RAW_SHARK;
+	private static final int YEW = ItemID.YEW_LOGS;
+	private static final int RANARR = ItemID.UNIDENTIFIED_RANARR;
+	private static final int NO_WIDGET = 0;
+
+	private static final Map<Integer, String> NAMES = Map.of(
+		SHARK, "Raw shark", ItemID.RAW_SHRIMP, "Raw shrimps", ItemID.SNAKEBOSS_EEL, "Sacred eel",
+		YEW, "Yew logs", ItemID.LOGS, "Logs",
+		RANARR, "Grimy ranarr weed", ItemID.UNIDENTIFIED_GUAM, "Grimy guam leaf");
+
+	private final CheckedStorages storages = new CheckedStorages(id -> NAMES.getOrDefault(id, "Unknown " + id));
+	private final Set<Integer> carried = new HashSet<>();
+
+	@Before
+	public void setUp()
+	{
+		for (StorageType type : StorageType.values())
+		{
+			carried.addAll(type.getItemIds());
+		}
+		// Utgångsläget: inget någon annanstans.
+		tick(Map.of());
+	}
+
+	@Test
+	public void listsWithLineBreaksTagsAndPluralsAreRead()
+	{
+		storages.onMessage("<col=ff0000>The barrel contains:</col><br>27 x Raw<br>shark, 1 x Raw shrimps.");
+		assertEquals(Map.of(SHARK, 27L, ItemID.RAW_SHRIMP, 1L), tick(Map.of()));
+
+		storages.onMessage("The basket contains: 20 x Yew logs, 3 x Logs");
+		assertEquals(Map.of(SHARK, 27L, ItemID.RAW_SHRIMP, 1L, YEW, 20L, ItemID.LOGS, 3L), tick(Map.of()));
+	}
+
+	@Test
+	public void coalAmountsAreRead()
+	{
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of()));
+		storages.onMessage("The coal bag still contains one piece of coal.");
+		assertEquals(Map.of(ItemID.COAL, 1L), tick(Map.of()));
+		storages.onMessage("The coal bag is now empty.");
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void gemsAreReadOnlyAfterCheckOnGemBag()
+	{
+		String line = "Sapphires: 5 / Emeralds: 4 / Rubies: 3 / Diamonds: 2 / Dragonstones: 1";
+		storages.onMessage(line);
+		assertTrue(tick(Map.of()).isEmpty());
+
+		click("Check", "Gem bag", ItemID.GEM_BAG);
+		storages.onMessage(line);
+		assertEquals(Long.valueOf(5), tick(Map.of()).get(ItemID.UNCUT_SAPPHIRE));
+	}
+
+	@Test
+	public void herbLinesAreReadTogether()
+	{
+		storages.onMessage("You look in your herb sack and see:");
+		storages.onMessage("12 x Grimy guam leaf");
+		storages.onMessage("30 x Grimy ranarr weed");
+
+		assertEquals(Map.of(ItemID.UNIDENTIFIED_GUAM, 12L, RANARR, 30L), tick(Map.of()));
+	}
+
+	@Test
+	public void unknownFormatOrItemIsNotCountedAndForgetsOldContents()
+	{
+		storages.onMessage("The barrel contains: 5 x Raw shark");
+		storages.onMessage("The barrel contains: 5 x Raw shark, 3 x Raw moonfish");
+		assertTrue(tick(Map.of()).isEmpty());
+
+		storages.onMessage("You look in your herb sack and see:");
+		storages.onMessage("30 x Grimy ranarr weed");
+		storages.onMessage("2 x Grimy mystery");
+		assertTrue(tick(Map.of()).isEmpty());
+
+		storages.onMessage("The barrel contains: lots of fish");
+		storages.onMessage("You catch a shark!");
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void emptyOptionForgetsBeforeItemsArriveInBank()
+	{
+		checkSharks(28);
+		click("Empty", "<col=ff9040>Fish barrel</col>", ItemID.FISH_BARREL_CLOSED);
+
+		assertTrue(tick(Map.of()).isEmpty());
+		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 28L)));
+	}
+
+	@Test
+	public void missedEmptyingIsNeverCountedTwice()
+	{
+		checkSharks(28);
+		// Ingen känd signal om tömningen, men fiskarna dyker upp i banken, i två omgångar.
+		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 10L)));
+		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 28L)));
+		assertEquals(Map.of(SHARK, 30L), tick(Map.of(SHARK, 30L)));
+	}
+
+	@Test
+	public void checkAndEmptyingInSameTickIsNotCountedTwice()
+	{
+		click("Empty", "Fish barrel", ItemID.FISH_BARREL_OPEN);
+		// Svaret på en tidigare Check kommer efter klicket, i samma tick som fiskarna.
+		storages.onMessage("The barrel contains: 28 x Raw shark");
+
+		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 28L)));
+	}
+
+	@Test
+	public void movingBetweenInventoryAndBankKeepsContents()
+	{
+		tick(Map.of(SHARK, 10L));
+		checkSharks(28);
+
+		// Samma summa utanför förvaringen: uttag eller insättning i banken.
+		assertEquals(Map.of(SHARK, 38L), tick(Map.of(SHARK, 10L)));
+	}
+
+	@Test
+	public void depositBoxDepositKeepsContents()
+	{
+		DepositBox box = new DepositBox();
+		ContainerCache bank = new ContainerCache(1L, Map.of(SHARK, 100L));
+		tick(Map.of(SHARK, 110L));
+		checkSharks(28);
+		assertEquals(Map.of(SHARK, 138L), tick(Map.of(SHARK, 110L)));
+
+		box.beforeCarriedChange(() -> Map.of(SHARK, 10L), true);
+		ContainerCache updated = bank.withAdded(box.onGameTick(Map::of, true));
+
+		assertEquals(Map.of(SHARK, 138L), tick(updated.getItems()));
+	}
+
+	@Test
+	public void emptyingIntoDepositBoxIsCountedOnceWhenBankOpens()
+	{
+		tick(Map.of(SHARK, 100L));
+		checkSharks(28);
+		assertTrue(click("Empty", "Fish barrel", ItemID.FISH_BARREL_CLOSED));
+		assertEquals(Map.of(SHARK, 100L), tick(Map.of(SHARK, 100L)));
+
+		assertEquals(Map.of(SHARK, 128L), tick(Map.of(SHARK, 128L)));
+	}
+
+	@Test
+	public void emptyAllContainersButtonForgetsEverything()
+	{
+		checkSharks(28);
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+
+		assertTrue(storages.onMenuOptionClicked("Empty containers", "", -1, InterfaceID.Bankmain.DEPOSITCONTAINERS));
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void harmlessClicksKeepContentsButOthersForget()
+	{
+		checkSharks(28);
+		assertFalse(click("Fill", "Fish barrel", ItemID.FISH_BARREL_CLOSED));
+		assertFalse(click("Open", "Fish barrel", ItemID.FISH_BARREL_CLOSED));
+		assertFalse(storages.onMenuOptionClicked("Use", "Raw shark -> Fish barrel", ItemID.FISH_BARREL_CLOSED, NO_WIDGET));
+		// Ett annat föremål med Empty rör inte förvaringarna.
+		assertFalse(storages.onMenuOptionClicked("Empty", "Vial of water", ItemID.VIAL_WATER, NO_WIDGET));
+		assertEquals(Map.of(SHARK, 28L), tick(Map.of()));
+
+		// Buren: inget item-id i menyvalet.
+		assertTrue(storages.onMenuOptionClicked("Empty to bank", "Open fish sack barrel", -1, NO_WIDGET));
+		assertTrue(tick(Map.of()).isEmpty());
+
+		checkSharks(28);
+		assertTrue(storages.onMenuOptionClicked("Use", "Fish barrel -> Bank deposit box", -1, NO_WIDGET));
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void leavingInventoryDeathAndResetForget()
+	{
+		checkSharks(28);
+		carried.removeAll(StorageType.FISH_BARREL.getItemIds());
+		assertTrue(tick(Map.of()).isEmpty());
+
+		carried.addAll(StorageType.FISH_BARREL.getItemIds());
+		assertTrue(tick(Map.of()).isEmpty());
+		checkSharks(28);
+		storages.forgetAll();
+		assertTrue(tick(Map.of()).isEmpty());
+
+		checkSharks(28);
+		storages.reset();
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void xpInConsumingSkillForgetsButFirstValueAndBoostsDoNot()
+	{
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		storages.onXp(Skill.SMITHING, 1000);
+		storages.onXp(Skill.SMITHING, 1000);
+		storages.onXp(Skill.MINING, 10);
+		storages.onXp(Skill.MINING, 60);
+		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of()));
+
+		storages.onXp(Skill.SMITHING, 1030);
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void boardingDoesNotReduceContentsButCargoMovesDo()
+	{
+		checkSharks(28);
+		assertEquals(Map.of(SHARK, 78L), tick(Map.of(), Map.of(SHARK, 50L), true));
+		// Ombord: fiskarna flyttas in i lastrummet.
+		assertEquals(Map.of(SHARK, 78L), tick(Map.of(), Map.of(SHARK, 78L), true));
+		// I land räknas lastrummet inte, och inget läggs tillbaka i förvaringen.
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void holdingFindsStorageByContents()
+	{
+		assertEquals(List.of(StorageType.COAL_BAG), StorageType.holding(Set.of(ItemID.COAL)));
+		assertTrue(StorageType.holding(Set.of(ItemID.COINS)).isEmpty());
+	}
+
+	private void checkSharks(int quantity)
+	{
+		storages.onMessage("The barrel contains: " + quantity + " x Raw shark");
+	}
+
+	private boolean click(String option, String target, int itemId)
+	{
+		return storages.onMenuOptionClicked(option, target, itemId, NO_WIDGET);
+	}
+
+	private Map<Integer, Long> tick(Map<Integer, Long> elsewhere)
+	{
+		return tick(elsewhere, Map.of(), false);
+	}
+
+	private Map<Integer, Long> tick(Map<Integer, Long> elsewhere, Map<Integer, Long> cargo, boolean aboard)
+	{
+		storages.onGameTick(carried);
+		return new HashMap<>(storages.addTo(elsewhere, cargo, aboard));
+	}
+}
