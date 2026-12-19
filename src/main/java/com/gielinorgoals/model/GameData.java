@@ -45,7 +45,8 @@ public interface GameData
 
 	/**
 	 * Antal av ett föremål i alla räknade förråd (inventory, equipment, bank och
-	 * seed vault, förvaringar och lastrummet ombord). Noterade föremål och placeholders är redan omräknade till grundföremålet.
+	 * seed vault, förvaringar och lastrummet ombord). Noterade föremål och placeholders är
+	 * redan omräknade till grundföremålet.
 	 *
 	 * @return antal, eller -1 om föremål inte är kända än
 	 */

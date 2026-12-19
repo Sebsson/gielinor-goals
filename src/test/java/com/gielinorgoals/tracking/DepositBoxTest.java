@@ -85,4 +85,19 @@ public class DepositBoxTest
 		assertEquals(ItemTracker.sum(List.of(before, bank.getItems())),
 			ItemTracker.sum(List.of(after, updated.getItems())));
 	}
+
+	@Test
+	public void fillingAStorageIsNotADeposit()
+	{
+		DepositBox box = new DepositBox();
+		box.onGameTick(Map::of, true);
+		box.ignoreNextTicks();
+		box.beforeCarriedChange(() -> Map.of(1, 28L), false);
+		assertTrue(box.onGameTick(Map::of, false).isEmpty());
+
+		box.onGameTick(Map::of, true);
+		box.onGameTick(Map::of, true);
+		box.beforeCarriedChange(() -> Map.of(1, 5L), true);
+		assertEquals(Map.of(1, 5L), box.onGameTick(Map::of, true));
+	}
 }

@@ -216,10 +216,10 @@ public class CheckedStoragesTest
 	}
 
 	@Test
-	public void xpInConsumingSkillForgetsButFirstValueAndBoostsDoNot()
+	public void xpInConsumingSkillForgetsButBoostsDoNot()
 	{
-		storages.onMessage("The coal bag contains 27 pieces of coal.");
 		storages.onXp(Skill.SMITHING, 1000);
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
 		storages.onXp(Skill.SMITHING, 1000);
 		storages.onXp(Skill.MINING, 10);
 		storages.onXp(Skill.MINING, 60);
@@ -227,6 +227,71 @@ public class CheckedStoragesTest
 
 		storages.onXp(Skill.SMITHING, 1030);
 		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void checkWithoutKnownAnswerForgetsOldContents()
+	{
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		click("Check", "Coal bag", ItemID.COAL_BAG);
+		storages.onMessage("There is nothing in the coal bag.");
+		for (int i = 0; i < 5; i++)
+		{
+			tick(Map.of());
+		}
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void answeredCheckKeepsContents()
+	{
+		click("Check", "Coal bag", ItemID.COAL_BAG);
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		for (int i = 0; i < 10; i++)
+		{
+			assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of()));
+		}
+		storages.onMessage("The coal bag is still empty.");
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void firstKnownXpForgets()
+	{
+		// Pluginet slogs på mitt i spelet, så inget utgångsvärde finns.
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		storages.onXp(Skill.SMITHING, 1030);
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void partlyEmptiedCoalBagKeepsTheAnsweredAmount()
+	{
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		tick(Map.of());
+		click("Empty", "Coal bag", ItemID.COAL_BAG);
+		storages.onMessage("The coal bag still contains 17 pieces of coal.");
+		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of(ItemID.COAL, 10L)));
+		// Senare ökningar dras av som vanligt.
+		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of(ItemID.COAL, 15L)));
+	}
+
+	@Test
+	public void coalCheckAnswerMixedWithEmptyIsNotCountedTwice()
+	{
+		click("Check", "Coal bag", ItemID.COAL_BAG);
+		click("Empty", "Coal bag", ItemID.COAL_BAG);
+		storages.onMessage("The coal bag contains 27 pieces of coal.");
+		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of(ItemID.COAL, 27L)));
+	}
+
+	@Test
+	public void fillingIsRecognized()
+	{
+		assertTrue(CheckedStorages.isFilling("Fill", "Fish barrel", ItemID.FISH_BARREL_CLOSED));
+		assertTrue(CheckedStorages.isFilling("Use", "Raw shark -> Fish barrel", -1));
+		assertFalse(CheckedStorages.isFilling("Use", "Fish barrel -> Bank deposit box", -1));
+		assertFalse(CheckedStorages.isFilling("Fill", "Vial", ItemID.VIAL_EMPTY));
 	}
 
 	@Test

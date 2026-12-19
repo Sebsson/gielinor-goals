@@ -92,6 +92,8 @@ public class ItemTracker
 	private final CheckedStorages checkedStorages;
 	// En textruta öppnades och ska läsas en gång, vid nästa tick när texten är satt.
 	private boolean textBoxOpened;
+	// Rune pouch och plank sack vid förra ticket, för att skilja påfyllning från inlämning i en deposit box.
+	private Map<Integer, Long> varbitStoragesBefore = Collections.emptyMap();
 
 	private Map<Integer, Long> inventory = Collections.emptyMap();
 	private Map<Integer, Long> worn = Collections.emptyMap();
@@ -184,6 +186,10 @@ public class ItemTracker
 		if (checkedStorages.onMenuOptionClicked(option, target, itemId, componentId))
 		{
 			textBoxOpened = false;
+		}
+		if (CheckedStorages.isFilling(option, target, itemId))
+		{
+			depositBox.ignoreNextTicks();
 		}
 	}
 
@@ -373,6 +379,11 @@ public class ItemTracker
 	{
 		if (profileKey != null && !profileKey.equals(cacheProfileKey))
 		{
+			if (cacheProfileKey != null)
+			{
+				// En annan profil utan utloggning emellan, t.ex. ett annat slags värld.
+				checkedStorages.reset();
+			}
 			loadCaches(profileKey);
 		}
 
@@ -389,7 +400,10 @@ public class ItemTracker
 			dirty = true;
 		}
 
-		addDeposited(depositBox.onGameTick(this::carried, isDepositBoxOpen()));
+		Map<Integer, Long> varbitStorages = sum(Arrays.asList(runePouch, plankSack));
+		addDeposited(excess(depositBox.onGameTick(this::carried, isDepositBoxOpen()),
+			excess(varbitStorages, varbitStoragesBefore)));
+		varbitStoragesBefore = varbitStorages;
 		if (needCargoHoldRead && client.getGameState() == GameState.LOGGED_IN)
 		{
 			needCargoHoldRead = false;

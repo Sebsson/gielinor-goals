@@ -156,15 +156,17 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 ### D22. Förvaringar utan container räknas efter Check (issue #20)
 - **Beslut:**
   1. Fish barrel, log basket, coal bag, gem bag och herb sack (med varianter) räknas från spelets svar på **Check**. Ingen löpande räkning via fångstmeddelanden.
-  2. Är innehållet osäkert räknas det inte. Det glöms vid menyval på förvaringen som kan ta ut något, bankens och deposit boxens knappar för att tömma behållare, död, utloggning, tappad anslutning, när förvaringen inte längre bärs, och vid svar som inte går att tolka.
+  2. Är innehållet osäkert räknas det inte. Det glöms vid menyval på förvaringen som kan ta ut något, bankens och deposit boxens knappar för att tömma behållare, död, utloggning, tappad anslutning, när förvaringen inte längre bärs, när Check inte ger ett svar som går att tolka, och när RuneScape-profilen byts.
   3. XP som kan betyda att innehåll förbrukats direkt ur förvaringen glömmer det också: Smithing för coal bag, och Firemaking, Hunter och Construction för log basket.
   4. Skyddsnät: ökar ett föremål i inventory, utrustning, bank, seed vault eller lastrum dras lika mycket av från förvaringen.
-  5. Inget sparas mellan inloggningar. Vid världsbyte behålls innehållet, eftersom det inte kan ändras under bytet.
+  5. Deposit box (D21): klick som fyller en förvaring gör att minskningar i inventory inte räknas som inlämnade de närmaste tre ticken. Det som hamnar i rune pouch eller plank sack dras av från det inlämnade.
+  6. Inget sparas mellan inloggningar. Vid världsbyte behålls innehållet, eftersom det inte kan ändras under bytet.
 - **Datum:** 2026-12-19
 - **Varför:** Innehållet finns varken i containrar eller kända varbits. Klara mål öppnas aldrig igen (D14), så ett för högt antal ger en permanent felaktig avbockning; ett för lågt rättas av nästa Check.
 - **Konsekvens:** Antalet kan vara för lågt tills nästa Check:
   - Det som tillkommer i en öppen förvaring räknas först vid nästa Check. Efter **Fill** sjunker antalet tills Check (utom coal bag, vars svar på Fill anger innehållet).
   - Fångas samma sorts föremål till inventory efter Check står summan still tills den ökat lika mycket som förvaringen innehöll.
+  - Lämnar man in något i en deposit box precis efter att ha fyllt en förvaring räknas det först när banken öppnas.
   - Töms förvaringen i en deposit box sjunker antalet tills banken öppnas.
   - Andra gem-behållare (pouch, satchel, tote, sack) räknas inte.
   - Meddelandetexterna kommer från andra plugins källkod och OSRS Wiki och ska bekräftas i spelet (TESTGUIDE §15).

@@ -59,7 +59,7 @@ class CheckedStorages
 		"wear", "wield", "equip", "remove", "cancel");
 
 	private static final Pattern EMPTY = Pattern.compile(
-		"^(?:The|Your) (barrel|basket|coal bag|gem bag|herb sack) is (?:now |already )?empty\\b.*");
+		"^(?:The|Your) (barrel|basket|coal bag|gem bag|herb sack) is (?:\\w+ )?empty\\b.*");
 	private static final Pattern EMPTIED = Pattern.compile(
 		"^You empty (?:the|your) (?:fish |log )?(barrel|basket|coal bag|gem bag|herb sack)\\b.*");
 	private static final String ALL_EMPTIED = "You empty all of your containers";
@@ -88,10 +88,13 @@ class CheckedStorages
 	@Nullable
 	private Map<Integer, Long> herbs;
 	private boolean herbsValid;
-	// Förvaringen som Check senast klickades på, och hur länge svaret väntas.
+	// Förvaringen vars svar på Check väntas, och hur länge till. Uteblir ett begripligt svar glöms innehållet.
 	@Nullable
 	private StorageType checked;
 	private int checkTicksLeft;
+	// Coal bagen svarar på Empty med vad som är kvar; det antalet är redan minskat.
+	private boolean coalEmptied;
+	private boolean coalExact;
 	private boolean changed;
 
 	// Föremålen utanför förvaringarna vid förra summeringen, utan och med lastrummet; null = ingen än.
@@ -115,6 +118,8 @@ class CheckedStorages
 		previousWithoutCargo = null;
 		checked = null;
 		checkTicksLeft = 0;
+		coalEmptied = false;
+		coalExact = false;
 	}
 
 	/**
@@ -156,14 +161,35 @@ class CheckedStorages
 		{
 			checked = type;
 			checkTicksLeft = CHECK_TICKS;
+			coalEmptied &= type != StorageType.COAL_BAG;
 			return false;
 		}
 		if (SAFE_OPTIONS.contains(action))
 		{
 			return false;
 		}
+		if (type == StorageType.COAL_BAG)
+		{
+			// Kan ett svar på Check vara på väg går svaren inte att skilja åt.
+			coalEmptied = checked != StorageType.COAL_BAG;
+		}
 		forget(type);
 		return true;
+	}
+
+	/**
+	 * @return true om klicket kan flytta föremål från inventory till en av förvaringarna
+	 */
+	static boolean isFilling(String option, String target, int itemId)
+	{
+		String cleanTarget = Text.removeTags(target);
+		int arrow = cleanTarget.indexOf("->");
+		if (arrow >= 0)
+		{
+			return StorageType.ofItemName(cleanTarget.substring(arrow)) != null;
+		}
+		return Text.removeTags(option).toLowerCase(Locale.ROOT).startsWith("fill")
+			&& (StorageType.ofItemId(itemId) != null || StorageType.ofItemName(cleanTarget) != null);
 	}
 
 	// Bankens och deposit boxens knappar för att tömma alla behållare.
@@ -212,6 +238,7 @@ class CheckedStorages
 		{
 			long amount = coal.group(1).equals("one") ? 1 : Long.parseLong(coal.group(1));
 			set(StorageType.COAL_BAG, Map.of(ItemID.COAL, amount), text);
+			coalExact = coalEmptied;
 		}
 		else if (gems.matches() && checked == StorageType.GEM_BAG)
 		{
@@ -312,12 +339,13 @@ class CheckedStorages
 	}
 
 	/**
-	 * XP i en skill som kan ha förbrukat innehållet. Första värdet efter inloggningen är bara utgångsläget.
+	 * XP i en skill som kan ha förbrukat innehållet. Även ett första värde glömmer: vid inloggning finns
+	 * inget att glömma, och slås pluginet på mitt i spelet är det första värdet en riktig ökning.
 	 */
 	void onXp(Skill skill, int xp)
 	{
 		Integer before = lastXp.put(skill, xp);
-		if (before == null || xp <= before)
+		if (before != null && xp <= before)
 		{
 			return;
 		}
@@ -343,9 +371,10 @@ class CheckedStorages
 			herbs = null;
 			set(StorageType.HERB_SACK, herbsValid && !found.isEmpty() ? found : null, "herb sack list");
 		}
-		if (checkTicksLeft > 0 && --checkTicksLeft == 0)
+		if (checked != null && --checkTicksLeft <= 0)
 		{
-			checked = null;
+			log.debug("No known answer to Check on {}", checked);
+			forget(checked);
 		}
 		for (StorageType type : StorageType.values())
 		{
@@ -373,6 +402,7 @@ class CheckedStorages
 				? ItemTracker.excess(elsewhere, previousElsewhere)
 				: ItemTracker.excess(withoutCargo, previousWithoutCargo));
 		}
+		coalExact = false;
 		previousWithoutCargo = withoutCargo;
 		previousElsewhere = elsewhere;
 		previousCargoReadable = cargoReadable;
@@ -381,8 +411,13 @@ class CheckedStorages
 
 	private void removeIncreases(Map<Integer, Long> increases)
 	{
-		for (Map<Integer, Long> stored : contents.values())
+		for (Map.Entry<StorageType, Map<Integer, Long>> entry : contents.entrySet())
 		{
+			if (entry.getKey() == StorageType.COAL_BAG && coalExact)
+			{
+				continue;
+			}
+			Map<Integer, Long> stored = entry.getValue();
 			increases.forEach((id, increase) ->
 			{
 				Long quantity = stored.get(id);
@@ -421,6 +456,7 @@ class CheckedStorages
 			return;
 		}
 		log.debug("{} contains {}", type, found);
+		answered(type);
 		contents.put(type, new HashMap<>(found));
 		changed = true;
 	}
@@ -433,8 +469,17 @@ class CheckedStorages
 		}
 	}
 
+	private void answered(StorageType type)
+	{
+		if (checked == type)
+		{
+			checked = null;
+		}
+	}
+
 	private void forget(StorageType type)
 	{
+		answered(type);
 		if (type == StorageType.HERB_SACK)
 		{
 			herbs = null;

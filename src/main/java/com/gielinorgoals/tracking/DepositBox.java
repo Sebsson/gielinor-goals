@@ -39,11 +39,16 @@ import javax.annotation.Nullable;
  */
 class DepositBox
 {
+	// Så länge det kan ta innan ett klick på Fill märks i inventory, i ticks.
+	private static final int FILL_TICKS = 3;
+
 	// Inventory + utrustning före tickets första ändring medan interfacet var öppet; null = ingen ändring.
 	@Nullable
 	private Map<Integer, Long> carriedBefore;
 	// Stängs interfacet direkt efter klicket kommer ändringen först efteråt; den hör ändå till inlämningen.
 	private boolean openLastTick;
+	// Ticks kvar då minskningar inte räknas som inlämnade.
+	private int ignoredTicks;
 
 	/**
 	 * Anropas innan inventory eller utrustning ändras.
@@ -59,12 +64,26 @@ class DepositBox
 	}
 
 	/**
+	 * Föremål är på väg från inventory till en förvaring. De närmaste tickens minskningar räknas inte som
+	 * inlämnade: hellre för lågt tills banken öppnas än samma föremål två gånger.
+	 */
+	void ignoreNextTicks()
+	{
+		ignoredTicks = FILL_TICKS;
+	}
+
+	/**
 	 * @param carried ger inventory + utrustning nu; anropas bara när det behövs
 	 * @return det som lämnats in sedan förra ticket
 	 */
 	Map<Integer, Long> onGameTick(Supplier<Map<Integer, Long>> carried, boolean open)
 	{
 		openLastTick = open;
+		if (ignoredTicks > 0)
+		{
+			ignoredTicks--;
+			carriedBefore = null;
+		}
 		if (carriedBefore == null)
 		{
 			return Collections.emptyMap();
@@ -78,5 +97,6 @@ class DepositBox
 	{
 		carriedBefore = null;
 		openLastTick = false;
+		ignoredTicks = 0;
 	}
 }

@@ -264,6 +264,8 @@ count what is in it."* (inte för plankor).
 - [ ] Fyll och töm säcken → målets antal är oförändrat.
 - [ ] Lägg säcken med plankor i banken och logga in igen → plankorna räknas fortfarande.
 
+- [ ] Stäng en deposit box och fyll säcken direkt → plankorna räknas bara en gång.
+
 **Varje förvaring du har** (fish barrel, log basket, coal bag, gem bag, herb sack)
 - [ ] Logga in → innehållet räknas inte. Använd **Check** → det räknas.
 - [ ] **Empty** till inventory → antalet är detsamma som före.
@@ -274,6 +276,8 @@ count what is in it."* (inte för plankor).
 - [ ] Check, lägg undan förvaringen i banken → innehållet räknas inte längre.
 - [ ] Check, logga ut och in → innehållet räknas inte förrän ny Check. Byt värld → det räknas fortfarande.
 - [ ] Coal bag: Check och smält en bar med kol ur påsen → kolet räknas inte förrän ny Check.
+- [ ] Coal bag: Check, **Empty** med bara några lediga platser → antalet är detsamma som före.
+- [ ] Stäng en deposit box, använd direkt **Fill** och sedan Check → inget räknas dubbelt.
 - [ ] Log basket: Check och svara **Yes** på att tömma → inget räknas dubbelt.
 
 **Texter att bekräfta.** Räknas innehållet inte efter Check stämmer texten troligen inte. Skriv av den exakt, eller
