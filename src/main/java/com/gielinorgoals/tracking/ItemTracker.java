@@ -60,6 +60,7 @@ import net.runelite.client.game.ItemManager;
  * som bara kan läsas när de är öppna och därför cachas per RuneScape-profil.
  * Det som lämnas in via en deposit box läggs till i bankcachen ({@link DepositBox}).
  * Runorna i rune pouchen ligger i varbits och räknas oavsett var pouchen finns.
+ * Detsamma gäller plankorna i plank sacken ({@link PlankSack}).
  * Lastrummet på båten räknas bara medan spelaren är ombord ({@link CargoHold}).
  * Alla metoder körs på klienttråden.
  */
@@ -90,6 +91,7 @@ public class ItemTracker
 	private Map<Integer, Long> inventory = Collections.emptyMap();
 	private Map<Integer, Long> worn = Collections.emptyMap();
 	private Map<Integer, Long> runePouch = Collections.emptyMap();
+	private Map<Integer, Long> plankSack = Collections.emptyMap();
 	// Lastrummet på båten spelaren står på; tomt på land.
 	private Map<Integer, Long> cargoHold = Collections.emptyMap();
 	// Om lastrummet kunde läsas vid förra läsningen (ombord och containern fanns).
@@ -129,6 +131,7 @@ public class ItemTracker
 		inventory = Collections.emptyMap();
 		worn = Collections.emptyMap();
 		runePouch = Collections.emptyMap();
+		plankSack = Collections.emptyMap();
 		cargoHold = Collections.emptyMap();
 		cargoHoldReadable = false;
 		needCargoHoldRead = false;
@@ -216,7 +219,7 @@ public class ItemTracker
 	}
 
 	/**
-	 * Läser om rune pouchen när någon av dess varbits har ändrats, och lastrummet vid nästa tick
+	 * Läser om rune pouchen och plank sacken när någon av deras varbits har ändrats, och lastrummet vid nästa tick
 	 * när spelaren går ombord eller i land.
 	 */
 	public void onVarbitChanged(int varbitId)
@@ -224,6 +227,10 @@ public class ItemTracker
 		if (isRunePouchVarbit(varbitId) && client.getGameState() == GameState.LOGGED_IN)
 		{
 			readRunePouch();
+		}
+		else if (PlankSack.isVarbit(varbitId) && client.getGameState() == GameState.LOGGED_IN)
+		{
+			readPlankSack();
 		}
 		else if (CargoHold.isBoatVarbit(varbitId))
 		{
@@ -250,6 +257,16 @@ public class ItemTracker
 			}
 		}
 		return false;
+	}
+
+	private void readPlankSack()
+	{
+		Map<Integer, Long> contents = PlankSack.contents(client::getVarbitValue);
+		if (!contents.equals(plankSack))
+		{
+			plankSack = contents;
+			dirty = true;
+		}
 	}
 
 	private void readRunePouch()
@@ -314,6 +331,7 @@ public class ItemTracker
 			onItemContainerChanged(InventoryID.INV, client.getItemContainer(InventoryID.INV));
 			onItemContainerChanged(InventoryID.WORN, client.getItemContainer(InventoryID.WORN));
 			readRunePouch();
+			readPlankSack();
 			// Inventory finns alltid när man är inloggad, även om containern inte skickats än.
 			inventoryKnown = true;
 			needFullRead = false;
@@ -345,6 +363,7 @@ public class ItemTracker
 			inventory,
 			worn,
 			runePouch,
+			plankSack,
 			cargoHold,
 			bank == null ? Collections.emptyMap() : bank.getItems(),
 			seedVault == null ? Collections.emptyMap() : seedVault.getItems()));
