@@ -186,7 +186,7 @@ final class GoalMapDetails extends JPanel
 				.get(((KillCountRequirement) goal.getRequirement()).counterKey())));
 		}
 
-		if (DryMeter.sourceOf(goal) != null)
+		if (DryMeter.visibleSource(goal, progress) != null)
 		{
 			section("Drop");
 			line("Drop rate " + goal.getDropSource().describe());

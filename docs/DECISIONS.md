@@ -212,3 +212,22 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-19
 - **Varför:** Talen ligger i några delade varps som byter betydelse med sidan. Läses de mitt i ett sidbyte hamnar ett tal på fel boss, och ett fel värde kan bocka av ett mål för gott. Chatt, hiscores och loot täcker redan behovet.
 - **Konsekvens:** KC-mål fungerar som förut (se ARCHITECTURE.md §2, Räknare).
+
+### D28. Collection log-templates byggs ur spelets cache (issue #17)
+- **Beslut:**
+  1. En template per sida i loggen med sidan som val, och en för totalt antal. Ingen per flik.
+  2. Templaten känner bara till loggens uppbyggnad (`CollectionLogSource`), inte hur loggen läses. Vad som är loggat avgör loggmålen själva.
+  3. KC-mål följer bara med på sidor som hör till precis en hiscore-aktivitet (`CollectionLogActivities`). Sidor med flera bossar eller svårighetsgrader får inget.
+  4. Sidans struct-id sparas på målet. Finns sidan inte längre säger "Update from template" det, i stället för att falla tillbaka på en annan sida.
+- **Datum:** 2026-12-19
+- **Varför:** Nya sidor och föremål i spelet följer med utan ny version av pluginet. Ändras läsningen efter test i spelet behöver templates inte röras.
+- **Konsekvens:** Templaten kräver att man har varit inloggad. Uppdateringsmärket på raden visas inte för den (som för combat achievements); spelaren väljer själv "Update from template...".
+
+### D29. Torrhetsmätare även på loggmål
+- **Beslut:**
+  1. Loggmål kan ha en `DropSource`. Templaten tar rates från de övriga templates, och en boss-rate bara på bossens egen sida. Inga nya rates har lagts till.
+  2. Mätaren visas först när sidan är läst, eftersom föremålet annars redan kan finnas i loggen.
+  3. "Got it at X kc" sparas bara när föremålet kom medan man spelade (D26).
+- **Datum:** 2026-12-19
+- **Varför:** Samma rate på två ställen skulle kunna glida isär, och en mätare på ett redan loggat föremål är missvisande.
+- **Konsekvens:** Item-mål fungerar som förut. Källan på ett loggmål kan inte ändras i redigeringsdialogen, men finns kvar när målet redigeras.

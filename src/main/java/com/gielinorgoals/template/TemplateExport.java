@@ -219,7 +219,7 @@ public final class TemplateExport
 		spec.note = goal.getNote();
 		spec.wikiPage = goal.getWikiPage();
 		spec.icon = icon(goal.getIcon());
-		if (goal.getDropSource() != null && goal.getRequirement() instanceof ItemRequirement)
+		if (goal.getDropSource() != null && com.gielinorgoals.model.DryMeter.canHaveSource(goal.getRequirement()))
 		{
 			spec.dropSource = dropSource(goal.getDropSource());
 		}

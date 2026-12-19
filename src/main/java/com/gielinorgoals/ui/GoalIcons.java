@@ -40,8 +40,12 @@ import com.gielinorgoals.model.Requirement;
 import com.gielinorgoals.model.SkillRequirement;
 import com.gielinorgoals.model.TotalLevelRequirement;
 import java.awt.image.BufferedImage;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -49,6 +53,8 @@ import javax.inject.Singleton;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import net.runelite.api.Constants;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.game.ItemManager;
@@ -66,10 +72,31 @@ public class GoalIcons
 {
 	static final int SIZE = 16;
 
+	// RuneLites egen cache rymmer 128 föremål, färre än de största sidorna i collection loggen, så
+	// varje ombyggnad av panelen skulle rita om alla. 512 bilder är drygt 2 MB.
+	private static final int MAX_ITEM_IMAGES = 512;
+	// Nya föremålsbilder ritas på klienttråden. Några åt gången, så att en stor sida inte hackar.
+	private static final int IMAGES_PER_BATCH = 10;
+	private static final int BATCH_DELAY_MS = 25;
+	// Samma storlek som föremålsbilderna, så att raden inte ändrar höjd när bilden kommer.
+	private static final ImageIcon EMPTY_ITEM = new ImageIcon(new BufferedImage(Constants.ITEM_SPRITE_WIDTH,
+		Constants.ITEM_SPRITE_HEIGHT, BufferedImage.TYPE_INT_ARGB));
+
 	private final ItemManager itemManager;
 	private final SkillIconManager skillIconManager;
 	private final SpriteManager spriteManager;
 	private final Map<Integer, BufferedImage> sprites = new ConcurrentHashMap<>();
+	private final Map<Integer, AsyncBufferedImage> itemImages = Collections.synchronizedMap(
+		new LinkedHashMap<Integer, AsyncBufferedImage>(16, 0.75f, true)
+		{
+			@Override
+			protected boolean removeEldestEntry(Map.Entry<Integer, AsyncBufferedImage> eldest)
+			{
+				return size() > MAX_ITEM_IMAGES;
+			}
+		});
+	private final Queue<Runnable> itemQueue = new ConcurrentLinkedQueue<>();
+	private final Timer itemTimer = new Timer(BATCH_DELAY_MS, e -> loadQueuedItems());
 
 	@Inject
 	GoalIcons(ItemManager itemManager, SkillIconManager skillIconManager, SpriteManager spriteManager)
@@ -77,6 +104,7 @@ public class GoalIcons
 		this.itemManager = itemManager;
 		this.skillIconManager = skillIconManager;
 		this.spriteManager = spriteManager;
+		itemTimer.setInitialDelay(0);
 	}
 
 	/**
@@ -293,13 +321,69 @@ public class GoalIcons
 
 	public void applyItem(int itemId, JLabel label)
 	{
-		itemManager.getImage(itemId).addTo(label);
+		AsyncBufferedImage cached = itemImages.get(itemId);
+		if (cached != null)
+		{
+			cached.addTo(label);
+			return;
+		}
+		label.setIcon(EMPTY_ITEM);
+		enqueue(() ->
+		{
+			// Etiketten kan ha fått en annan ikon medan den här väntade.
+			if (label.getIcon() == EMPTY_ITEM)
+			{
+				itemImage(itemId).addTo(label);
+			}
+		});
 	}
 
 	private void loadItem(int itemId, Consumer<BufferedImage> consumer)
 	{
-		AsyncBufferedImage image = itemManager.getImage(itemId);
-		image.onLoaded(() -> consumer.accept(image));
+		AsyncBufferedImage cached = itemImages.get(itemId);
+		if (cached != null)
+		{
+			cached.onLoaded(() -> consumer.accept(cached));
+			return;
+		}
+		enqueue(() ->
+		{
+			AsyncBufferedImage image = itemImage(itemId);
+			image.onLoaded(() -> consumer.accept(image));
+		});
+	}
+
+	// EDT, via kön.
+	private AsyncBufferedImage itemImage(int itemId)
+	{
+		AsyncBufferedImage image = itemImages.get(itemId);
+		if (image == null)
+		{
+			image = itemManager.getImage(itemId);
+			itemImages.put(itemId, image);
+		}
+		return image;
+	}
+
+	private void enqueue(Runnable load)
+	{
+		itemQueue.add(load);
+		SwingUtilities.invokeLater(itemTimer::start);
+	}
+
+	// EDT. Timern stannar när kön är tom.
+	private void loadQueuedItems()
+	{
+		for (int i = 0; i < IMAGES_PER_BATCH; i++)
+		{
+			Runnable load = itemQueue.poll();
+			if (load == null)
+			{
+				itemTimer.stop();
+				return;
+			}
+			load.run();
+		}
 	}
 
 	private void applySprite(int spriteId, JLabel label)

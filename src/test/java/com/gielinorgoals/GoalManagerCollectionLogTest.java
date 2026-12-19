@@ -2,8 +2,11 @@ package com.gielinorgoals;
 
 import com.gielinorgoals.model.CollectionLogCountRequirement;
 import com.gielinorgoals.model.CollectionLogItemRequirement;
+import com.gielinorgoals.model.DropSource;
+import com.gielinorgoals.model.DryMeter;
 import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.tracking.AchievementTracker;
 import com.gielinorgoals.tracking.CollectionLogSnapshot;
@@ -14,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import org.junit.Before;
@@ -102,6 +106,36 @@ public class GoalManagerCollectionLogTest
 
 		update(Map.of(FANG, true), Set.of(), -1, false);
 		assertTrue(fang.isCompleted());
+	}
+
+	@Test
+	public void killCountIsSavedOnlyForADropWhilePlaying()
+	{
+		manager.editGoal(fang.getId(), "", null, fang.getRequirement(), false, DropSource.npc("Zulrah", 512));
+		assertNotNull(fang.getDropSource());
+		manager.recordNpcKill(PROFILE, "Zulrah");
+		update(Map.of(), Set.of(), -1, false);
+		// Lästes bara ur loggen: föremålet kan ha kommit när som helst.
+		update(Map.of(FANG, true), Set.of(), -1, false);
+		assertTrue(fang.isCompleted());
+		assertNull(fang.getObtainedAtKc());
+
+		setUp();
+		manager.editGoal(fang.getId(), "", null, fang.getRequirement(), false, DropSource.npc("Zulrah", 512));
+		manager.recordNpcKill(PROFILE, "Zulrah");
+		update(Map.of(FANG, true), Set.of(FANG), -1, false);
+		assertEquals(Long.valueOf(1), fang.getObtainedAtKc());
+	}
+
+	@Test
+	public void dryMeterIsHiddenUntilThePageIsRead()
+	{
+		manager.editGoal(fang.getId(), "", null, fang.getRequirement(), false, DropSource.npc("Zulrah", 512));
+
+		assertNull(DryMeter.visibleSource(fang, null));
+		assertNotNull(DryMeter.visibleSource(fang, new GoalProgress(0, 1, false, "Not logged")));
+		assertEquals("512 kc · 1.0× rate", DryMeter.rowText(fang, 512));
+		assertTrue(DryMeter.chanceText(fang, 512).startsWith("Chance to have received it by now"));
 	}
 
 	private void update(Map<Integer, Boolean> logged, Set<Integer> live, int count, boolean countLive)

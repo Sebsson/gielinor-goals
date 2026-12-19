@@ -848,7 +848,7 @@ final class GoalMapCanvas extends JComponent
 				((KillCountRequirement) goal.getRequirement()).getActivityType() == KillCountRequirement.ActivityType.MANUAL
 					? "" : " kc");
 		}
-		if (DryMeter.sourceOf(goal) != null)
+		if (DryMeter.visibleSource(goal, shown) != null)
 		{
 			long kc = counters.get().value(goal.getDropSource().counterKey());
 			return kc < 0 ? null : QuantityFormatter.formatNumber(kc) + " kc";

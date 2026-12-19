@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.tracking.CollectionLogCatalog;
 import com.gielinorgoals.ui.CombatAchievementCatalog;
 import com.google.gson.Gson;
 import java.util.ArrayList;
@@ -49,9 +50,9 @@ public class TemplateCatalog
 
 	@Inject
 	TemplateCatalog(Gson gson, QuestRequirementsDb questRequirements, CombatAchievementCatalog combatAchievements,
-		CustomTemplates custom)
+		CollectionLogCatalog collectionLog, CustomTemplates custom)
 	{
-		this(gson, questRequirements, (CombatAchievementSource) combatAchievements, custom);
+		this(gson, questRequirements, combatAchievements, (CollectionLogSource) collectionLog, custom);
 	}
 
 	/**
@@ -70,6 +71,12 @@ public class TemplateCatalog
 	public TemplateCatalog(Gson gson, QuestRequirementsDb questRequirements, CombatAchievementSource combatAchievements,
 		CustomTemplates custom)
 	{
+		this(gson, questRequirements, combatAchievements, CollectionLogSource.NONE, custom);
+	}
+
+	public TemplateCatalog(Gson gson, QuestRequirementsDb questRequirements, CombatAchievementSource combatAchievements,
+		CollectionLogSource collectionLog, CustomTemplates custom)
+	{
 		this.custom = custom;
 		List<GoalTemplate> all = new ArrayList<>();
 		all.add(new QuestCapeTemplate(QuestCapeExclusions.load(gson)));
@@ -86,6 +93,8 @@ public class TemplateCatalog
 		all.add(new BarrowsTemplate());
 		// Handplockade templates från JSON-filer i resources.
 		all.addAll(JsonTemplates.load(gson));
+		all.add(new CollectionLogPageTemplate(collectionLog, CollectionLogActivities.collectDropSources(all)));
+		all.add(AccountLevelTemplate.collectionLogSlots());
 		templates = Collections.unmodifiableList(withReferences(all, loadErrors));
 	}
 

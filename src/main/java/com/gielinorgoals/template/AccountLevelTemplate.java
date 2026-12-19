@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.model.CollectionLogCountRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.Requirement;
 import com.gielinorgoals.model.TotalLevelRequirement;
@@ -43,16 +44,18 @@ public final class AccountLevelTemplate implements GoalTemplate
 	private final String id;
 	private final String name;
 	private final String description;
+	private final String category;
 	private final List<String> tags;
 	private final TemplateParameter level;
 	private final IntFunction<Requirement> requirement;
 
-	private AccountLevelTemplate(String id, String name, String description, List<String> tags,
+	private AccountLevelTemplate(String id, String name, String description, String category, List<String> tags,
 		TemplateParameter level, IntFunction<Requirement> requirement)
 	{
 		this.id = id;
 		this.name = name;
 		this.description = description;
+		this.category = category;
 		this.tags = tags;
 		this.level = level;
 		this.requirement = requirement;
@@ -61,6 +64,7 @@ public final class AccountLevelTemplate implements GoalTemplate
 	public static AccountLevelTemplate totalLevel()
 	{
 		return new AccountLevelTemplate("total-level", "Total level N", "Reach a total level, e.g. 1500",
+			TemplateCategories.SKILLS,
 			List.of("total", "total level", "total lvl", "skill total"),
 			TemplateParameter.number("level", "Total level", MIN_TOTAL, TotalLevelRequirement.MAX, 1500),
 			TotalLevelRequirement::new);
@@ -69,10 +73,21 @@ public final class AccountLevelTemplate implements GoalTemplate
 	public static AccountLevelTemplate combatLevel()
 	{
 		return new AccountLevelTemplate("combat-level", "Combat level N", "Reach a combat level, e.g. 100",
+			TemplateCategories.SKILLS,
 			List.of("combat", "combat level", "cb", "cmb", "cb level"),
 			TemplateParameter.number("level", "Combat level", CombatLevelRequirement.MIN, CombatLevelRequirement.MAX,
 				100),
 			CombatLevelRequirement::new);
+	}
+
+	public static AccountLevelTemplate collectionLogSlots()
+	{
+		return new AccountLevelTemplate("collection-log-slots", "Collection log slots",
+			"Reach a number of slots in the collection log, e.g. 500", TemplateCategories.COLLECTION_LOG,
+			List.of("collection log", "clog", "slots", "log slots", "collections logged"),
+			TemplateParameter.number("slots", "Collection log slots", CollectionLogCountRequirement.MIN,
+				CollectionLogCountRequirement.MAX, 500),
+			CollectionLogCountRequirement::new);
 	}
 
 	@Override
@@ -96,7 +111,7 @@ public final class AccountLevelTemplate implements GoalTemplate
 	@Override
 	public String getCategory()
 	{
-		return TemplateCategories.SKILLS;
+		return category;
 	}
 
 	@Override

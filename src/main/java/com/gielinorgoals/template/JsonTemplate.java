@@ -833,7 +833,7 @@ public class JsonTemplate implements GoalTemplate
 		}
 		if (spec.dropSource != null)
 		{
-			if (!(requirement instanceof ItemRequirement))
+			if (!com.gielinorgoals.model.DryMeter.canHaveSource(requirement))
 			{
 				throw new IllegalArgumentException("dropSource is only for item nodes");
 			}

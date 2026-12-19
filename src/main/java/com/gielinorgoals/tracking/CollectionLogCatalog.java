@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.tracking;
 
+import com.gielinorgoals.template.CollectionLogSource;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -46,7 +47,7 @@ import net.runelite.client.callback.ClientThread;
  * med sidor (struct); param 689 är sidans namn och 690 en enum med dess föremål.
  */
 @Singleton
-public class CollectionLogCatalog
+public class CollectionLogCatalog implements CollectionLogSource
 {
 	private static final int TABS_ENUM = 2102;
 	private static final int PARAM_TAB_NAME = 682;
@@ -61,8 +62,9 @@ public class CollectionLogCatalog
 	private final Client client;
 	private final ClientThread clientThread;
 
-	// Byggs och läses bara på klienttråden. Null tills den har gått att läsa.
-	private CollectionLogStructure structure;
+	// Byggs bara på klienttråden men läses även på EDT; ändras inte efteråt. Null tills den har
+	// gått att läsa.
+	private volatile CollectionLogStructure structure;
 
 	@Inject
 	CollectionLogCatalog(Client client, ClientThread clientThread)
@@ -81,6 +83,13 @@ public class CollectionLogCatalog
 		{
 			structure = load();
 		}
+		return structure;
+	}
+
+	@Nullable
+	@Override
+	public CollectionLogStructure structureIfRead()
+	{
 		return structure;
 	}
 

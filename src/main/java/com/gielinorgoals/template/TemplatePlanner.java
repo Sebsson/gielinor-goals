@@ -65,6 +65,8 @@ public final class TemplatePlanner
 		private int newGoals;
 		private int linkedGoals;
 		private int alreadyDone;
+		// Noder vars läge inte är känt än fast det går att läsa, t.ex. en oläst sida i loggen.
+		private final Map<TemplateNode, Boolean> unread = new IdentityHashMap<>();
 
 		public Status statusOf(TemplateNode node)
 		{
@@ -74,6 +76,19 @@ public final class TemplatePlanner
 		public boolean isDone(TemplateNode node)
 		{
 			return done.getOrDefault(node, false);
+		}
+
+		/**
+		 * Om nodens läge inte har lästs än; {@link Requirement#unknownHint()} säger hur det läses.
+		 */
+		public boolean isUnread(TemplateNode node)
+		{
+			return unread.containsKey(node);
+		}
+
+		public int countUnread()
+		{
+			return unread.size();
 		}
 
 		/**
@@ -117,6 +132,7 @@ public final class TemplatePlanner
 			boolean done = existingRoot.isCompleted() || met(root.getRequirement(), data);
 			plan.done.put(root, done);
 			plan.alreadyDone += done ? 1 : 0;
+			markUnread(root, data, plan);
 			return plan;
 		}
 		plan.statuses.put(root, Status.NEW);
@@ -126,6 +142,7 @@ public final class TemplatePlanner
 		}
 		planChildren(tree, root, existingGoals, planned, data, plan);
 		plan.done.put(root, isDone(root, root.getRequirement(), data, plan));
+		markUnread(root, data, plan);
 		return plan;
 	}
 
@@ -148,7 +165,19 @@ public final class TemplatePlanner
 		plan.statuses.put(container, Status.NEW);
 		planMergeChildren(tree, container, null, true, existingGoals, new ArrayList<>(), data, plan);
 		plan.done.put(container, false);
+		markUnread(container, data, plan);
 		return plan;
+	}
+
+	private static void markUnread(TemplateNode node, GameData data, Plan plan)
+	{
+		Status status = plan.statusOf(node);
+		if ((status == Status.NEW || status == Status.LINKED) && !plan.isDone(node) && node.getRequirement() != null
+			&& node.getRequirement().unknownHint() != null && node.getRequirement().progress(data) == null)
+		{
+			plan.unread.put(node, true);
+		}
+		node.getChildren().forEach(child -> markUnread(child, data, plan));
 	}
 
 	private static void planMergeChildren(GoalTree tree, TemplateNode node, @Nullable Goal parent, boolean atRoot,

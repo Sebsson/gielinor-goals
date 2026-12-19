@@ -31,7 +31,8 @@ import net.runelite.client.util.QuantityFormatter;
 /**
  * Texterna för torrhetsmätaren på item-mål med {@link DropSource}. Rena funktioner, så att
  * de kan testas utan UI. Ett mål på flera föremål (t.ex. 4 zenyte shards) räknas om till
- * antal drops som behövs, med hänsyn till hur många föremål en drop ger.
+ * antal drops som behövs, med hänsyn till hur många föremål en drop ger. Även collection
+ * log-mål kan ha en källa; de behöver en drop.
  */
 public final class DryMeter
 {
@@ -43,13 +44,14 @@ public final class DryMeter
 	}
 
 	/**
-	 * Drop-källan om målet ska visa en torrhetsmätare: ett item-mål med giltig källa.
+	 * Drop-källan om målet ska visa en torrhetsmätare: ett mål som
+	 * {@link #canHaveSource kan ha en källa} och har en giltig.
 	 */
 	@Nullable
 	public static DropSource sourceOf(Goal goal)
 	{
 		DropSource source = goal.getDropSource();
-		if (source == null || !source.isValid() || !(goal.getRequirement() instanceof ItemRequirement)
+		if (source == null || !source.isValid() || !canHaveSource(goal.getRequirement())
 			|| dropsNeeded(goal, source) > MAX_DROPS)
 		{
 			return null;
@@ -58,11 +60,39 @@ public final class DryMeter
 	}
 
 	/**
+	 * Som {@link #sourceOf}, men null för ett collection log-mål vars sida inte är läst: föremålet
+	 * kan redan finnas i loggen, och då är "chansen att ha fått det" missvisande.
+	 *
+	 * @param progress målets progress, null om den är okänd
+	 */
+	@Nullable
+	public static DropSource visibleSource(Goal goal, @Nullable GoalProgress progress)
+	{
+		boolean unread = goal.getRequirement() instanceof CollectionLogItemRequirement && progress == null
+			&& !goal.isCompleted();
+		return unread ? null : sourceOf(goal);
+	}
+
+	/**
+	 * Kraven som kan ha en drop-källa: att äga ett föremål eller ha det i collection loggen.
+	 */
+	public static boolean canHaveSource(@Nullable Requirement requirement)
+	{
+		return requirement instanceof ItemRequirement || requirement instanceof CollectionLogItemRequirement;
+	}
+
+	private static long quantity(Goal goal)
+	{
+		return goal.getRequirement() instanceof ItemRequirement
+			? ((ItemRequirement) goal.getRequirement()).getQuantity() : 1;
+	}
+
+	/**
 	 * Antal drops som behövs för målets antal, t.ex. 2 för 6 föremål med 3 per drop.
 	 */
 	static int dropsNeeded(Goal goal, DropSource source)
 	{
-		long quantity = ((ItemRequirement) goal.getRequirement()).getQuantity();
+		long quantity = quantity(goal);
 		long drops = (quantity + source.getPerDrop() - 1) / source.getPerDrop();
 		return (int) Math.min(Integer.MAX_VALUE, Math.max(1, drops));
 	}
@@ -103,7 +133,7 @@ public final class DryMeter
 		boolean certain = source.getRate() == 1 && kc >= drops;
 		String percent = approx(source)
 			+ formatPercent(DropSource.chanceAtLeast(kc, source.getRate(), drops), certain);
-		long quantity = ((ItemRequirement) goal.getRequirement()).getQuantity();
+		long quantity = quantity(goal);
 		return quantity == 1
 			? "Chance to have received it by now: " + percent
 			: "Chance to have all " + QuantityFormatter.formatNumber(quantity) + " by now: " + percent;

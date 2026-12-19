@@ -76,7 +76,7 @@ public final class PinnedRows
 		double fraction = goal.isCompleted() ? 1.0 : progress == null ? 0.0 : progress.fraction();
 
 		List<String> extra = new ArrayList<>();
-		DropSource source = DryMeter.sourceOf(goal);
+		DropSource source = DryMeter.visibleSource(goal, progressById.apply(goal.getId()));
 		String dry = source == null ? null : DryMeter.rowText(goal, counterValue.applyAsLong(source.counterKey()));
 		if (dry != null)
 		{

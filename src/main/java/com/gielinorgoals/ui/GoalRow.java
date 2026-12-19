@@ -636,10 +636,10 @@ class GoalRow extends JPanel
 			.get(((KillCountRequirement) goal.getRequirement()).counterKey()));
 	}
 
-	// Räknarens värde för målets drop-källa, -1 om okänt eller om det inte finns någon källa.
+	// Räknarens värde för målets drop-källa, -1 om okänt eller om ingen mätare ska visas.
 	private long dropKc()
 	{
-		DropSource source = DryMeter.sourceOf(goal);
+		DropSource source = DryMeter.visibleSource(goal, progress);
 		return source == null ? -1 : goalManager.getCounters().value(source.counterKey());
 	}
 
@@ -729,7 +729,7 @@ class GoalRow extends JPanel
 		{
 			html.append("<br><i>").append(counterSource()).append("</i>");
 		}
-		DropSource drop = DryMeter.sourceOf(goal);
+		DropSource drop = DryMeter.visibleSource(goal, progress);
 		if (drop != null && !goal.isCompleted())
 		{
 			html.append("<br>Drop rate ").append(UiText.escapeHtml(drop.describe()));

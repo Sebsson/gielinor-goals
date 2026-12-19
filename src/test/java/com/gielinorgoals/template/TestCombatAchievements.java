@@ -1,9 +1,12 @@
 package com.gielinorgoals.template;
 
 import com.gielinorgoals.model.CombatAchievementRequirement;
+import com.gielinorgoals.tracking.CollectionLogStructure;
 import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import net.runelite.api.gameval.ItemID;
 
 /**
  * Påhittade combat achievements för tester utan klient: tre uppgifter per nivå.
@@ -11,6 +14,10 @@ import java.util.List;
 public final class TestCombatAchievements
 {
 	public static final int PER_TIER = 3;
+
+	private static final CollectionLogStructure LOG = new CollectionLogStructure(
+		List.of(new CollectionLogStructure.Page(505, "Bosses", "Zulrah",
+			List.of(ItemID.BLOWPIPE_FANG, ItemID.SERPENTINE_VISAGE))), Map.of(), id -> "Item " + id);
 
 	private TestCombatAchievements()
 	{
@@ -32,10 +39,11 @@ public final class TestCombatAchievements
 	}
 
 	/**
-	 * Hela katalogen, med de påhittade uppgifterna, så att alla templates går att bygga.
+	 * Hela katalogen, med de påhittade uppgifterna och en sida i collection loggen, så att alla templates går att bygga.
 	 */
 	public static TemplateCatalog catalog(Gson gson)
 	{
-		return new TemplateCatalog(gson, QuestRequirementsDb.load(gson), sample());
+		return new TemplateCatalog(gson, QuestRequirementsDb.load(gson), sample(), () -> LOG,
+			CustomTemplates.inMemory(gson));
 	}
 }

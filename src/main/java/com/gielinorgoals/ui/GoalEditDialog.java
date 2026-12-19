@@ -1014,6 +1014,15 @@ final class GoalEditDialog
 		});
 	}
 
+	// Drop-källan på ett collection log-mål kommer från en template och ändras inte här, men den
+	// ska finnas kvar när målet redigeras.
+	@Nullable
+	private DropSource keptDropSource(@Nullable Requirement requirement)
+	{
+		return requirement instanceof CollectionLogItemRequirement && requirement.isSameGoal(originalRequirement)
+			? prefilledDropSource : null;
+	}
+
 	private Result toResult()
 	{
 		GoalKind kind = (GoalKind) kindBox.getSelectedItem();
@@ -1027,7 +1036,7 @@ final class GoalEditDialog
 		}
 		return new Result(title, note, requirement, aggregateBox.isSelected(), startCount(requirement),
 			questChainBox.isVisible() && questChainBox.isSelected(),
-			requirement instanceof ItemRequirement ? buildDropSource() : null);
+			requirement instanceof ItemRequirement ? buildDropSource() : keptDropSource(requirement));
 	}
 
 	// Ett angivet nuvarande värde som skiljer från räknarlagret, annars null.

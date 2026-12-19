@@ -27,11 +27,13 @@ account.
   - Ironman templates: Barrows gloves, Bow of Faerdhinen with crystal armour, Dragon warhammer, Doom of Mokhaiotl,
     The Hueycoatl, Fire cape, Infernal cape, Dragon defender, Fighter torso, Ava's assembler, Graceful, Rune pouch,
     Imbued god cape, Zenyte jewellery, and Ardougne cloak with fairy rings
+  - Collection log: every item on a page you choose, with a kill count goal where the page has one boss, or a number of
+    log slots
   - Optional full quest chains: every prerequisite quest, skill level and quest point requirement is added too
   - Goals you already have are linked in instead of copied, and parts you have already done are ticked off quietly
   - Search by name or nickname (`bowfa`, `dwh`, `huey`, `torso` …), grouped by early, mid and late game
   - **Update from template** offers what a newer version of a template adds
-- **Dry-streak meter.** Item goals can have a drop source. While you hunt, the goal shows your kill count against the
+- **Dry-streak meter.** Item goals can have a drop source, and collection log pages bring known ones along. While you hunt, the goal shows your kill count against the
   drop rate (`1,240 kc · 1.6× rate`) and the chance you would have had it by now. When it drops, the kill count is
   saved.
 - **Completion popup and sound.** A popup and an optional game sound tell you when a goal is done, with a separate

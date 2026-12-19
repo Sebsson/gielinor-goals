@@ -105,9 +105,14 @@ raderna bara när de ändrats. `PinnedIcons` hämtar ikonerna en gång. `PinnedG
 färdiga rader (layouten görs en gång per ny lista) och sätter högerklicksmenyn efter raden under
 musen; `PinnedGoalInfoBoxes` visar dem som infoboxar. Config `pinnedDisplay` och `unpinCompleted`.
 
+### Föremålsbilder
+`GoalIcons` har en egen bildcache (512), eftersom RuneLites rymmer 128 och en loggsida kan ha 134
+föremål. Nya bilder köas och hämtas tio åt gången, så att en stor sida inte hackar.
+
 ### Drop-källor och torrhetsmätare
-`DropSource` på item-mål: NPC eller hiscore-aktivitet, `rate`, ev. `approximate` + `approximateNote`.
+`DropSource` på item-mål och collection log-mål (D29): NPC eller hiscore-aktivitet, `rate`, ev. `approximate` + `approximateNote`.
 `DryMeter` räknar om till antal drops och visar hur torr man är. `obtainedAtKc` sparas när målet klaras.
+UI:t använder `DryMeter.visibleSource`, som döljer mätaren för ett loggmål vars sida inte är läst.
 
 ## 3. Dataflöde och trådar
 
@@ -205,8 +210,11 @@ sparas över (därför höjs versionen även för rena fälttillägg).
 ### Typer
 - **Genererade** (Java-klasser, `GoalTemplate`): Quest cape (`QuestCapeExclusions` tar bort
   miniquests), Achievement diary cape, Max cape, Base level, Skill ladder, Total level, Combat level,
-  Combat achievements, Quest series, Diary tier, Diary rewards, Barrows. Bygger på
+  Combat achievements, Quest series, Diary tier, Diary rewards, Barrows, Collection log page, Collection log slots. Bygger på
   `quest-requirements.json` (`QuestRequirementsDb`, `QuestChains`) och `diary-rewards.json`.
+- **Collection log page** (`CollectionLogPageTemplate`, D28) läser sidorna via `CollectionLogSource`, som
+  `CollectionLogCatalog` fyller vid inloggning. `CollectionLogActivities` kopplar sidnamn till
+  hiscore-aktiviteter och hämtar drop rates ur katalogens övriga templates.
 - **Handplockade** (`resources/com/gielinorgoals/template/handpicked/*.json`, listade i `index.json`):
   unlocks, utrustning, outfits, capes, raids och **paket** (`package-*.json`) som bara består av
   referenser. Katalogen sorterar genererade före handplockade.

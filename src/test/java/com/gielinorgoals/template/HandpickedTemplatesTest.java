@@ -42,7 +42,8 @@ public class HandpickedTemplatesTest
 			"Mid ironman", "Late ironman", "All capes", "Toxic blowpipe + Serpentine helm", "Trident of the seas",
 			"Trident of the swamp", "Dragon hunter crossbow", "Moons of Peril", "Sunfire fanatic armour",
 			"Tormented bracelet + Amulet of torture", "Dragonfire shield", "Desert Treasure II rings",
-			"Chambers of Xeric", "Theatre of Blood", "Tombs of Amascut"), names);
+			"Chambers of Xeric", "Theatre of Blood", "Tombs of Amascut",
+			"Collection log page", "Collection log slots"), names);
 	}
 
 	@Test

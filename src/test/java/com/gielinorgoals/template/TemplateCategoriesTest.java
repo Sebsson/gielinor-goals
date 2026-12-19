@@ -19,7 +19,8 @@ public class TemplateCategoriesTest
 
 		assertEquals(List.of(TemplateCategories.PACKAGES, TemplateCategories.CAPES, TemplateCategories.IRONMAN_EARLY,
 			TemplateCategories.IRONMAN_MID,
-			TemplateCategories.IRONMAN_LATE, TemplateCategories.BOSSES, TemplateCategories.SKILLS,
+			TemplateCategories.IRONMAN_LATE, TemplateCategories.BOSSES,
+			TemplateCategories.COLLECTION_LOG, TemplateCategories.SKILLS,
 			TemplateCategories.SKILLING_OUTFITS, TemplateCategories.QUESTS, TemplateCategories.DIARIES),
 			new ArrayList<>(grouped.keySet()));
 		assertEquals(List.of("Quest cape", "Achievement diary cape", "Max cape", "Dizana's quiver", "Mythical cape",
@@ -40,7 +41,8 @@ public class TemplateCategoriesTest
 		Map<String, List<GoalTemplate>> grouped = TemplateCategories.group(templates, "", true);
 
 		assertEquals(List.of(TemplateCategories.PACKAGES, TemplateCategories.IRONMAN_EARLY, TemplateCategories.IRONMAN_MID,
-			TemplateCategories.IRONMAN_LATE, TemplateCategories.CAPES, TemplateCategories.BOSSES, TemplateCategories.SKILLS,
+			TemplateCategories.IRONMAN_LATE, TemplateCategories.CAPES, TemplateCategories.BOSSES,
+			TemplateCategories.COLLECTION_LOG, TemplateCategories.SKILLS,
 			TemplateCategories.SKILLING_OUTFITS, TemplateCategories.QUESTS, TemplateCategories.DIARIES),
 			new ArrayList<>(grouped.keySet()));
 	}

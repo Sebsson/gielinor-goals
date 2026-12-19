@@ -24,7 +24,7 @@ Sammanfattat per milstolpe ur git-historiken (2026-11-20 – 2026-11-24).
 
 ## Pågår
 
-- Collection log (issue #6): egna måltyper och läsning av loggen. Templates per sida (issue #17) följer.
+- Collection log (issue #6): egna måltyper, läsning av loggen och templates (issue #17). Väntar på test i spelet.
 - Testperiod: produktägaren testar i spelet och rapporterar via issues.
 - Processdokumentation (den här grenen `docs/process`).
 - Verifiering av handplockad template-data (`template-verification.md`).

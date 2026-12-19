@@ -36,7 +36,6 @@ import com.gielinorgoals.model.GoalEvaluator;
 import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.PinnedGoals;
-import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
 import com.gielinorgoals.model.Requirement;
 import com.gielinorgoals.persistence.GoalSerializer;
@@ -588,7 +587,7 @@ public class GoalManager
 		goal.setNote(emptyToNull(note));
 		goal.setRequirement(requirement);
 		goal.setAggregate(aggregate);
-		goal.setDropSource(requirement instanceof ItemRequirement ? dropSource : null);
+		goal.setDropSource(DryMeter.canHaveSource(requirement) ? dropSource : null);
 		apply(tree -> tree.add(parentId, goal));
 	}
 
@@ -633,7 +632,7 @@ public class GoalManager
 			goal.setTitle(trimmed);
 			goal.setNote(emptyToNull(note));
 			goal.setRequirement(requirement);
-			goal.setDropSource(requirement instanceof ItemRequirement ? dropSource : null);
+			goal.setDropSource(DryMeter.canHaveSource(requirement) ? dropSource : null);
 			applyAggregate(goal, aggregate);
 			return true;
 		});
@@ -1174,7 +1173,11 @@ public class GoalManager
 		GoalEvaluator.Result result = GoalEvaluator.evaluate(tree, new CountedGameData(data, counters),
 			System.currentTimeMillis(), TemplateKeys::of);
 		progress = result.getProgress();
-		recordObtainedKc(result.getNewlyCompleted());
+		List<Goal> obtainedNow = new ArrayList<>(result.getNewlyCompleted());
+		// Ett föremål som bara lästes ur collection loggen kan ha kommit vid vilket kc som helst.
+		obtainedNow.removeIf(goal -> goal.getRequirement() != null
+			&& Boolean.FALSE.equals(goal.getRequirement().isLive(data)));
+		recordObtainedKc(obtainedNow);
 		return result.getNewlyCompleted();
 	}
 

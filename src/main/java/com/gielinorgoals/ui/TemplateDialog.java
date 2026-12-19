@@ -720,7 +720,8 @@ final class TemplateDialog
 		{
 			row.update(plan);
 		}
-		summaryLabel.setText(plan.summary());
+		summaryLabel.setText(plan.countUnread() == 0 ? plan.summary() : "<html>" + plan.summary()
+			+ "<br>" + plan.countUnread() + " not read yet: open your collection log, or click Search in it</html>");
 	}
 
 	private final class PreviewRow
@@ -794,7 +795,8 @@ final class TemplateDialog
 			{
 				case LINKED:
 					status.setIcon(GoalRow.LINK_ICON);
-					status.setText(done ? "already exists ✓" : "already exists");
+					status.setText(done ? "already exists ✓" : plan.isUnread(node) ? "already exists, not read yet"
+						: "already exists");
 					status.setToolTipText("You already have this goal; it is linked in instead of copied");
 					break;
 				case DUPLICATE:
@@ -802,7 +804,11 @@ final class TemplateDialog
 					status.setText("listed above");
 					break;
 				case NEW:
-					status.setText(done ? "✓ done" : "");
+					status.setText(done ? "✓ done" : plan.isUnread(node) ? "not read yet" : "");
+					if (plan.isUnread(node))
+					{
+						status.setToolTipText(node.getRequirement().unknownHint().replace('\n', ' '));
+					}
 					status.setForeground(done ? ColorScheme.PROGRESS_COMPLETE_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
 					break;
 				default:

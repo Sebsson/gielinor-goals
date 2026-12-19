@@ -16,6 +16,13 @@ för spelare.
 - **Mål för collection loggen.** Välj **Collection log item** för ett föremål som ska finnas i loggen, även
   om du inte har det kvar, eller **Collection log slots** för ett visst antal. Öppna sidan i loggen, eller
   klicka på **Search** i loggen för att läsa allt på en gång. Sedan bockas målen av medan du spelar.
+- **Templates för collection loggen.** **Collection log page** lägger till alla föremål på en sida du väljer,
+  t.ex. Zulrah, med kill count för sidor som hör till en boss och torrhetsmätare där drop raten är känd.
+  **Collection log slots** är ett mål för totalt antal. Lägger spelet till föremål på sidan får du med dem via
+  **Update from template...**.
+
+### Ändrat
+- Föremålsbilder i panelen laddas några åt gången, så att stora mål inte hackar.
 
 ### Fixat
 - Föremål som du lämnar in i en **deposit box** räknas direkt, så att framsteget inte längre sjunker

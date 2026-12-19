@@ -333,6 +333,22 @@ Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med 
       har**, och klicka på Search → inga av dina mål klaras, och ditt antal ändras inte.
 - [ ] Öppna din egen logg direkt efteråt → dina värden stämmer.
 
+**Templates**
+- [ ] **Add from template...** → **Collection log page** → välj en bossida du har öppnat i loggen. Föremål du har
+      visas som *✓ done*, och sidan har ett kill count-mål. Ändra talet till 0 → KC-målet försvinner.
+- [ ] Välj en sida du **inte** har öppnat → raderna visar *not read yet*, och längst ner står hur du läser den.
+- [ ] Lägg till bossidan → det du har är klart **utan popup**, och räknaren (t.ex. 4/10) stämmer med sidan i loggen.
+- [ ] Zulrah-sidan: håll musen över målet för Tanzanite fang när sidan är läst men föremålet saknas → drop rate
+      och chans visas. Innan sidan är läst visas ingen mätare.
+- [ ] En sida med flera bossar (t.ex. Dagannoth Kings) → inget KC-mål.
+- [ ] Två sidor med ett gemensamt föremål (t.ex. Vorkath och King Black Dragon, Draconic visage) → samma mål ligger
+      under båda och klaras på båda ställena.
+- [ ] **Hard Treasure Trails** (134 föremål): bläddra i förhandsvisningen, lägg till, fäll ut och fäll ihop → spelet
+      hackar inte, och bilderna fylls i efter hand.
+- [ ] Ta bort ett föremål ur målet → högerklicka → **Update from template...** → föremålet föreslås igen.
+- [ ] **Collection log slots** → ett mål med talet du valde.
+- [ ] Välj templaten **innan** du loggat in efter en omstart → den ber dig logga in.
+
 **Övrigt**
 - [ ] Öppna wikin från båda måltyperna, fäst dem på skärmen, visa dem på kartan, och exportera/importera dem.
 - [ ] Fliken **Completed** → filtret **Collection log**.
