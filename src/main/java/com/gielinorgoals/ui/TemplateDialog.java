@@ -80,6 +80,8 @@ final class TemplateDialog
 	// Ungefär sex templates åt gången; dialogen kan göras större och avdelaren mot
 	// förhandsvisningen dras för att visa fler.
 	private static final int LIST_HEIGHT = 300;
+	// Hur ofta olästa rader kontrolleras medan dialogen är öppen.
+	private static final int UNREAD_REFRESH_MS = 1000;
 	// Textbredd i listan: dialogens bredd minus ikon, marginaler och skrollist.
 	private static final int LIST_TEXT_WIDTH = 290;
 	private static final Icon NO_ICON = new ImageIcon(new java.awt.image.BufferedImage(1, 1,
@@ -98,8 +100,14 @@ final class TemplateDialog
 	private final java.util.Set<GoalTemplate> iconsRequested = java.util.Collections.newSetFromMap(
 		new IdentityHashMap<>());
 	private final GoalTree tree;
-	// Spelläget; byts mot ett med full quest-, diary- och CA-status när den har lästs in.
-	private GameData data;
+	// Spelet går vidare medan dialogen är öppen, t.ex. när spelaren öppnar en sida i collection
+	// loggen, så läget hämtas på nytt.
+	private final java.util.function.Supplier<GameData> liveData;
+	// Full quest-, diary- och CA-status, när den har lästs in.
+	@Nullable
+	private com.gielinorgoals.tracking.CompletionStatus completionStatus;
+	// Om något i förhandsvisningen inte är läst än.
+	private boolean waitingForData;
 
 	// Listan blandar kategorirubriker (String) och templates (GoalTemplate).
 	private final DefaultListModel<Object> listModel = new DefaultListModel<>();
@@ -127,7 +135,8 @@ final class TemplateDialog
 	private final Map<TemplateNode, PreviewRow> rows = new IdentityHashMap<>();
 
 	private TemplateDialog(java.util.function.Supplier<List<GoalTemplate>> templates, @Nullable CustomTemplates custom,
-		@Nullable ShareCodec shareCodec, GoalTree tree, GameData data, GoalIcons icons,
+		@Nullable ShareCodec shareCodec, GoalTree tree,
+		java.util.function.Supplier<GameData> liveData, GoalIcons icons,
 		QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder)
 	{
 		this.questRequirements = questRequirements;
@@ -137,7 +146,7 @@ final class TemplateDialog
 		this.shareCodec = shareCodec;
 		this.icons = icons;
 		this.tree = tree;
-		this.data = data;
+		this.liveData = liveData;
 		this.ironman = ironman;
 	}
 
@@ -169,7 +178,8 @@ final class TemplateDialog
 	 */
 	@Nullable
 	static TemplateNode show(Component parent, java.util.function.Supplier<List<GoalTemplate>> templates,
-		@Nullable CustomTemplates custom, @Nullable ShareCodec shareCodec, GoalTree tree, GameData data,
+		@Nullable CustomTemplates custom, @Nullable ShareCodec shareCodec, GoalTree tree,
+		java.util.function.Supplier<GameData> liveData,
 		GoalIcons icons, QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder,
 		@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
 	{
@@ -177,12 +187,12 @@ final class TemplateDialog
 		{
 			return null;
 		}
-		TemplateDialog dialog = new TemplateDialog(templates, custom, shareCodec, tree, data, icons, questRequirements,
+		TemplateDialog dialog = new TemplateDialog(templates, custom, shareCodec, tree, liveData, icons, questRequirements,
 			ironman, builder);
 		dialog.loadCompletion(completion);
 		JPanel content = dialog.buildContent();
 		Object[] options = {"Add", "Cancel"};
-		int choice = showResizable(parent, content, "Add from template", options);
+		int choice = dialog.showRefreshing(parent, content, "Add from template", options);
 		return choice == 0 ? dialog.current : null;
 	}
 
@@ -204,11 +214,12 @@ final class TemplateDialog
 	 * @return valet, eller null om användaren avbröt
 	 */
 	@Nullable
-	static ImportChoice showImport(Component parent, ShareCodec.Payload payload, GoalTree tree, GameData data,
+	static ImportChoice showImport(Component parent, ShareCodec.Payload payload, GoalTree tree,
+		java.util.function.Supplier<GameData> liveData,
 		GoalIcons icons, QuestRequirementsDb questRequirements, TemplateBuilder builder,
 		@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
 	{
-		TemplateDialog dialog = new TemplateDialog(() -> List.of(payload.getTemplate()), null, null, tree, data, icons,
+		TemplateDialog dialog = new TemplateDialog(() -> List.of(payload.getTemplate()), null, null, tree, liveData, icons,
 			questRequirements, false, builder);
 		dialog.loadCompletion(completion);
 		dialog.importMode = true;
@@ -222,12 +233,39 @@ final class TemplateDialog
 				BorderLayout.NORTH);
 		}
 		Object[] options = {"Add as goals", "Save as my template", "Both", "Cancel"};
-		int choice = showResizable(parent, content, "Import: " + payload.getName(), options);
+		int choice = dialog.showRefreshing(parent, content, "Import: " + payload.getName(), options);
 		if (choice < 0 || choice > 2 || dialog.current == null)
 		{
 			return null;
 		}
 		return new ImportChoice(dialog.current, choice != 1, choice != 0);
+	}
+
+	private int showRefreshing(Component parent, JPanel content, String title, Object[] options)
+	{
+		javax.swing.Timer refresh = new javax.swing.Timer(UNREAD_REFRESH_MS, e ->
+		{
+			if (waitingForData)
+			{
+				refreshStatuses();
+			}
+		});
+		refresh.start();
+		try
+		{
+			return showResizable(parent, content, title, options);
+		}
+		finally
+		{
+			refresh.stop();
+		}
+	}
+
+	private GameData data()
+	{
+		GameData live = liveData.get();
+		return completionStatus == null ? live
+			: new com.gielinorgoals.model.CompletionOverlay(live, completionStatus);
 	}
 
 	// Som JOptionPane.showOptionDialog, men dialogen går att ändra storlek på och får inte bli
@@ -267,12 +305,11 @@ final class TemplateDialog
 		{
 			return;
 		}
-		GameData base = data;
 		completion.load(status ->
 		{
 			if (status.isKnown())
 			{
-				data = new com.gielinorgoals.model.CompletionOverlay(base, status);
+				completionStatus = status;
 				refreshStatuses();
 			}
 		});
@@ -709,13 +746,16 @@ final class TemplateDialog
 	// Räknar om förslaget (billigt) och uppdaterar markeringar och sammanfattning.
 	private void refreshStatuses()
 	{
+		waitingForData = false;
 		if (current == null)
 		{
 			summaryLabel.setText(" ");
 			return;
 		}
+		GameData data = data();
 		TemplatePlanner.Plan plan = merge ? TemplatePlanner.planMerge(tree, current, data)
 			: TemplatePlanner.plan(tree, current, data);
+		waitingForData = plan.countUnread() > 0;
 		for (PreviewRow row : rows.values())
 		{
 			row.update(plan);

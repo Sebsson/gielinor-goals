@@ -337,6 +337,7 @@ Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med 
 - [ ] **Add from template...** → **Collection log page** → välj en bossida du har öppnat i loggen. Föremål du har
       visas som *✓ done*, och sidan har ett kill count-mål. Ändra talet till 0 → KC-målet försvinner.
 - [ ] Välj en sida du **inte** har öppnat → raderna visar *not read yet*, och längst ner står hur du läser den.
+      Öppna sidan i loggen medan dialogen är kvar → raderna uppdateras inom någon sekund.
 - [ ] Lägg till bossidan → det du har är klart **utan popup**, och räknaren (t.ex. 4/10) stämmer med sidan i loggen.
 - [ ] Zulrah-sidan: håll musen över målet för Tanzanite fang när sidan är läst men föremålet saknas → drop rate
       och chans visas. Innan sidan är läst visas ingen mätare.

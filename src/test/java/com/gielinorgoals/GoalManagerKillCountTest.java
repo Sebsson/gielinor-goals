@@ -207,6 +207,17 @@ public class GoalManagerKillCountTest
 		assertNull(lastRoot().getDropSource());
 	}
 
+	@Test
+	public void previewDataIncludesTheCounters()
+	{
+		KillCountRequirement zulrah = KillCountRequirement.hiscore(HiscoreSkill.ZULRAH, 100);
+		assertNull(zulrah.progress(manager.getCurrentGameData()));
+
+		manager.recordChatCount(PROFILE, zulrah.counterKey(), 2000);
+
+		assertTrue(zulrah.progress(manager.getCurrentGameData()).isComplete());
+	}
+
 	private static final int FANG = 12922;
 	private static final int DWH = 13576;
 

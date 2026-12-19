@@ -197,11 +197,12 @@ public class GoalManager
 	}
 
 	/**
-	 * Senaste spelläget om det hör till den laddade profilen, annars ett tomt läge.
+	 * Senaste spelläget om det hör till den laddade profilen, annars ett tomt läge, tillsammans
+	 * med profilens räknare.
 	 */
 	public GameData getCurrentGameData()
 	{
-		return hasGameData() ? gameData : GameData.EMPTY;
+		return new CountedGameData(hasGameData() ? gameData : GameData.EMPTY, counters);
 	}
 
 	/**
