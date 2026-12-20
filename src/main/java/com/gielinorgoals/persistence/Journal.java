@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import lombok.Getter;
 import net.runelite.api.Experience;
@@ -104,6 +105,8 @@ public class Journal
 		FlagsJson combatTiers;
 		Map<String, Integer> levels;
 		List<Integer> missingLogItems;
+		int lowStatLogins;
+		long lastLowStatLogin;
 
 		static KnownJson of(KnownProgress known)
 		{
@@ -114,6 +117,8 @@ public class Journal
 			json.levels = new TreeMap<>();
 			known.getLevels().forEach((skill, level) -> json.levels.put(skill.name(), level));
 			json.missingLogItems = new ArrayList<>(known.getMissingLogItems());
+			json.lowStatLogins = known.getLowStatLogins();
+			json.lastLowStatLogin = known.getLastLowStatLogin();
 			return json;
 		}
 
@@ -140,8 +145,11 @@ public class Journal
 					}
 				}
 			});
-			return new KnownProgress(quests.toFlags(), diaries.toFlags(), combatTiers.toFlags(), bySkill,
-				missingLogItems);
+			KnownProgress known = new KnownProgress(quests.toFlags(), diaries.toFlags(), combatTiers.toFlags(),
+				bySkill, missingLogItems);
+			known.setLowStatLogins(lowStatLogins);
+			known.setLastLowStatLogin(lastLowStatLogin);
+			return known;
 		}
 	}
 
@@ -194,6 +202,16 @@ public class Journal
 			oldest.remove();
 		}
 		return true;
+	}
+
+	/**
+	 * Tar bort milstolpar som visat sig vara fel.
+	 *
+	 * @return om något togs bort
+	 */
+	public boolean removeIf(Predicate<Milestone> wrong)
+	{
+		return milestones.values().removeIf(wrong);
 	}
 
 	String toJson(Gson gson)

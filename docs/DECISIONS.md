@@ -295,9 +295,12 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 
 ### D39. Tillfälliga stats skriver aldrig över läget
 - **Beslut:** Stats läses inte i Last Man Standing (`BR_INGAME`). Dessutom förkastas en läsning där någon skill ligger under den kända nivån, sjunker, eller ökar mer än 250 000 XP på en gång. Då gäller det alla skills tills värdena är rimliga igen.
+  Ligger någon skill under den kända nivån vid **tre inloggningar i rad**, med minst en timme mellan dem, är det den kända nivån som är fel. Då rättas alla nivåer tyst, och skillmilstolpar som kontot bevisligen inte nått tas bort.
 - **Datum:** 2026-12-20
 - **Varför:** Ingen säker varbit hittades för Emir's Arena. XP sjunker aldrig på riktigt, så en enda sänkt skill avslöjar att statsen är tillfälliga.
-- **Konsekvens:** Får man mer än 250 000 XP på en gång på riktigt kommer nivån med som upptäckt vid nästa inloggning. Kvarvarande lucka: loggar man in mitt i en match utan varbit, där ingen skill är lägre än den kända, godtas de tillfälliga nivåerna. Den kända nivån blir då för hög och skillnivåer slutar samlas. Att klientens XP ändras i dessa lägen är inte bekräftat (TESTGUIDE §18).
+- **Konsekvens:** Får man mer än 250 000 XP på en gång på riktigt kommer nivån med som upptäckt vid nästa inloggning. Kvarvarande lucka: loggar man in mitt i en match utan varbit, där ingen skill är lägre än den kända, godtas de tillfälliga nivåerna. Skillnivåer slutar då samlas tills läget läkt efter tre inloggningar.
+  - En inloggning mitt i en match är ovanlig, tre i rad mycket ovanligt, och fler än tre skulle låta felet ligga kvar länge. Timmen gör att en och samma match inte räcker även om man loggar in flera gånger under den. Världsbyte, återanslutning och att slå på pluginet räknas inte, och en rimlig läsning nollställer räkningen.
+  - Att klientens XP ändras i dessa lägen är inte bekräftat (TESTGUIDE §18).
 
 ### D40. Dagboken har en egen fil och version
 - **Beslut:** Nyckeln `adventureJournal` per RS-profil med egen `version` (1). Milstolpar och känt läge sparas tillsammans. Varje milstolpe sparas en gång, högst 3 000. En trasig fil säkerhetskopieras och läsbara milstolpar behålls, men läget börjar om. En nyare fil skrivs aldrig över.

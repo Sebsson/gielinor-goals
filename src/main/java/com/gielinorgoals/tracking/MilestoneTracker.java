@@ -77,6 +77,10 @@ public class MilestoneTracker
 	static final int MAX_LIVE = 3;
 	// Mer XP än så på en gång är tillfälliga stats, inte träning.
 	static final int MAX_LIVE_XP_GAIN = 250_000;
+	// Så många inloggningar i rad med för låga stats betyder att den kända nivån är fel. Med minst en timme
+	// emellan kan en enda match inte räcka, även om anslutningen krånglar och man loggar in flera gånger.
+	static final int LOW_STAT_LOGINS = 3;
+	static final long LOW_STAT_INTERVAL_MS = 60 * 60 * 1000;
 	static final List<Integer> LEVELS = List.of(50, 60, 70, 80, 90, 99);
 
 	// Hitpoints är aldrig lägre än 10, så ett lägre värde betyder att statsen inte har kommit.
@@ -140,6 +144,8 @@ public class MilestoneTracker
 	@Nullable
 	private Map<Skill, Integer> lastXp;
 	private boolean statsChanged;
+	// En inloggning vars stats inte är bedömda än. Världsbyte och återanslutning är ingen ny inloggning.
+	private boolean newLogin;
 
 	// Diaries och combat achievements.
 	private boolean flagsChanged;
@@ -213,9 +219,20 @@ public class MilestoneTracker
 	}
 
 	/**
+	 * När pluginet slås på.
+	 *
+	 * @param loggedIn om man redan är inloggad, så att det här inte är en ny inloggning
+	 */
+	public void onStartUp(boolean loggedIn)
+	{
+		newLogin = !loggedIn;
+		reset();
+	}
+
+	/**
 	 * Glömmer sessionen. Det kända läget är sparat och laddas igen vid nästa tick.
 	 */
-	public void reset()
+	private void reset()
 	{
 		profileKey = null;
 		journal = Journal.empty();
@@ -240,6 +257,7 @@ public class MilestoneTracker
 		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING || state == GameState.CONNECTION_LOST)
 		{
 			reset();
+			newLogin |= state == GameState.LOGIN_SCREEN;
 		}
 	}
 
@@ -335,10 +353,21 @@ public class MilestoneTracker
 				current.put(skill, game.xp(skill));
 			}
 		}
+		boolean firstReading = newLogin;
+		newLogin = false;
 		if (!isPlausible(current))
 		{
-			log.debug("Ignoring stats that look temporary");
-			return;
+			if (!firstReading || !lowStatsAgain(now))
+			{
+				log.debug("Ignoring stats that look temporary");
+				return;
+			}
+			correctLevels(current);
+		}
+		if (known.getLowStatLogins() != 0)
+		{
+			known.setLowStatLogins(0);
+			dirty = true;
 		}
 
 		boolean discovered = lastXp == null;
@@ -396,6 +425,44 @@ public class MilestoneTracker
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Räknar en inloggning där någon skill låg under sin kända nivå.
+	 *
+	 * @return om det nu har hänt så många gånger i rad att det är den kända nivån som är fel
+	 */
+	private boolean lowStatsAgain(long now)
+	{
+		long sinceLast = now - known.getLastLowStatLogin();
+		if (known.getLowStatLogins() > 0 && sinceLast >= 0 && sinceLast < LOW_STAT_INTERVAL_MS)
+		{
+			return false;
+		}
+		known.setLowStatLogins(known.getLowStatLogins() + 1);
+		known.setLastLowStatLogin(now);
+		dirty = true;
+		return known.getLowStatLogins() >= LOW_STAT_LOGINS;
+	}
+
+	// Tillfälliga stats hade godtagits som riktiga. Nivåerna rättas tyst, och milstolpar som kontot
+	// bevisligen inte har nått tas bort, så att de kan berättas när det händer på riktigt.
+	private void correctLevels(Map<Skill, Integer> current)
+	{
+		log.debug("Correcting the known levels");
+		current.forEach((skill, xp) ->
+		{
+			int level = levelOf(xp);
+			Integer before = known.getLevels().put(skill, level);
+			if (before != null && before > level)
+			{
+				Set<String> wrong = new HashSet<>();
+				LEVELS.stream().filter(milestone -> milestone > level)
+					.forEach(milestone -> wrong.add(Milestone.skillKey(skill, milestone)));
+				journal.removeIf(milestone -> wrong.contains(milestone.getKey()));
+			}
+		});
+		dirty = true;
 	}
 
 	private static int levelOf(int xp)

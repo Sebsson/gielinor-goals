@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import lombok.Getter;
+import lombok.Setter;
 import net.runelite.api.Skill;
 
 /**
@@ -110,6 +111,11 @@ public class KnownProgress
 	private final Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
 	// Föremål som är kända som saknade i collection loggen. De loggade finns i collectionLogCache.
 	private final Set<Integer> missingLogItems;
+	// Inloggningar i rad där en skill låg under sin kända nivå, och när den senaste räknades.
+	@Setter
+	private int lowStatLogins;
+	@Setter
+	private long lastLowStatLogin;
 
 	public KnownProgress()
 	{

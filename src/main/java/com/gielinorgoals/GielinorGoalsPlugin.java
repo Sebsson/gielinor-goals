@@ -246,7 +246,7 @@ public class GielinorGoalsPlugin extends Plugin
 			itemTracker.reset(loggedIn);
 			achievementTracker.reset();
 			collectionLogTracker.reset();
-			milestoneTracker.reset();
+			milestoneTracker.onStartUp(loggedIn);
 		});
 
 		BufferedImage icon = ImageUtil.loadImageResource(GielinorGoalsPlugin.class, "panel_icon.png");

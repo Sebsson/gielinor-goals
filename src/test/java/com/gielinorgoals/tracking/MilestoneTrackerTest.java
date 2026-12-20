@@ -129,7 +129,7 @@ public class MilestoneTrackerTest
 	{
 		tracker = new MilestoneTracker(account, store, () -> now,
 			Collections.singleton(Quest.RECIPE_FOR_DISASTER__EVIL_DAVE));
-		tracker.reset();
+		tracker.onStartUp(false);
 	}
 
 	private void ticks(String profile, int count)
@@ -469,6 +469,113 @@ public class MilestoneTrackerTest
 		assertTrue(milestones(MAIN).isEmpty());
 		assertEquals(Integer.valueOf(60), store.load(MAIN).getKnown().getLevels().get(Skill.ATTACK));
 		assertEquals(Integer.valueOf(77), store.load(MAIN).getKnown().getLevels().get(Skill.PRAYER));
+	}
+
+	// Tillfälliga nivåer som godtagits som riktiga: kontot har 60 men läget säger 99.
+	private void poisonAttack()
+	{
+		account.level(Skill.ATTACK, 60);
+		sync(MAIN);
+		account.level(Skill.ATTACK, 99);
+		login();
+		assertEquals(List.of("skill:ATTACK:99?"), keys(MAIN));
+		account.level(Skill.ATTACK, 60);
+	}
+
+	private void login()
+	{
+		now += MilestoneTracker.LOW_STAT_INTERVAL_MS;
+		tracker.onGameStateChanged(GameState.LOGIN_SCREEN);
+		sync(MAIN);
+	}
+
+	private Integer knownAttack()
+	{
+		return store.load(MAIN).getKnown().getLevels().get(Skill.ATTACK);
+	}
+
+	@Test
+	public void aKnownLevelThatIsTooHighHealsAfterThreeLogins()
+	{
+		poisonAttack();
+		login();
+		login();
+		assertEquals(Integer.valueOf(99), knownAttack());
+
+		// Räknaren överlever en omstart.
+		now += MilestoneTracker.LOW_STAT_INTERVAL_MS;
+		restart();
+		sync(MAIN);
+		assertEquals(Integer.valueOf(60), knownAttack());
+		assertTrue("the level was never reached", milestones(MAIN).isEmpty());
+
+		train(Skill.ATTACK, 65);
+		ticks(MAIN, 1);
+		train(Skill.ATTACK, 69);
+		ticks(MAIN, 1);
+		train(Skill.ATTACK, 70);
+		ticks(MAIN, 1);
+		assertEquals(List.of("skill:ATTACK:70"), keys(MAIN));
+	}
+
+	@Test
+	public void healingKeepsMilestonesThatWereReached()
+	{
+		account.level(Skill.COOKING, 69);
+		sync(MAIN);
+		train(Skill.COOKING, 70);
+		ticks(MAIN, 1);
+		account.level(Skill.COOKING, 90);
+		login();
+		account.level(Skill.COOKING, 70);
+		login();
+		login();
+		login();
+
+		assertEquals(List.of("skill:COOKING:70"), keys(MAIN));
+	}
+
+	@Test
+	public void worldHopsReconnectsAndRestartingThePluginAreNotNewLogins()
+	{
+		poisonAttack();
+		login();
+		for (GameState state : List.of(GameState.HOPPING, GameState.CONNECTION_LOST, GameState.HOPPING))
+		{
+			now += MilestoneTracker.LOW_STAT_INTERVAL_MS;
+			tracker.onGameStateChanged(state);
+			sync(MAIN);
+			tracker.onStartUp(true);
+			sync(MAIN);
+		}
+
+		assertEquals(Integer.valueOf(99), knownAttack());
+		assertEquals(1, store.load(MAIN).getKnown().getLowStatLogins());
+	}
+
+	@Test
+	public void oneMatchNeverCorrectsTheLevels()
+	{
+		account.level(Skill.ATTACK, 90);
+		sync(MAIN);
+		// En match där man tappar anslutningen och loggar in om och om igen.
+		account.level(Skill.ATTACK, 75);
+		for (int i = 0; i < 10; i++)
+		{
+			now += 60_000;
+			tracker.onGameStateChanged(GameState.LOGIN_SCREEN);
+			sync(MAIN);
+		}
+		assertEquals(Integer.valueOf(90), knownAttack());
+
+		// De riktiga statsen är tillbaka, så räkningen börjar om.
+		train(Skill.ATTACK, 90);
+		ticks(MAIN, 1);
+		assertEquals(0, store.load(MAIN).getKnown().getLowStatLogins());
+		account.level(Skill.ATTACK, 75);
+		login();
+		login();
+		assertEquals(Integer.valueOf(90), knownAttack());
 	}
 
 	@Test

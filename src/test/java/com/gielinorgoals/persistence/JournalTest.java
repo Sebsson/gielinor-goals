@@ -58,6 +58,8 @@ public class JournalTest
 		journal.getKnown().getCombatTiers().update(Map.of(4, true));
 		journal.getKnown().getLevels().put(Skill.COOKING, 70);
 		journal.getKnown().getMissingLogItems().add(995);
+		journal.getKnown().setLowStatLogins(2);
+		journal.getKnown().setLastLowStatLogin(NOW);
 		store.save(PROFILE, journal);
 
 		Journal loaded = store.load(PROFILE);
@@ -70,6 +72,8 @@ public class JournalTest
 		assertEquals(Collections.singleton(4), loaded.getKnown().getCombatTiers().getDone());
 		assertEquals(Map.of(Skill.COOKING, 70), loaded.getKnown().getLevels());
 		assertEquals(Collections.singleton(995), loaded.getKnown().getMissingLogItems());
+		assertEquals(2, loaded.getKnown().getLowStatLogins());
+		assertEquals(NOW, loaded.getKnown().getLastLowStatLogin());
 		assertNull(saved.get(JournalStore.CORRUPT_BACKUP_KEY));
 	}
 
