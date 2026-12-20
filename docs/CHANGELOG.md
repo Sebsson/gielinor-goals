@@ -36,6 +36,8 @@ för spelare.
   tills du öppnar banken.
 - Med **Hide completed** på hoppar panelen nu till en nyss tillagd template i stället för att visa en
   ruta om dolda mål.
+- Kill count-mål som klaras av ett värde från hiscores får ungefärligt datum (≈), eftersom hiscores inte säger när
+  antalet nåddes.
 
 ## 1.1.0 – 2026-12-16
 
