@@ -404,6 +404,28 @@ quest cape. Punkterna om blockerade och påbörjade quests kräver ett konto med
 
 ---
 
+## 18. Äventyrsdagboken (issue #13)
+
+**Insamlingen syns inte i pluginet än.** Fönstret kommer i nästa del. Till dess kontrolleras nyckeln `adventureJournal`
+i RuneLites profilfil (skrivs med viss fördröjning, och när klienten stängs): `events` är milstolparna (`k` = vad, `t` = tid, `d` = upptäckt i efterhand) och `known` är läget.
+Vänta minst 20 sekunder efter inloggningen första gången, så att läget hinner läsas.
+
+- [ ] Första inloggningen → `known` fylls i och `events` är tom.
+- [ ] Klara ett quest eller miniquest → `quest:<id>` utan `d` inom några sekunder. **Visar att questräknaren och
+      quest-statusen ändras ungefär samtidigt.** Kommer det först vid nästa inloggning, med `d`, stämmer det inte.
+- [ ] Nå en combat achievement-nivå **utan att hämta belöningen** → `catier:<NIVÅ>` direkt. Hämta den sedan → ingen ny rad.
+- [ ] Spela **Last Man Standing** och **Emir's Arena** → inga `skill:`-rader, och `levels` i `known` är oförändrat, även
+      efter matchen. Träna sedan som vanligt → nya nivåer räknas.
+- [ ] Nå en av nivåerna 50, 60, 70, 80, 90 eller 99, klara en diary-nivå och få ett nytt loggföremål → en rad var, utan `d`.
+- [ ] **Mobilen:** logga ut, nå något av ovanstående på mobilen och logga in igen → raden har `d`. Ett loggföremål kommer
+      senast när sidan öppnas, om det tidigare var känt som saknat.
+- [ ] Logga ut och in en gång till → inget läggs till.
+- [ ] Öppna en sida i loggen för första gången → inga nya rader i `events`.
+- [ ] Byt värld och byt konto → inget från fel konto.
+- [ ] Ett kill count-mål som klaras av hiscores → ≈-datum i Completed. Ett som klaras av en kill → exakt datum.
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

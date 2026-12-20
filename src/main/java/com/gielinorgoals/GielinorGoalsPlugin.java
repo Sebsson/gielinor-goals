@@ -41,6 +41,7 @@ import com.gielinorgoals.tracking.HiscoreFetcher;
 import com.gielinorgoals.tracking.KillCountMessages;
 import com.gielinorgoals.tracking.InitialSync;
 import com.gielinorgoals.tracking.ItemTracker;
+import com.gielinorgoals.tracking.MilestoneTracker;
 import com.gielinorgoals.tracking.SkillTracker;
 import com.gielinorgoals.tracking.WatchedAchievements;
 import com.gielinorgoals.ui.GielinorGoalsPanel;
@@ -142,6 +143,10 @@ public class GielinorGoalsPlugin extends Plugin
 	@Inject
 	private CollectionLogTracker collectionLogTracker;
 
+	// Kontots milstolpar till äventyrsdagboken, även utan mål.
+	@Inject
+	private MilestoneTracker milestoneTracker;
+
 	@Inject
 	private Client client;
 
@@ -241,6 +246,7 @@ public class GielinorGoalsPlugin extends Plugin
 			itemTracker.reset(loggedIn);
 			achievementTracker.reset();
 			collectionLogTracker.reset();
+			milestoneTracker.reset();
 		});
 
 		BufferedImage icon = ImageUtil.loadImageResource(GielinorGoalsPlugin.class, "panel_icon.png");
@@ -311,6 +317,7 @@ public class GielinorGoalsPlugin extends Plugin
 	{
 		skillTracker.onStatChanged(event.getSkill(), event.getXp());
 		itemTracker.onStatChanged(event.getSkill(), event.getXp());
+		milestoneTracker.onStatChanged();
 	}
 
 	@Subscribe
@@ -336,6 +343,7 @@ public class GielinorGoalsPlugin extends Plugin
 		itemTracker.onGameStateChanged(event.getGameState());
 		achievementTracker.onGameStateChanged(event.getGameState());
 		collectionLogTracker.onGameStateChanged(event.getGameState());
+		milestoneTracker.onGameStateChanged(event.getGameState());
 
 		// Första synken efter inloggning, världsbyte och återanslutning ska bara bocka av tyst.
 		// En regionladdning (LOADING → LOGGED_IN) startar inget nytt fönster.
@@ -483,6 +491,7 @@ public class GielinorGoalsPlugin extends Plugin
 		// Kommer mycket ofta; trackern läser först vid nästa tick.
 		achievementTracker.onVarChanged();
 		itemTracker.onVarbitChanged(event.getVarbitId());
+		milestoneTracker.onVarbitChanged(event.getVarbitId());
 		// Varbit-event bär också varpens id men med varbitens värde.
 		if (event.getVarbitId() == -1)
 		{
@@ -521,6 +530,7 @@ public class GielinorGoalsPlugin extends Plugin
 		GameSnapshot.Items items = itemTracker.onGameTick(profile);
 		AchievementTracker.Achievements achievements = achievementTracker.onGameTick();
 		CollectionLogSnapshot collectionLog = collectionLogTracker.onGameTick(profile);
+		milestoneTracker.onGameTick(profile, collectionLog);
 		if (xp == null && items == null && achievements == null && collectionLog == null)
 		{
 			return;

@@ -11,8 +11,8 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 |---|---|
 | *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`, `ReadyGoalsSource`. |
 | `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `ReadyGoals` + `RequirementCheck`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
-| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `CollectionLogTracker` (med reglerna i `CollectionLogReader` och loggens uppbyggnad i `CollectionLogCatalog`/`CollectionLogStructure`), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
-| `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault), `CollectionLogCache`. |
+| `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `CollectionLogTracker` (med reglerna i `CollectionLogReader` och loggens uppbyggnad i `CollectionLogCatalog`/`CollectionLogStructure`), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`, `MilestoneTracker` (kontots milstolpar till äventyrsdagboken). Bygger `GameSnapshot`. |
+| `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault), `CollectionLogCache`, `Journal` + `JournalStore` (äventyrsdagboken). |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen, `QuestReadiness`. |
 | `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `ReadyTab`/`ReadyRow`, `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
 | `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
@@ -103,6 +103,27 @@ samma räknare. Regler:
 - **loot** (`NpcLootReceived`): +1; räknas bara för NPC:er som något mål följer (alltså från att målet finns);
 - **manuellt**: "Set value…" och justeringar.
 
+Mål som klaras av ett hiscore-värde får alltid ≈-datum; chatt och loot ger exakt datum utanför synkfönstret.
+
+### Äventyrsdagboken (D36–D40)
+Insamlingen finns; texten och fönstret kommer i nästa del. `Milestone` är något kontot klarat, även utan mål, med en
+nyckel i samma form som `TemplateKeys` (plus `catier:HARD`). `KnownProgress` är senast kända läge.
+
+| Milstolpe | Källa | Läses |
+|---|---|---|
+| quest, miniquest | quest-status (script 4029), utom RFD:s delar | alla ej klara en gång efter inloggning (40 per tick), sedan när `QUESTS_COMPLETED_COUNT` eller `MINIQUESTS_COMPLETED_COUNT` ändras, och igen efter 2 och 5 tick |
+| diary | varbits i `DiaryArea` | när någon av dem ändras |
+| CA-nivå | `CA_TIER_STATUS_*` ≠ 0 | när någon av dem ändras |
+| skillnivå 50, 60, 70, 80, 90, 99 | XP | när XP ändras |
+| loggföremål | `CollectionLogSnapshot` | när den ändras |
+
+`MilestoneTracker` (klienttråden) laddar profilens dagbok, väntar 17 tick på att spelet ska skicka allt och jämför sedan:
+- **Känt ej klart → klart** är en milstolpe. **Okänt → klart** sparas bara som läge. Undantag: ett loggföremål som
+  spelet meddelade medan man spelade (D26).
+- Första jämförelsen efter inloggning, världsbyte eller profilbyte ger `discovered`: tiden säger när det märktes,
+  inte när det hände. Senare ändringar får sin riktiga tid.
+- **Stats** godtas bara när alla skills är rimliga (`isPlausible`), och aldrig i Last Man Standing (`BR_INGAME`).
+
 ### Fästa mål (`PinnedGoals`, D20)
 Ordnad lista med mål-id:n per profil, högst `PinnedGoals.MAX` (5), sparad som `pinnedIds` i
 målfilen. `GoalManager.pin/unpin/movePin` ändrar den; klara mål går inte att fästa. Vid varje
@@ -134,6 +155,7 @@ RuneLite-events (klienttråd)
       → SkillTracker, ItemTracker, AchievementTracker, CollectionLogTracker (markerar ändrat)
   GameTick → trackers läser → GameSnapshot (xp, items, achievements, collection log)
       → SwingUtilities.invokeLater → GoalManager.updateGameData(profil, snapshot)   [EDT]
+  GameTick → MilestoneTracker → JournalStore (stannar på klienttråden)
   ChatMessage → även ItemTracker (svar på Check) och CollectionLogTracker (nytt föremål)
   ChatMessage → KillCountMessages → invokeLater → GoalManager.recordChatCount       [EDT]
   NpcLootReceived → invokeLater → GoalManager.recordNpcKill                         [EDT]
@@ -183,11 +205,14 @@ All lagring går via `ConfigManager`, grupp `gielinorgoals` (`GielinorGoalsConfi
 | `goalsBackupBeforeV<N>` | RS-profil | rådata före migrering till version N |
 | `bankCache`, `seedVaultCache` | RS-profil | `ContainerCache` (skrivs av `ItemTracker` på klienttråden); `savedAt` = 0 betyder att banken aldrig öppnats, bara fått saker via deposit box |
 | `collectionLogCache` | RS-profil | `CollectionLogCache`: lästa föremål, lästa sidor och räknaren (skrivs av `CollectionLogTracker`) |
+| `adventureJournal` | RS-profil | `Journal` med egen `version` (1): milstolpar och senast kända läge (skrivs av `MilestoneTracker`) |
+| `adventureJournalCorruptBackup` | RS-profil | rådata från en dagbok som inte gick att läsa |
 | `customTemplates` (+ `customTemplatesCorrupt`) | global | egna templates, samma format som handplockade |
 | `mapWindowBounds` m.fl. | global | dolda config-poster för kartfönstret |
 
 En fil med **högre** schemaversion än pluginet känner till laddas skrivskyddad i stället för att
-sparas över (därför höjs versionen även för rena fälttillägg).
+sparas över (därför höjs versionen även för rena fälttillägg). Detsamma gäller dagboken, som har en egen version
+(`Journal.CURRENT_VERSION`) och inte påverkar målfilens.
 
 ### Schemaversioner (`SchemaMigrator.CURRENT_VERSION = 18`)
 | V | Tillägg |

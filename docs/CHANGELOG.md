@@ -24,6 +24,8 @@ för spelare.
   och med det större mål de hör till. Quests kontrolleras mot krav på skills, quest points och tidigare
   quests. De som saknar något ligger längst ner med vad som behövs, t.ex. "Needs 70 Agility".
   Dubbelklicka på en rad för att hoppa till målet i Active.
+- **Milstolpar sparas** inför den kommande äventyrsdagboken: quests, diaries, combat achievement-nivåer, skillnivåerna 50–99 och
+  nya föremål i collection loggen, även utan mål. De sparas med dina övriga RuneLite-inställningar.
 
 ### Ändrat
 - Föremålsbilder i panelen laddas några åt gången, så att stora mål inte hackar.
