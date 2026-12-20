@@ -294,7 +294,7 @@ class ReadyRow extends JPanel
 	void update()
 	{
 		GoalProgress progress = goalManager.getProgress(goal.getId());
-		DropSource source = DryMeter.sourceOf(goal);
+		DropSource source = DryMeter.visibleSource(goal, progress);
 		long kc = source == null ? -1 : goalManager.getCounters().value(source.counterKey());
 		List<Object> now = Arrays.asList(progress, kc);
 		if (Objects.equals(now, shown))
@@ -330,6 +330,7 @@ class ReadyRow extends JPanel
 		{
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));
 		}
+		html.append(UiText.readHintsHtml(goal, progress));
 		RequirementCheck check = model.getCheck();
 		if (check.getStatus() == RequirementCheck.Status.MET)
 		{
@@ -394,9 +395,11 @@ class ReadyRow extends JPanel
 
 	private static JLabel label(String text, Color color)
 	{
-		JLabel label = new JLabel(html(text));
+		JLabel label = new JLabel();
 		label.setFont(FontManager.getRunescapeSmallFont());
 		label.setForeground(color);
+		// Texten sist: Swing tolkar om HTML:en varje gång typsnittet eller färgen byts.
+		label.setText(text.isEmpty() ? "" : html(text));
 		return label;
 	}
 

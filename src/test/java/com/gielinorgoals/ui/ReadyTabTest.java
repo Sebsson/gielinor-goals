@@ -4,8 +4,11 @@ import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.GoalManager;
 import com.gielinorgoals.ReadyGoalsSource;
 import com.gielinorgoals.TestGoalManagers;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
+import com.gielinorgoals.model.DropSource;
 import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.NextGoals;
 import com.gielinorgoals.model.QuestRequirement;
 import com.gielinorgoals.model.Requirement;
@@ -23,6 +26,7 @@ import net.runelite.api.Experience;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 import static org.junit.Assert.assertEquals;
@@ -127,6 +131,13 @@ public class ReadyTabTest
 		assertEquals(List.of(quest), NextGoals.selectGoals(source.get(), 5));
 	}
 
+	private static String visibleTexts(ReadyRow row)
+	{
+		List<String> texts = new ArrayList<>();
+		texts(row, texts);
+		return String.join("\n", texts);
+	}
+
 	private static void texts(Container container, List<String> texts)
 	{
 		for (Component component : container.getComponents())
@@ -140,6 +151,37 @@ public class ReadyTabTest
 				texts((Container) component, texts);
 			}
 		}
+	}
+
+	@Test
+	public void unreadLogPageShowsHowToReadItUntilItIsRead()
+	{
+		DropSource source = DropSource.npc("Zulrah", 1024);
+		manager.addGoal(null, "", null, new CollectionLogItemRequirement(1, "Tanzanite fang"), false, source);
+		manager.setCounter(source.counterKey(), 500);
+		Goal goal = manager.getTree().getRoots().get(0);
+		manager.updateGameData(PROFILE, logData(null));
+		tab.refresh();
+		ReadyRow row = row(goal);
+		assertEquals(List.of("- Collection log (1)"), headers());
+		assertTrue(row.getToolTipText().contains("Open this item's page in your collection log"));
+		assertFalse(visibleTexts(row).contains("500 kc"));
+
+		// Samma rad uppdateras när sidan läses; då är torrhetsmätaren inte längre missvisande.
+		manager.updateGameData(PROFILE, logData(false));
+		tab.refresh();
+		assertSame(row, row(goal));
+		assertFalse(row.getToolTipText().contains("Not read yet"));
+		assertTrue(visibleTexts(row).contains("500 kc"));
+	}
+
+	@Test
+	public void storedItemsShowTheCheckHint()
+	{
+		Goal goal = add("", new ItemRequirement(ItemID.COAL, "Coal", 100, false));
+		play(1);
+		tab.refresh();
+		assertTrue(row(goal).getToolTipText().contains("Use Check on your coal bag"));
 	}
 
 	@Test
@@ -267,6 +309,24 @@ public class ReadyTabTest
 	static GameData data(int level)
 	{
 		return data(level, QuestState.NOT_STARTED);
+	}
+
+	private static GameData logData(Boolean logged)
+	{
+		return new GameData()
+		{
+			@Override
+			public long getXp(Skill skill)
+			{
+				return 0;
+			}
+
+			@Override
+			public Boolean isCollectionLogged(int itemId)
+			{
+				return logged;
+			}
+		};
 	}
 
 	private static GameData data(int level, QuestState quests)
