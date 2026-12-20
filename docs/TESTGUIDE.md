@@ -305,6 +305,9 @@ skicka klientens logg (sök på `CheckedStorages`).
 
 ## 16. Collection log
 
+Produktägaren har testat i spelet: läsning av den egna loggen, någon annans logg och templaten **Collection log
+page** fungerar. **Popupen för ett helt nytt loggföremål är inte bekräftad i spelet** (se "Nya föremål").
+
 Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med pluginet förut.
 
 **Läsning**

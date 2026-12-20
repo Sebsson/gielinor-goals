@@ -122,6 +122,7 @@ RuneLite-events (klienttråd)
       → SkillTracker, ItemTracker, AchievementTracker, CollectionLogTracker (markerar ändrat)
   GameTick → trackers läser → GameSnapshot (xp, items, achievements, collection log)
       → SwingUtilities.invokeLater → GoalManager.updateGameData(profil, snapshot)   [EDT]
+  ChatMessage → även ItemTracker (svar på Check) och CollectionLogTracker (nytt föremål)
   ChatMessage → KillCountMessages → invokeLater → GoalManager.recordChatCount       [EDT]
   NpcLootReceived → invokeLater → GoalManager.recordNpcKill                         [EDT]
   HiscoreFetcher.request (klienttråd) → HiscoreClient async på OkHttp
@@ -142,8 +143,8 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   laddade. Dialoger fångar profilen med `ProfileGuard` och kastar resultatet vid profilbyte.
 - `InitialSync`: ett tidsfönster efter inloggning, världsbyte, återanslutning, profilbyte eller påslag.
   Mål som klaras då får ingen popup och ≈-datum. En vanlig regionladdning (`LOADING` → `LOGGED_IN`)
-  startar inget fönster. Fönstret startar också när lastrummet börjar räknas (D21). `CompletionWatcher` gör att kartan inte pulserar vid första
-  uppdateringen eller profilbyte.
+  startar inget fönster. Fönstret startar också när lastrummet börjar räknas (D21). `CompletionWatcher`
+  gör att kartan inte pulserar vid första uppdateringen eller profilbyte.
 - **Deposit box** (`DepositBox`): ändras inventory/equipment medan interfacet `BankDepositbox` är öppet
   jämförs summan av båda per tick, och det som minskat läggs till i bankcachen. Ett ticks marginal
   efter stängning. När banken öppnas ersätts cachen av det riktiga innehållet.
@@ -237,7 +238,8 @@ Nod: valfri `title`, `note`, `wikiPage`, `aggregate`, `icon`, `doneWhen`/`doneWh
 {"killCount": {"hiscore": "ZULRAH" | "npc": "Lizardman shaman" | "manual": "…", "count": 100}}
 {"points": {"activity": "SLAYER", "count": 750}}
 {"combatAchievement": {"id": 12, "name": "Noxious Foe", "tier": "Easy"}}
-{"collectionLogItem": {"id": 12922, "name": "Tanzanite fang"}}   {"collectionLogCount": 500}
+{"collectionLogItem": {"id": 12922, "name": "Tanzanite fang"}}   (+ "dropSource" som för item)
+{"collectionLogCount": 500}
 ```
 Ikon för noder utan krav: `{"item": id}`, `{"activity": "THE_HUEYCOATL"}` eller `{"sideIcon": "QUEST"}`.
 
