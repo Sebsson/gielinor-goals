@@ -62,7 +62,7 @@ class JournalList extends JComponent implements Scrollable
 	private static final int GAP = 6;
 	// Längre rader än så är jobbiga att läsa.
 	private static final int MAX_TEXT_WIDTH = 640;
-	private static final float TEXT_SIZE = 14f;
+	static final float TEXT_SIZE = 14f;
 
 	/**
 	 * En dag så som den visas. Lika innehåll ger ingen ny panel.
@@ -161,6 +161,15 @@ class JournalList extends JComponent implements Scrollable
 	private static JTextArea textArea(String text, float size)
 	{
 		JTextArea area = new JTextArea(text);
+		setUpText(area, size);
+		return area;
+	}
+
+	/**
+	 * Radbruten text som går att markera men inte ändra.
+	 */
+	static void setUpText(JTextArea area, float size)
+	{
 		area.setEditable(false);
 		area.setLineWrap(true);
 		area.setWrapStyleWord(true);
@@ -170,7 +179,6 @@ class JournalList extends JComponent implements Scrollable
 		area.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 1).deriveFont(size));
 		// Annars rullar listan till texten när den sätts eller får fokus.
 		((DefaultCaret) area.getCaret()).setUpdatePolicy(DefaultCaret.NEVER_UPDATE);
-		return area;
 	}
 
 	private static int textHeight(JTextArea area, int width)
@@ -226,6 +234,12 @@ class JournalList extends JComponent implements Scrollable
 		{
 			viewport.setViewPosition(new Point(0, 0));
 		}
+	}
+
+	boolean isAtTop()
+	{
+		JViewport viewport = viewport();
+		return viewport == null || viewport.getViewPosition().y <= 0;
 	}
 
 	void toggle(String id)

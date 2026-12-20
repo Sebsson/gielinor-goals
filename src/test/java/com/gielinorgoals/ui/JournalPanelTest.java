@@ -15,6 +15,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JComponent;
+import javax.swing.JTextArea;
 import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import org.junit.Before;
@@ -137,6 +138,64 @@ public class JournalPanelTest
 		publish(item(4, DAY.plusMonths(1)));
 		assertEquals(List.of("2026-11-20"), shownDays());
 		assertEquals("January 2027", panel.getPageBox().getItemAt(0).toString());
+	}
+
+	@Test
+	public void aNewMonthIsShownWhenReadingTheNewest()
+	{
+		manager.addGoal(null, "Done", null, null);
+		Goal goal = manager.getTree().getRoots().get(0);
+		manager.setCompleted(goal.getId(), true);
+		goal.setCompletedAt(null);
+		refresh();
+		publish();
+		assertEquals("Before this journal", panel.getPageBox().getSelectedItem().toString());
+
+		publish(item(1, DAY));
+		assertEquals(List.of("2026-12-20"), shownDays());
+		publish(item(2, DAY.plusMonths(1)));
+		assertEquals(List.of("2027-01-20"), shownDays());
+	}
+
+	@Test
+	public void aNewMonthDoesNotInterruptReadingFurtherDown()
+	{
+		for (int i = 0; i < 19; i++)
+		{
+			publish(item(i, DAY.minusDays(i)));
+		}
+		String reading = DAY.minusDays(10).toString();
+		viewport().setViewPosition(new Point(0, panel.getList().positionOf(reading) + 5));
+
+		publish(item(100, DAY.plusMonths(1)));
+		assertEquals("December 2026", panel.getPageBox().getSelectedItem().toString());
+		assertEquals(5, viewport().getViewPosition().y - panel.getList().positionOf(reading));
+
+		// Så här börjar det när fönstret öppnas igen.
+		panel.showNewest();
+		assertEquals(List.of("2027-01-20"), shownDays());
+		assertEquals(0, viewport().getViewPosition().y);
+	}
+
+	@Test
+	public void theWholeNoticeIsShownAtOnce()
+	{
+		// Ny panel: höjden ska stämma redan vid första layouten, innan något har ritats.
+		panel = new JournalPanel(manager, () -> view, NAMES);
+		panel.setSize(600, 400);
+		refresh();
+		JTextArea notice = panel.getNoticeArea();
+		int lineHeight = notice.getFontMetrics(notice.getFont()).getHeight();
+		int padding = notice.getInsets().top + notice.getInsets().bottom;
+
+		assertEquals(JournalPanel.EMPTY, panel.getNotice());
+		assertTrue("more than one line", notice.getHeight() >= 2 * lineHeight + padding);
+		assertTrue("no taller than the text", notice.getHeight() <= 8 * lineHeight + padding);
+
+		int wide = notice.getHeight();
+		panel.setSize(300, 400);
+		layout(panel);
+		assertTrue("wraps again", notice.getHeight() > wide);
 	}
 
 	@Test

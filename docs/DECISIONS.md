@@ -325,7 +325,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Ändras antalet mallar eller deras ordning får gamla dagar ny text; ett test låser en av dem. Byter man tidszon kan händelser nära midnatt byta dag, precis som i Completed.
 
 ### D43. Dagboksfönstret visar en månad i taget
-- **Beslut:** Nyaste dagen först, med en månad i taget. Vald månad, läsposition och utfällda listor behålls när något nytt händer, men nollställs vid profilbyte. All text från mål och milstolpar visas i textfält som inte kan tolka HTML.
+- **Beslut:** Nyaste dagen först, med en månad i taget. Vald månad, läsposition och utfällda listor behålls när något nytt händer, men nollställs vid profilbyte. Står man högst upp i den nyaste månaden följer fönstret med till en ny månad, och när det öppnas visas alltid det nyaste. All text från mål och milstolpar visas i textfält som inte kan tolka HTML.
 - **Datum:** 2026-12-20
 - **Varför:** Ett fullt konto har flera års dagar. Måltitlar kan komma från importerade templates.
 - **Konsekvens:** Utfällda listor och vald månad sparas inte. Dagboken går att läsa först när man varit inloggad, eftersom klienttråden laddar den då.

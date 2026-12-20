@@ -31,6 +31,7 @@ import com.gielinorgoals.journal.JournalView;
 import com.gielinorgoals.journal.JournalWriter;
 import com.gielinorgoals.persistence.Journal;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -47,9 +48,9 @@ import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.border.EmptyBorder;
 import lombok.Value;
@@ -91,7 +92,19 @@ class JournalPanel extends JPanel
 
 	private final JComboBox<Page> pageBox = new JComboBox<>();
 	private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-	private final JLabel notice = new JLabel();
+	private final JTextArea notice = new JTextArea()
+	{
+		@Override
+		public Dimension getPreferredSize()
+		{
+			// Utan höjd räknar textfältet med en enda rad, och resten av texten klipps bort.
+			if (getHeight() == 0 && getWidth() > 0)
+			{
+				setSize(getWidth(), Short.MAX_VALUE);
+			}
+			return super.getPreferredSize();
+		}
+	};
 	private final JournalList list = new JournalList();
 
 	private boolean updatingPages;
@@ -123,6 +136,7 @@ class JournalPanel extends JPanel
 		toolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR));
 		toolbar.add(pageBox);
 
+		JournalList.setUpText(notice, JournalList.TEXT_SIZE);
 		notice.setBorder(new EmptyBorder(12, 16, 4, 16));
 		notice.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 
@@ -179,14 +193,26 @@ class JournalPanel extends JPanel
 		showPage();
 	}
 
+	/**
+	 * Visar den nyaste månaden uppifrån, t.ex. när fönstret öppnas.
+	 */
+	void showNewest()
+	{
+		if (pageBox.getItemCount() > 0)
+		{
+			pageBox.setSelectedIndex(0);
+		}
+		list.scrollToTop();
+	}
+
 	private void showNotice(@Nullable String text)
 	{
 		notice.setVisible(text != null);
-		// Bara egna texter, aldrig måltitlar.
-		notice.setText(text == null ? "" : "<html>" + text + "</html>");
+		notice.setText(text == null ? "" : text);
 	}
 
-	// Den valda månaden behålls så länge den finns, annars visas den nyaste.
+	// Den valda månaden behålls så länge den finns, annars visas den nyaste. Står man högst upp i den
+	// nyaste månaden följer man med till en ny, så att det som just hände syns.
 	private void updatePages(boolean forget)
 	{
 		List<Page> pages = days.stream().map(JournalPanel::pageOf).distinct().collect(Collectors.toList());
@@ -200,12 +226,17 @@ class JournalPanel extends JPanel
 		{
 			return;
 		}
-		Object selected = forget ? null : pageBox.getSelectedItem();
+		boolean atNewest = pageBox.getSelectedIndex() <= 0 && list.isAtTop();
+		Object selected = forget || atNewest ? null : pageBox.getSelectedItem();
 		updatingPages = true;
 		pageBox.setModel(new DefaultComboBoxModel<>(pages.toArray(new Page[0])));
 		if (selected != null && pages.contains(selected))
 		{
 			pageBox.setSelectedItem(selected);
+		}
+		else
+		{
+			list.scrollToTop();
 		}
 		updatingPages = false;
 	}
@@ -236,9 +267,14 @@ class JournalPanel extends JPanel
 		return list;
 	}
 
+	JTextArea getNoticeArea()
+	{
+		return notice;
+	}
+
 	@Nullable
 	String getNotice()
 	{
-		return notice.isVisible() ? notice.getText().replaceAll("</?html>", "") : null;
+		return notice.isVisible() ? notice.getText() : null;
 	}
 }

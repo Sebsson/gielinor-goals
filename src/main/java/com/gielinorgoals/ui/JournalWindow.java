@@ -103,10 +103,11 @@ public final class JournalWindow extends JFrame
 	}
 
 	/**
-	 * Visar fönstret, eller tar fram det om det redan är öppet.
+	 * Visar fönstret med det nyaste överst, eller tar fram det om det redan är öppet.
 	 */
 	public void open()
 	{
+		boolean wasOpen = isVisible();
 		setVisible(true);
 		if (getExtendedState() == ICONIFIED)
 		{
@@ -115,6 +116,10 @@ public final class JournalWindow extends JFrame
 		toFront();
 		requestFocus();
 		refresh();
+		if (!wasOpen)
+		{
+			panel.showNewest();
+		}
 	}
 
 	public void refresh()

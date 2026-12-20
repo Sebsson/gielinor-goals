@@ -436,6 +436,7 @@ läge hinner läsas. Klicka på **+ All … events** för att se vad som samlats
 - [ ] Ett mål och en milstolpe för samma sak → berättas en gång.
 - [ ] Stäng och öppna fönstret, och starta om klienten → samma dagar har samma text.
 - [ ] Rulla ner, fäll ut en dag och låt något nytt hända → läsplatsen och den utfällda listan är kvar.
+- [ ] Välj en äldre månad, stäng fönstret och öppna det igen → den nyaste månaden visas, uppifrån.
 - [ ] Byt månad. Ändra fönstrets bredd → texten radbryts om. Stäng och öppna → samma plats och storlek.
 - [ ] Ta bort eller avbocka ett klart mål → det försvinner. Milstolpen finns kvar.
 - [ ] Ett mål med titeln `<b>test</b>` → visas som ren text.
