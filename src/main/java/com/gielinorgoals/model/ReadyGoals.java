@@ -65,6 +65,7 @@ public final class ReadyGoals
 		QUESTS("Quests"),
 		SKILLS("Skills"),
 		ITEMS("Items"),
+		COLLECTION_LOG("Collection log"),
 		KILLS("Kills"),
 		DIARIES("Diaries"),
 		COMBAT_ACHIEVEMENTS("Combat achievements"),
@@ -86,6 +87,9 @@ public final class ReadyGoals
 					return SKILLS;
 				case ITEM:
 					return ITEMS;
+				case COLLECTION_LOG_ITEM:
+				case COLLECTION_LOG_COUNT:
+					return COLLECTION_LOG;
 				case KILL_COUNT:
 					return KILLS;
 				case DIARY:

@@ -251,7 +251,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Några fler quest-script högst var femte tick, som för `doneWhen`.
 
 ### D33. Gruppering och blockerade quests
-- **Beslut:** Grupper i ordningen Quests, Skills, Items, Kills, Diaries, Combat achievements, Other, med målens egen ordning inom gruppen. Quests som saknar krav ligger sist i **Blocked quests**, ihopfälld från början, med "Needs 70 Agility, …". Ett delat mål visas en gång under den förälder där det nås först; "(+N more)" och hover-texten visar resten.
+- **Beslut:** Grupper i ordningen Quests, Skills, Items, Collection log, Kills, Diaries, Combat achievements, Other, med målens egen ordning inom gruppen. Quests som saknar krav ligger sist i **Blocked quests**, ihopfälld från början, med "Needs 70 Agility, …". Ett delat mål visas en gång under den förälder där det nås först; "(+N more)" och hover-texten visar resten.
 - **Datum:** 2026-12-19
 - **Varför:** Listan ska gå att skumma, och ett blockerat quest ska inte försvinna utan förklaring.
 - **Konsekvens:** Vilka grupper som är ihopfällda sparas inte (ingen schemaversion, ingen config) utan gäller tills klienten eller pluginet startas om.

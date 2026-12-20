@@ -60,6 +60,20 @@ public class ReadyGoalsTest
 	}
 
 	@Test
+	public void collectionLogGoalsHaveTheirOwnGroupAfterItems()
+	{
+		add(null, "Kills", KillCountRequirement.npc("Zulrah", 100));
+		add(null, "Slots", new CollectionLogCountRequirement(500));
+		add(null, "Log item", new CollectionLogItemRequirement(1, "A"));
+		add(null, "Item", new ItemRequirement(1, "A", 1, false));
+
+		ReadyGoals ready = build();
+		assertEquals(List.of(ReadyGoals.Group.ITEMS, ReadyGoals.Group.COLLECTION_LOG, ReadyGoals.Group.KILLS),
+			new ArrayList<>(ready.byGroup().keySet()));
+		assertEquals(List.of("Slots", "Log item"), titles(ready.byGroup().get(ReadyGoals.Group.COLLECTION_LOG)));
+	}
+
+	@Test
 	public void sharedGoalIsListedOnceUnderItsFirstParent()
 	{
 		Goal gloves = add(null, "Barrows gloves", null);
