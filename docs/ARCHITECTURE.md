@@ -81,7 +81,8 @@ farmer's outfit har kvinnliga varianter (enum 2108); allt räknas om till loggen
 - **Någon annans logg:** uppgifter väntar `COMMIT_TICKS` tick och kastas om varbit
   `COLLECTION_POH_HOST_BOOK_OPEN` är satt. Varps tas ur eventet, inte ur klientens gamla värden.
 - **Nytt eller bara läst:** `Requirement.isLive` avgör om målet annonseras eller bockas av tyst (D26).
-- `Requirement.unknownHint` är tipset som panelen, kartan och fästa mål visar när progressen är okänd.
+- `Requirement.unknownHint` är tipset som panelen (Active och Ready), kartan och fästa mål visar när progressen
+  är okänd. Raderna i Active och Ready får det och Check-tipsen från `UiText.readHintsHtml`.
 
 ### Möjliga mål (`ReadyGoals`, D30–D35)
 Den enda regeln för "vad kan jag göra nu": ej klart, inget rent räknarmål och inga ej klara delmål.

@@ -368,6 +368,9 @@ Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med 
 
 ## 17. Ready-fliken
 
+**Ready-fliken är inte bekräftad i spelet.** Produktägaren kunde inte testa blockerade quests, eftersom kontot har
+quest cape. Punkterna om blockerade och påbörjade quests kräver ett konto med quests kvar.
+
 - [ ] Öppna **Ready** med några mål av olika typ → rubriker med antal, rätt grupp, och raden visar
       "in <mål>". Antalet i fliken stämmer, och alla tre flikar får plats på en rad.
 - [ ] Lägg till ett quest du saknar en skill för (utan kedja) → det ligger under **Blocked quests**, med
@@ -384,6 +387,12 @@ Gör §16 i ordning. Använd gärna ett konto där loggen inte har öppnats med 
       och listan hoppar inte.
 - [ ] Högerklicka → samma meny som i Active. Prova **Pin to screen**, **Show on map** och
       **Show in Active**. Dubbelklick på raden hoppar också till målet.
+- [ ] Mål för collection loggen → rubriken **Collection log**, mellan **Items** och **Kills**. Håll musen över ett
+      mål på en sida du inte har läst → *"Not read yet…"* som i Active, och ingen torrhetsmätare. Öppna sidan i
+      loggen → tipset försvinner.
+- [ ] Ett föremålsmål för t.ex. coal → hover-texten har samma tips om **Check** som i Active.
+- [ ] Lägg till **Hard Treasure Trails** (134 föremål) och öppna Ready → bläddra, fäll ihop och fäll ut. Ett nytt
+      loggföremål eller XP med fliken öppen → inget hackar.
 - [ ] Ett delat mål visas en gång, med "(+1 more)" och alla föräldrar i hover-texten.
 - [ ] Bara blockerade quests kvar → fliken förklarar det, och overlayn visar "No goals ready" med vad
       det första questet behöver.
