@@ -24,8 +24,10 @@ för spelare.
   och med det större mål de hör till. Quests kontrolleras mot krav på skills, quest points och tidigare
   quests. De som saknar något ligger längst ner med vad som behövs, t.ex. "Needs 70 Agility".
   Dubbelklicka på en rad för att hoppa till målet i Active.
-- **Milstolpar sparas** inför den kommande äventyrsdagboken: quests, diaries, combat achievement-nivåer, skillnivåerna 50–99 och
-  nya föremål i collection loggen, även utan mål. De sparas med dina övriga RuneLite-inställningar.
+- **Adventure journal: en dagbok över ditt konto.** Knappen **Journal** i Completed-fliken öppnar ett fönster som berättar
+  dag för dag vad du gjort: klara mål, quests, diaries, combat achievement-nivåer, skillnivåerna 50, 60, 70, 80, 90 och 99 och
+  nya föremål i collection loggen, även sådant du inte har mål för. Milstolpar samlas från och med nu. Det du gör på
+  mobilen kommer med nästa gång du loggar in, utan exakt dag.
 
 ### Ändrat
 - Föremålsbilder i panelen laddas några åt gången, så att stora mål inte hackar.

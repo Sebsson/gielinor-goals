@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.tracking;
 
+import com.gielinorgoals.journal.JournalView;
 import com.gielinorgoals.model.CombatAchievementTier;
 import com.gielinorgoals.model.DiaryArea;
 import com.gielinorgoals.model.DiaryTier;
@@ -42,6 +43,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.LongSupplier;
 import javax.annotation.Nullable;
@@ -136,6 +138,11 @@ public class MilestoneTracker
 	private Journal journal = Journal.empty();
 	private KnownProgress known = journal.getKnown();
 	private boolean dirty;
+	// Får en oföränderlig kopia när profilen laddats och när en milstolpe tillkommit.
+	private volatile Consumer<JournalView> listener = view ->
+	{
+	};
+	private boolean milestonesChanged;
 
 	// Tick inloggad på samma profil. Innan SYNC_TICKS har gått läses inget.
 	private int stableTicks;
@@ -219,6 +226,20 @@ public class MilestoneTracker
 	}
 
 	/**
+	 * Lyssnaren anropas på klienttråden.
+	 */
+	public void setListener(Consumer<JournalView> listener)
+	{
+		this.listener = listener;
+	}
+
+	private void publish()
+	{
+		milestonesChanged = false;
+		listener.accept(new JournalView(profileKey, journal.getStatus(), journal.getMilestones()));
+	}
+
+	/**
 	 * När pluginet slås på.
 	 *
 	 * @param loggedIn om man redan är inloggad, så att det här inte är en ny inloggning
@@ -238,6 +259,7 @@ public class MilestoneTracker
 		journal = Journal.empty();
 		known = journal.getKnown();
 		dirty = false;
+		milestonesChanged = false;
 		stableTicks = 0;
 		lastXp = null;
 		statsChanged = true;
@@ -294,6 +316,7 @@ public class MilestoneTracker
 			known = journal.getKnown();
 			freshFlags = known.getDiaries().isEmpty();
 			freshQuests = known.getQuests().isEmpty();
+			publish();
 		}
 		if (collectionLog != null)
 		{
@@ -329,11 +352,19 @@ public class MilestoneTracker
 			dirty = false;
 			store.save(profileKey, journal);
 		}
+		if (milestonesChanged)
+		{
+			publish();
+		}
 	}
 
 	private void add(String key, long time, boolean discovered, @Nullable String name)
 	{
-		dirty |= journal.add(new Milestone(key, time, discovered, name));
+		if (journal.add(new Milestone(key, time, discovered, name)))
+		{
+			milestonesChanged = true;
+			dirty = true;
+		}
 	}
 
 	private void readSkills(long now)
@@ -459,7 +490,7 @@ public class MilestoneTracker
 				Set<String> wrong = new HashSet<>();
 				LEVELS.stream().filter(milestone -> milestone > level)
 					.forEach(milestone -> wrong.add(Milestone.skillKey(skill, milestone)));
-				journal.removeIf(milestone -> wrong.contains(milestone.getKey()));
+				milestonesChanged |= journal.removeIf(milestone -> wrong.contains(milestone.getKey()));
 			}
 		});
 		dirty = true;

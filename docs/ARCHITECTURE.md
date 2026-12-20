@@ -14,7 +14,8 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `CollectionLogTracker` (med reglerna i `CollectionLogReader` och loggens uppbyggnad i `CollectionLogCatalog`/`CollectionLogStructure`), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`, `MilestoneTracker` (kontots milstolpar till äventyrsdagboken). Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault), `CollectionLogCache`, `Journal` + `JournalStore` (äventyrsdagboken). |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen, `QuestReadiness`. |
-| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `ReadyTab`/`ReadyRow`, `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
+| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `ReadyTab`/`ReadyRow`, `CompletedTab`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`), dagboksfönstret (`JournalWindow`, `JournalPanel`, `JournalList`). |
+| `journal` | Äventyrsdagbokens text utan Swing: `JournalDays` (parar ihop milstolpar och mål per dag), `JournalWriter` (meningsmallarna), `JournalView` (oföränderlig kopia till UI:t). |
 | `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
 
 ## 2. Datamodell
@@ -105,8 +106,8 @@ samma räknare. Regler:
 
 Mål som klaras av ett hiscore-värde får alltid ≈-datum; chatt och loot ger exakt datum utanför synkfönstret.
 
-### Äventyrsdagboken (D36–D40)
-Insamlingen finns; texten och fönstret kommer i nästa del. `Milestone` är något kontot klarat, även utan mål, med en
+### Äventyrsdagboken (D36–D40, D42–D43)
+`Milestone` är något kontot klarat, även utan mål, med en
 nyckel i samma form som `TemplateKeys` (plus `catier:HARD`). `KnownProgress` är senast kända läge.
 
 | Milstolpe | Källa | Läses |
@@ -122,7 +123,17 @@ nyckel i samma form som `TemplateKeys` (plus `catier:HARD`). `KnownProgress` är
   spelet meddelade medan man spelade (D26).
 - Första jämförelsen efter inloggning, världsbyte eller profilbyte ger `discovered`: tiden säger när det märktes,
   inte när det hände. Senare ändringar får sin riktiga tid.
-- **Stats** godtas bara när alla skills är rimliga (`isPlausible`), och aldrig i Last Man Standing (`BR_INGAME`).
+- **Stats** godtas bara när alla skills är rimliga (`isPlausible`), och aldrig i Last Man Standing (`BR_INGAME`). En för hög
+  känd nivå rättas efter tre inloggningar i rad (D39).
+
+`MilestoneTracker` lämnar en `JournalView` när profilen laddats och när en milstolpe tillkommit; pluginet tar över den på
+EDT. Fönstret läser bara den och målträdet och sparar aldrig milstolpar. `JournalPanel` räknar om dagarna när
+`GoalManager.revision` eller kopian ändrats, och skriver text bara för månaden som visas. `JournalList` byter bara ut dagar
+som ändrats och håller kvar läspositionen.
+
+`JournalDays` ger varje händelse en nyckel och en `Timing`: `EXACT`, `AWAY` (upptäckt milstolpe), `FOUND` (mål med ≈-datum) eller
+`UNDATED`. Har flera samma nyckel vinner den säkraste tiden. `JournalWriter` väljer mall ur datum, meningstyp och första
+händelsens nyckel. **Ändras mallarnas antal eller ordning får gamla dagar ny text.**
 
 ### Fästa mål (`PinnedGoals`, D20)
 Ordnad lista med mål-id:n per profil, högst `PinnedGoals.MAX` (5), sparad som `pinnedIds` i
@@ -155,7 +166,7 @@ RuneLite-events (klienttråd)
       → SkillTracker, ItemTracker, AchievementTracker, CollectionLogTracker (markerar ändrat)
   GameTick → trackers läser → GameSnapshot (xp, items, achievements, collection log)
       → SwingUtilities.invokeLater → GoalManager.updateGameData(profil, snapshot)   [EDT]
-  GameTick → MilestoneTracker → JournalStore (stannar på klienttråden)
+  GameTick → MilestoneTracker → JournalStore (klienttråden), och JournalView → invokeLater → JournalWindow [EDT]
   ChatMessage → även ItemTracker (svar på Check) och CollectionLogTracker (nytt föremål)
   ChatMessage → KillCountMessages → invokeLater → GoalManager.recordChatCount       [EDT]
   NpcLootReceived → invokeLater → GoalManager.recordNpcKill                         [EDT]
@@ -208,7 +219,7 @@ All lagring går via `ConfigManager`, grupp `gielinorgoals` (`GielinorGoalsConfi
 | `adventureJournal` | RS-profil | `Journal` med egen `version` (1): milstolpar och senast kända läge (skrivs av `MilestoneTracker`) |
 | `adventureJournalCorruptBackup` | RS-profil | rådata från en dagbok som inte gick att läsa |
 | `customTemplates` (+ `customTemplatesCorrupt`) | global | egna templates, samma format som handplockade |
-| `mapWindowBounds` m.fl. | global | dolda config-poster för kartfönstret |
+| `mapWindowBounds`, `journalWindowBounds` m.fl. | global | dolda config-poster för fönstren |
 
 En fil med **högre** schemaversion än pluginet känner till laddas skrivskyddad i stället för att
 sparas över (därför höjs versionen även för rena fälttillägg). Detsamma gäller dagboken, som har en egen version

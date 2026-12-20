@@ -26,7 +26,7 @@ Sammanfattat per milstolpe ur git-historiken (2026-11-20 – 2026-11-24).
 
 - Collection log (issue #6): egna måltyper, läsning av loggen och templates (issue #17). Testat i spelet, utom popupen
   för ett helt nytt loggföremål.
-- Äventyrsdagbok (issue #13): insamling och lagring av milstolpar är byggda men inte testade i spelet. Text och fönster återstår.
+- Äventyrsdagbok (issue #13): insamling, text och fönster är byggda men inte testade i spelet.
 - Testperiod: produktägaren testar i spelet och rapporterar via issues.
 - Processdokumentation (den här grenen `docs/process`).
 - Verifiering av handplockad template-data (`template-verification.md`).

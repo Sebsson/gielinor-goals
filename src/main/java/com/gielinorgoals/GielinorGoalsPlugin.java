@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals;
 
+import com.gielinorgoals.journal.JournalDays;
+import com.gielinorgoals.journal.JournalView;
 import com.gielinorgoals.model.DiaryJournal;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.NextGoals;
@@ -32,7 +34,9 @@ import com.gielinorgoals.template.QuestReadiness;
 import com.gielinorgoals.template.QuestRequirementsDb;
 import com.gielinorgoals.tracking.AccountStatus;
 import com.gielinorgoals.tracking.AchievementTracker;
+import com.gielinorgoals.tracking.CollectionLogCatalog;
 import com.gielinorgoals.tracking.CollectionLogSnapshot;
+import com.gielinorgoals.tracking.CollectionLogStructure;
 import com.gielinorgoals.tracking.CollectionLogTracker;
 import com.gielinorgoals.tracking.DiaryJournalParser;
 import com.gielinorgoals.model.KillCountRequirement;
@@ -49,6 +53,7 @@ import com.gielinorgoals.ui.GoalCompletedOverlay;
 import com.gielinorgoals.ui.GoalCompletionNotifier;
 import com.gielinorgoals.ui.DialogServices;
 import com.gielinorgoals.ui.GoalMapWindow;
+import com.gielinorgoals.ui.JournalWindow;
 import com.gielinorgoals.ui.NextGoalOverlay;
 import com.gielinorgoals.ui.PinnedGoalInfoBoxes;
 import com.gielinorgoals.ui.PinnedGoalsDisplay;
@@ -71,6 +76,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
@@ -148,6 +154,9 @@ public class GielinorGoalsPlugin extends Plugin
 	private MilestoneTracker milestoneTracker;
 
 	@Inject
+	private CollectionLogCatalog collectionLogCatalog;
+
+	@Inject
 	private Client client;
 
 	@Inject
@@ -207,6 +216,10 @@ public class GielinorGoalsPlugin extends Plugin
 	private NavigationButton navigationButton;
 	// Skapas första gången kartan öppnas. EDT.
 	private GoalMapWindow mapWindow;
+	// Skapas första gången dagboken öppnas. EDT.
+	private JournalWindow journalWindow;
+	// Senaste kopian av milstolparna från klienttråden. EDT.
+	private JournalView journalView;
 	private BufferedImage pluginIcon;
 
 	// Senaste data från varje tracker; används bara på klienttråden.
@@ -220,6 +233,8 @@ public class GielinorGoalsPlugin extends Plugin
 	{
 		panel = injector.getInstance(GielinorGoalsPanel.class);
 		panel.setOpenMap(this::openMap);
+		panel.setOpenJournal(this::openJournal);
+		milestoneTracker.setListener(view -> SwingUtilities.invokeLater(() -> onJournalChanged(view)));
 		injector.getInstance(DialogServices.class).setMapOpener(this::showOnMap);
 		goalManager.setListener(this::onGoalsChanged);
 		goalManager.setCompletionListener(this::announceCompleted);
@@ -276,6 +291,14 @@ public class GielinorGoalsPlugin extends Plugin
 		{
 			mapWindow.close();
 			mapWindow = null;
+		}
+		milestoneTracker.setListener(view ->
+		{
+		});
+		if (journalWindow != null)
+		{
+			journalWindow.close();
+			journalWindow = null;
 		}
 		injector.getInstance(DialogServices.class).setMapOpener(id ->
 		{
@@ -569,6 +592,10 @@ public class GielinorGoalsPlugin extends Plugin
 		{
 			mapWindow.refresh();
 		}
+		if (journalWindow != null)
+		{
+			journalWindow.refresh();
+		}
 		achievementTracker.setWatched(WatchedAchievements.from(goalManager.getTree(),
 			questId -> QuestReadiness.prerequisites(questRequirements, questId)));
 		requestHiscoresForNewGoals();
@@ -683,6 +710,40 @@ public class GielinorGoalsPlugin extends Plugin
 				injector.getInstance(DialogServices.class), pluginIcon);
 		}
 		return mapWindow;
+	}
+
+	// Knappen "Journal" i Completed-fliken. EDT.
+	private void openJournal()
+	{
+		if (journalWindow == null)
+		{
+			journalWindow = new JournalWindow(goalManager, () -> journalView, new JournalDays.Names()
+			{
+				@Override
+				public String quest(int questId)
+				{
+					Quest quest = AchievementTracker.questsById().get(questId);
+					return quest == null ? null : quest.getName();
+				}
+
+				@Override
+				public int logItem(int itemId)
+				{
+					CollectionLogStructure structure = collectionLogCatalog.structureIfRead();
+					return structure == null ? -1 : structure.canonical(itemId);
+				}
+			}, config, configManager, pluginIcon);
+		}
+		journalWindow.open();
+	}
+
+	private void onJournalChanged(JournalView view)
+	{
+		journalView = view;
+		if (journalWindow != null)
+		{
+			journalWindow.refresh();
+		}
 	}
 
 	@Subscribe

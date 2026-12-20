@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -88,7 +89,7 @@ class CompletedTab extends JPanel
 	private final String approxPrefix;
 
 	CompletedTab(GoalManager goalManager, GielinorGoalsConfig config, DialogServices services,
-		Consumer<String> showInTree)
+		Consumer<String> showInTree, Runnable openJournal)
 	{
 		this.goalManager = goalManager;
 		this.config = config;
@@ -105,6 +106,12 @@ class CompletedTab extends JPanel
 		top.setOpaque(false);
 		top.add(statsLabel, BorderLayout.NORTH);
 		top.add(buildFilters(), BorderLayout.CENTER);
+		// Alltid synlig: dagboken har även milstolpar utan mål.
+		JButton journalButton = new JButton("Journal");
+		journalButton.setFocusPainted(false);
+		journalButton.setToolTipText("Read your adventure journal, with the milestones of your account");
+		journalButton.addActionListener(e -> openJournal.run());
+		top.add(journalButton, BorderLayout.SOUTH);
 
 		add(top, BorderLayout.NORTH);
 		add(buildList(), BorderLayout.CENTER);

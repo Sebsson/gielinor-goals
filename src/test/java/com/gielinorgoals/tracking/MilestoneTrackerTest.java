@@ -1,11 +1,13 @@
 package com.gielinorgoals.tracking;
 
+import com.gielinorgoals.journal.JournalView;
 import com.gielinorgoals.model.CombatAchievementTier;
 import com.gielinorgoals.model.DiaryArea;
 import com.gielinorgoals.model.DiaryTier;
 import com.gielinorgoals.model.Milestone;
 import com.gielinorgoals.persistence.JournalStore;
 import com.google.gson.Gson;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -655,5 +657,26 @@ public class MilestoneTrackerTest
 
 		assertEquals(List.of("catier:ELITE"), keys(MAIN));
 		assertFalse(milestones(MAIN).get(0).isDiscovered());
+	}
+
+	@Test
+	public void listenersGetACopyThatNeverChanges()
+	{
+		List<JournalView> views = new ArrayList<>();
+		tracker.setListener(views::add);
+		account.level(Skill.COOKING, 69);
+		sync(MAIN);
+		assertEquals(1, views.size());
+		assertEquals(MAIN, views.get(0).getProfileKey());
+
+		train(Skill.COOKING, 70);
+		ticks(MAIN, 3);
+		assertEquals("only when a milestone is added", 2, views.size());
+		assertTrue(views.get(0).getMilestones().isEmpty());
+		assertEquals(1, views.get(1).getMilestones().size());
+
+		sync(ALT);
+		assertEquals(ALT, views.get(2).getProfileKey());
+		assertTrue(views.get(2).getMilestones().isEmpty());
 	}
 }

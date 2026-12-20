@@ -276,7 +276,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   4. Mål med ≈-datum berättas i en egen mening om att de upptäcktes den dagen. Dagens alla händelser finns i en ihopfälld lista.
 - **Datum:** 2026-12-20
 - **Varför:** "Diary" förväxlas med Achievement Diaries. Lägre nivåer kommer flera om dagen på ett nytt konto.
-- **Konsekvens:** Milstolpar sparas för sig och målen läses ur trädet, så de paras ihop när texten byggs. Bara det egna kontot, och inget skickas ut. Punkt 1, 3 och 4 byggs i nästa del.
+- **Konsekvens:** Milstolpar sparas för sig och målen läses ur trädet, så de paras ihop när texten byggs. Bara det egna kontot, och inget skickas ut.
 
 ### D37. Milstolpar som pluginet missat berättas utan dag
 - **Beslut:** Senast kända läge sparas per profil. Det som skiljer vid inloggningen (mobilen, pluginet avstängt, synkfönstret) blir en milstolpe märkt som upptäckt. Första läsningen av en profil, eller av något utan känt läge, berättar inget. Ett loggföremål upptäcks bara om det var känt som saknat.
@@ -313,3 +313,19 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-20
 - **Varför:** Hiscores säger inte när antalet nåddes, och dagboken skulle annars berätta det som dagens händelse.
 - **Konsekvens:** Popupen kommer som förut. Mål som redan klarats så behåller sitt gamla datum.
+
+### D42. Dagbokens text väljs ur datum och händelse
+- **Beslut:**
+  1. Varje mening väljer mall ur datumet, meningstypen och sin första händelse. Ingen slump, och valet sparas inte.
+  2. Högst tre namn per sort, sedan "and 4 more". Upptäckta milstolpar har en egen mening, "While I was away from these pages, I …", och skrivs med antal när de är fler än sex.
+  3. Mål med ≈-datum står sist: "… already behind me, though I can't say since when". Mål utan datum ligger på en egen sida, "Before this journal".
+  4. Samma sak berättas en gång. Säkrast tid vinner: milstolpe med tid, mål med exakt datum, upptäckt milstolpe, mål med ≈-datum, mål utan datum. Ett föremålsmål räknas som samma sak som loggföremålet bara samma dag.
+- **Datum:** 2026-12-20
+- **Varför:** En gammal dag ska läsas likadant varje gång, och en ny händelse ska inte ändra ordvalet i dagens andra meningar.
+- **Konsekvens:** Ändras antalet mallar eller deras ordning får gamla dagar ny text; ett test låser en av dem. Byter man tidszon kan händelser nära midnatt byta dag, precis som i Completed.
+
+### D43. Dagboksfönstret visar en månad i taget
+- **Beslut:** Nyaste dagen först, med en månad i taget. Vald månad, läsposition och utfällda listor behålls när något nytt händer, men nollställs vid profilbyte. All text från mål och milstolpar visas i textfält som inte kan tolka HTML.
+- **Datum:** 2026-12-20
+- **Varför:** Ett fullt konto har flera års dagar. Måltitlar kan komma från importerade templates.
+- **Konsekvens:** Utfällda listor och vald månad sparas inte. Dagboken går att läsa först när man varit inloggad, eftersom klienttråden laddar den då.
