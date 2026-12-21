@@ -261,7 +261,7 @@ Produktägaren har testat deposit box i spelet och den fungerar (2026-12-19). **
 ## 15. Plank sack och förvaringar med Check
 
 Ha ett item-mål för något som varje förvaring innehåller. Målets tooltip ska visa *"Use Check on your … to
-count what is in it."* (inte för plankor).
+count what is in it."* tills du använt Check (inte för plankor), se §19.
 
 **Plank sack**
 - [ ] Fyll och töm säcken → målets antal är oförändrat.
@@ -445,6 +445,60 @@ läge hinner läsas. Klicka på **+ All … events** för att se vad som samlats
 - [ ] Slå av pluginet med fönstret öppet → fönstret stängs.
 
 **Utforskande frågor:** Låter texten som en dagbok? Upprepar den sig för mycket? Är något för torrt eller för pratigt?
+
+## 19. Förvaringar vid insamling (issue #22)
+
+**Debug-loggen.** Dev-klienten (`.\gradlew.bat run`) startar redan med `--debug`, så raderna skrivs i terminalen
+och i `%USERPROFILE%\.runelite\logs\client.log` (med några minuters fördröjning). Sök på `CheckedStorages`.
+Raderna som behövs för att rätta mönstren:
+- `Unknown item in gathering message for …: <text>` – mönstret känns igen, men inte föremålet.
+- `… XP with an open … but no known gathering message: [<tickets meddelanden>]` – XP kom men inget känt
+  meddelande. Skriv av meddelandet som hör till fångsten.
+- `Not counted as gathered into … (<orsak>): <text>` – meddelandet kändes igen men räknades inte.
+
+Ha ett item-mål för det du samlar, och håll musen över det för att se antalet. Börja varje del med **Check**.
+
+**Log basket och forestry basket**
+- [ ] Stängd korg med innehåll: hugg några stockar till inventory → antalet ökar med en per stock, och korgens
+      innehåll ligger kvar.
+- [ ] Stängd, full korg (28): hugg tills inventory är fullt → antalet är 28 + inventory.
+- [ ] Öppen korg som inte är full: hugg → antalet ökar med en per stock, ungefär ett tick efter stocken.
+- [ ] Öppen korg som är full: hugg → stockarna hamnar i inventory och räknas en gång.
+- [ ] Fullt inventory och full korg → antalet stämmer med Check efteråt.
+- [ ] Svara **Yes** på att tömma korgen efter Check → antalet är oförändrat.
+- [ ] Infernal axe → korgens innehåll slutar räknas (känd begränsning). Det som hamnar i inventory räknas.
+- [ ] Hugg utan Check efter inloggning → bara inventory räknas, och tipset om Check syns.
+- [ ] **Check** → tipset om Check försvinner. Lägg korgen i banken → tipset kommer tillbaka.
+- [ ] Tom korg: Check (`The basket is empty`) → tipset försvinner, och en öppen korg räknar sedan det den samlar.
+
+**Fish barrel**
+- [ ] Stängd: fiska → antalet ökar med en per fisk.
+- [ ] Öppen: fiska → antalet ökar med en per fisk. Full tunna → fisken räknas en gång i inventory.
+
+**Coal bag**
+- [ ] Stängd: bryt kol → antalet ökar. Öppen: bryt kol → antalet ökar tills påsen är full.
+- [ ] Smält en bar → påsens innehåll slutar räknas (känd begränsning, även för smide vid städ).
+
+**Gem bag**
+- [ ] Öppen: bryt tills en gem hittas → den räknas. Stängd → gemen räknas i inventory.
+
+**Herb sack**
+- [ ] Stängd: plocka upp en ört → antalet ökar, och säckens innehåll ligger kvar.
+- [ ] Öppen: plocka upp en ört → räknas inte förrän nästa Check (känd begränsning).
+
+**Alla förvaringar: bank**
+- [ ] Ta ut och sätt in samma sorts föremål i banken → antalet är oförändrat.
+- [ ] Töm förvaringen i banken → antalet är oförändrat.
+- [ ] Woodcutting Leprechaun lämnar stockar i banken, öppna banken → stockarna räknas en gång.
+
+**Texter att bekräfta** (skriv av den exakta texten om något inte räknas):
+
+| Förvaring | Väntad text |
+|---|---|
+| Log basket | `You get some yew logs.` |
+| Fish barrel | `You catch a shark!` / `You catch some shrimps.` |
+| Coal bag | `You manage to mine some coal.` |
+| Gem bag | `You just found a Diamond!` |
 
 ---
 

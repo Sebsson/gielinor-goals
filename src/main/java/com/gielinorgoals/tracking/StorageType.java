@@ -57,7 +57,8 @@ public enum StorageType
 			ItemID.RAW_CAVEFISH, ItemID.RAW_TETRA, ItemID.RAW_CATFISH, ItemID.RAW_GIANT_CARP,
 			ItemID.AERIAL_FISHING_BLUEGILL, ItemID.AERIAL_FISHING_COMMON_TENCH,
 			ItemID.AERIAL_FISHING_MOTTLED_EEL, ItemID.AERIAL_FISHING_GREATER_SIREN),
-		EnumSet.noneOf(Skill.class)),
+		EnumSet.noneOf(Skill.class),
+		Set.of(ItemID.FISH_BARREL_OPEN, ItemID.FISH_SACK_BARREL_OPEN), Skill.FISHING),
 	// Eldar, fällor och bikupor kan ta stockar direkt ur korgen.
 	LOG_BASKET("log basket", "basket", 28, 28, List.of("log basket", "forestry basket"),
 		Set.of(ItemID.LOG_BASKET_CLOSED, ItemID.LOG_BASKET_OPEN,
@@ -66,17 +67,20 @@ public enum StorageType
 			ItemID.MAPLE_LOGS, ItemID.MAHOGANY_LOGS, ItemID.ARCTIC_PINE_LOG, ItemID.YEW_LOGS, ItemID.MAGIC_LOGS,
 			ItemID.REDWOOD_LOGS, ItemID.ROSEWOOD_LOGS, ItemID.IRONWOOD_LOGS, ItemID.CAMPHOR_LOGS,
 			ItemID.BLISTERWOOD_LOGS, ItemID.JUNIPER_LOGS, ItemID.HOLLOW_BARK),
-		EnumSet.of(Skill.FIREMAKING, Skill.HUNTER, Skill.CONSTRUCTION)),
+		EnumSet.of(Skill.FIREMAKING, Skill.HUNTER, Skill.CONSTRUCTION),
+		Set.of(ItemID.LOG_BASKET_OPEN, ItemID.FORESTRY_BASKET_OPEN), Skill.WOODCUTTING),
 	// Ugnar och Superheat Item tar kol direkt ur påsen. Rymmer 27, eller 36 med smithing cape.
 	COAL_BAG("coal bag", "coal bag", 36, 36, List.of("coal bag"),
 		Set.of(ItemID.COAL_BAG, ItemID.COAL_BAG_OPEN),
 		Set.of(ItemID.COAL),
-		EnumSet.of(Skill.SMITHING)),
+		EnumSet.of(Skill.SMITHING),
+		Set.of(ItemID.COAL_BAG_OPEN), Skill.MINING),
 	GEM_BAG("gem bag", "gem bag", 60, 300, List.of("gem bag"),
 		Set.of(ItemID.GEM_BAG, ItemID.GEM_BAG_OPEN),
 		Set.of(ItemID.UNCUT_SAPPHIRE, ItemID.UNCUT_EMERALD, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND,
 			ItemID.UNCUT_DRAGONSTONE),
-		EnumSet.noneOf(Skill.class)),
+		EnumSet.noneOf(Skill.class),
+		Set.of(ItemID.GEM_BAG_OPEN), Skill.MINING),
 	HERB_SACK("herb sack", "herb sack", 30, 450, List.of("herb sack"),
 		Set.of(ItemID.SLAYER_HERB_SACK, ItemID.SLAYER_HERB_SACK_OPEN,
 			ItemID.SLAYER_HERB_SACK_SILK, ItemID.SLAYER_HERB_SACK_SILK_OPEN),
@@ -85,7 +89,8 @@ public enum StorageType
 			ItemID.UNIDENTIFIED_IRIT, ItemID.UNIDENTIFIED_AVANTOE, ItemID.UNIDENTIFIED_KWUARM,
 			ItemID.UNIDENTIFIED_HUASCA, ItemID.UNIDENTIFIED_SNAPDRAGON, ItemID.UNIDENTIFIED_CADANTINE,
 			ItemID.UNIDENTIFIED_LANTADYME, ItemID.UNIDENTIFIED_DWARF_WEED, ItemID.UNIDENTIFIED_TORSTOL),
-		EnumSet.noneOf(Skill.class));
+		// Upplockade örter i en öppen säck ger ingen känd signal, så de räknas inte (D44).
+		EnumSet.noneOf(Skill.class), Set.of(), null);
 
 	private static final int SILKLINED_PER_HERB = 100;
 
@@ -105,9 +110,16 @@ public enum StorageType
 	// XP i de här skillsen kan betyda att innehåll förbrukats direkt ur förvaringen.
 	@Getter
 	private final Set<Skill> consumingSkills;
+	// Öppna varianter, som själva samlar det som fångas, huggs eller bryts (D44).
+	@Getter
+	private final Set<Integer> openIds;
+	// Skillen som ger XP när den öppna förvaringen samlar något; null = räknas inte.
+	@Getter
+	@Nullable
+	private final Skill gatheringSkill;
 
 	StorageType(String label, String messageName, int maxPerItem, int maxTotal, List<String> itemNames, Set<Integer> itemIds,
-		Set<Integer> contentIds, Set<Skill> consumingSkills)
+		Set<Integer> contentIds, Set<Skill> consumingSkills, Set<Integer> openIds, @Nullable Skill gatheringSkill)
 	{
 		this.label = label;
 		this.messageName = messageName;
@@ -117,6 +129,8 @@ public enum StorageType
 		this.itemIds = itemIds;
 		this.contentIds = contentIds;
 		this.consumingSkills = consumingSkills;
+		this.openIds = openIds;
+		this.gatheringSkill = gatheringSkill;
 	}
 
 	/**

@@ -29,6 +29,7 @@ import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.tracking.StorageType;
+import java.util.Set;
 import javax.annotation.Nullable;
 
 /**
@@ -54,14 +55,18 @@ final class UiText
 	 * Hover-radernas tips om vad spelaren själv måste öppna eller kontrollera för att målet ska
 	 * räknas rätt, som HTML med en inledande radbrytning per tips. Tom om det inte finns något.
 	 */
-	static String readHintsHtml(Goal goal, @Nullable GoalProgress progress)
+	static String readHintsHtml(Goal goal, @Nullable GoalProgress progress, Set<String> knownStorages)
 	{
 		StringBuilder html = new StringBuilder();
 		if (goal.getRequirement() instanceof ItemRequirement && !goal.isCompleted())
 		{
-			// Innehållet kan bara läsas när spelaren själv kontrollerar förvaringen (D22).
+			// Innehållet kan bara läsas när spelaren själv kontrollerar förvaringen (D22); är det känt behövs inget (D44).
 			for (StorageType storage : StorageType.holding(((ItemRequirement) goal.getRequirement()).countedItemIds()))
 			{
+				if (knownStorages.contains(storage.name()))
+				{
+					continue;
+				}
 				html.append("<br><i>Use Check on your ").append(storage.getLabel())
 					.append(" to count what is in it.</i>");
 			}

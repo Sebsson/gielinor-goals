@@ -26,7 +26,9 @@ package com.gielinorgoals.tracking;
 
 import com.gielinorgoals.model.GameData;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.Value;
 import net.runelite.api.QuestState;
@@ -50,6 +52,20 @@ public class GameSnapshot implements GameData
 		Map<Integer, Long> totals;
 		@Nullable
 		Long bankSeenAt;
+		// Förvaringarna vars innehåll är känt efter Check (D44).
+		Set<StorageType> knownStorages;
+
+		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt)
+		{
+			this(totals, bankSeenAt, Collections.emptySet());
+		}
+
+		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt, Set<StorageType> knownStorages)
+		{
+			this.totals = totals;
+			this.bankSeenAt = bankSeenAt;
+			this.knownStorages = Collections.unmodifiableSet(knownStorages);
+		}
 	}
 
 	private final Map<Skill, Long> xp;
@@ -121,6 +137,14 @@ public class GameSnapshot implements GameData
 	public Long getBankSeenAt()
 	{
 		return items.getBankSeenAt();
+	}
+
+	@Override
+	public Set<String> getKnownStorages()
+	{
+		Set<String> names = new HashSet<>();
+		items.getKnownStorages().forEach(type -> names.add(type.name()));
+		return names;
 	}
 
 	@Nullable

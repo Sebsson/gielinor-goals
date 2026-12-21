@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.model;
 
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
@@ -64,6 +65,12 @@ public final class CompletionOverlay implements GameData
 	public Long getBankSeenAt()
 	{
 		return base.getBankSeenAt();
+	}
+
+	@Override
+	public Set<String> getKnownStorages()
+	{
+		return base.getKnownStorages();
 	}
 
 	@Nullable

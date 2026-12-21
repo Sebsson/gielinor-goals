@@ -112,13 +112,24 @@ public class CheckedStoragesTest
 	}
 
 	@Test
-	public void missedEmptyingIsNeverCountedTwice()
+	public void missedEmptyingIntoTheBankIsNeverCountedTwice()
 	{
 		checkSharks(28);
-		// Ingen känd signal om tömningen, men fiskarna dyker upp i banken, i två omgångar.
+		// Ingen känd signal om tömningen, men fiskarna dyker upp i banken, i två omgångar (D44: ökningar i
+		// banken dras alltid av).
+		assertEquals(Map.of(SHARK, 28L), tickWithBank(Map.of(), Map.of(SHARK, 10L)));
+		assertEquals(Map.of(SHARK, 28L), tickWithBank(Map.of(), Map.of(SHARK, 28L)));
+		assertEquals(Map.of(SHARK, 30L), tickWithBank(Map.of(), Map.of(SHARK, 30L)));
+	}
+
+	@Test
+	public void missedEmptyingAfterAnUnknownClickIsNeverCountedTwice()
+	{
+		checkSharks(28);
+		// Ett klick vi inte känner till, och fiskarna dyker upp i inventory, i två omgångar.
+		click("Unload", "Strange machine", -1);
 		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 10L)));
 		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 28L)));
-		assertEquals(Map.of(SHARK, 30L), tick(Map.of(SHARK, 30L)));
 	}
 
 	@Test
@@ -272,8 +283,12 @@ public class CheckedStoragesTest
 		click("Empty", "Coal bag", ItemID.COAL_BAG);
 		storages.onMessage("The coal bag still contains 17 pieces of coal.");
 		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of(ItemID.COAL, 10L)));
-		// Senare ökningar dras av som vanligt.
+		// Ökningar strax efter klicket kan vara en till tömning och dras av.
 		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of(ItemID.COAL, 15L)));
+		assertEquals(Map.of(ItemID.COAL, 27L), tick(Map.of(ItemID.COAL, 15L)));
+		// Därefter är en ökning vanlig insamling, och påsens 12 ligger kvar (D44).
+		click("Mine", "Coal rocks", -1);
+		assertEquals(Map.of(ItemID.COAL, 28L), tick(Map.of(ItemID.COAL, 16L)));
 	}
 
 	@Test

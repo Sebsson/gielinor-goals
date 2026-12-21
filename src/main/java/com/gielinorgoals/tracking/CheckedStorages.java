@@ -24,11 +24,13 @@
  */
 package com.gielinorgoals.tracking;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -36,6 +38,7 @@ import java.util.function.IntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
+import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.InterfaceID;
@@ -44,14 +47,14 @@ import net.runelite.client.util.Text;
 
 /**
  * Innehållet i fish barrel, log basket, coal bag, gem bag och herb sack (D22), läst ur spelets svar på
- * "Check". Det spelaren själv flyttar dit från inventory läggs till ({@link StorageFills}). I övrigt räknas
- * innehållet aldrig upp löpande, och det sparas aldrig.
+ * "Check". Det spelaren själv flyttar dit från inventory läggs till ({@link StorageFills}), liksom det en
+ * öppen förvaring samlar medan innehållet är känt (D44). Innehållet sparas aldrig.
  * <p>
  * Är innehållet osäkert räknas det inte: hellre för lågt än för högt, eftersom klara mål inte öppnas
  * igen (D14). Därför glöms det vid alla menyval som kan ta ut något, vid XP i skills som förbrukar ur
  * förvaringen, vid död och när förvaringen inte längre bärs. Som skyddsnät minskar innehållet lika
- * mycket som samma föremål ökar någon annanstans ({@link #addTo}), så att ett föremål
- * aldrig räknas två gånger även om en tömning missas. Klienttråden.
+ * mycket som samma föremål ökar i banken, seed vault eller lastrummet, eller i inventory strax efter ett
+ * klick som kan flytta föremål ({@link #addTo}). Vanlig insamling till inventory räknas direkt. Klienttråden.
  */
 @Slf4j
 class CheckedStorages
@@ -81,6 +84,22 @@ class CheckedStorages
 	private static final String ENTRY_START = "(?=\\b\\d+ ?x )";
 	// Så länge efter ett klick på Check som svaret väntas, i ticks.
 	private static final int CHECK_TICKS = 5;
+	// Så länge efter ett okänt klick som en ökning i inventory kan komma från en förvaring, i ticks (D44).
+	private static final int UNKNOWN_CLICK_TICKS = 3;
+
+	// Fångstmeddelanden när en öppen förvaring samlar (D44). Grupp 1 är föremålets namn. Texterna kommer från
+	// OSRS Wiki och ska bekräftas i spelet; okända texter loggas med log.debug (TESTGUIDE §19).
+	private static final Pattern LOGS_GATHERED = Pattern.compile("^You get some ([A-Za-z' -]+?)\\.?$");
+	private static final Pattern FISH_GATHERED = Pattern.compile("^You catch (?:a|an|some) ([A-Za-z' -]+?)[.!]?$");
+	private static final Pattern COAL_GATHERED = Pattern.compile("^You manage to mine some (coal)\\.?$");
+	private static final Pattern GEM_GATHERED = Pattern.compile("^You just found (?:a|an) ([A-Za-z ]+?)!?$");
+	private static final Map<StorageType, Pattern> GATHERED = Map.of(
+		StorageType.LOG_BASKET, LOGS_GATHERED,
+		StorageType.FISH_BARREL, FISH_GATHERED,
+		StorageType.COAL_BAG, COAL_GATHERED,
+		StorageType.GEM_BAG, GEM_GATHERED);
+	// Högst så många meddelanden per tick sparas för felsökningen.
+	private static final int MAX_LOGGED_MESSAGES = 20;
 
 	private final IntFunction<String> itemName;
 	private final StorageFills fills = new StorageFills();
@@ -108,6 +127,31 @@ class CheckedStorages
 	private Map<Integer, Long> previousCarried = Collections.emptyMap();
 	// Förvaringar vars innehåll lästs sedan förra summeringen. Svaret kan redan innehålla det som fylldes på.
 	private final Set<StorageType> justRead = EnumSet.noneOf(StorageType.class);
+	// Ticks kvar då en ökning i inventory kan komma från en förvaring, efter ett okänt klick. Räknas ner vid
+	// varje tick, även när ingen summering görs; unknownClickWindow säger om det här ticket omfattas.
+	private int unknownClickTicks;
+	private boolean unknownClickWindow;
+
+	// Fångster, XP och meddelanden som kommit sedan förra ticket; flyttas till tick-fälten vid varje tick, så
+	// att inget hänger kvar till ett senare tick om summeringen uteblir.
+	private List<Gathered> gatheredNow = new ArrayList<>();
+	private Set<Skill> xpNow = EnumSet.noneOf(Skill.class);
+	private List<String> messagesNow = new ArrayList<>();
+	private List<Gathered> tickGathered = Collections.emptyList();
+	private Set<Skill> tickXp = Collections.emptySet();
+	private List<String> tickMessages = Collections.emptyList();
+	// Fångster som godkändes vid förra summeringen och räknas om föremålet inte heller dyker upp någon annanstans
+	// vid nästa. toConfirm är de som prövas vid det här tickets summering.
+	private List<Gathered> pendingGathered = new ArrayList<>();
+	private List<Gathered> toConfirm = Collections.emptyList();
+
+	@Value
+	private static class Gathered
+	{
+		StorageType type;
+		int itemId;
+		String text;
+	}
 
 	/**
 	 * @param itemName föremålets namn i spelet för ett item-id
@@ -128,6 +172,16 @@ class CheckedStorages
 		coalExact = false;
 		fills.reset();
 		justRead.clear();
+		unknownClickTicks = 0;
+		unknownClickWindow = false;
+		gatheredNow.clear();
+		xpNow.clear();
+		messagesNow.clear();
+		tickGathered = Collections.emptyList();
+		tickXp = Collections.emptySet();
+		tickMessages = Collections.emptyList();
+		pendingGathered.clear();
+		toConfirm = Collections.emptyList();
 	}
 
 	/**
@@ -150,6 +204,7 @@ class CheckedStorages
 		{
 			// Används förvaringen på något annat än dess innehåll kan den tömmas.
 			fills.onItemsMayLeave();
+			unknownClickTicks = UNKNOWN_CLICK_TICKS;
 			StorageType source = StorageType.ofItemName(cleanTarget.substring(0, arrow));
 			if (source != null)
 			{
@@ -167,10 +222,16 @@ class CheckedStorages
 		{
 			if (!emptiesAll(action, componentId))
 			{
-				fills.onOtherClick(action, action.equals("use"));
+				boolean selectsItem = action.equals("use");
+				fills.onOtherClick(action, selectsItem);
+				if (StorageFills.mayMoveItems(action, selectsItem))
+				{
+					unknownClickTicks = UNKNOWN_CLICK_TICKS;
+				}
 				return false;
 			}
 			fills.onItemsMayLeave();
+			unknownClickTicks = UNKNOWN_CLICK_TICKS;
 			forgetAll();
 			return true;
 		}
@@ -192,6 +253,7 @@ class CheckedStorages
 			coalEmptied = checked != StorageType.COAL_BAG;
 		}
 		fills.onItemsMayLeave();
+		unknownClickTicks = UNKNOWN_CLICK_TICKS;
 		forget(type);
 		return true;
 	}
@@ -249,6 +311,10 @@ class CheckedStorages
 	void onMessage(String message)
 	{
 		String text = Text.removeTags(message.replace("<br>", " ")).replaceAll("\\s+", " ").trim();
+		if (messagesNow.size() < MAX_LOGGED_MESSAGES)
+		{
+			messagesNow.add(text);
+		}
 
 		Matcher empty = EMPTY.matcher(text);
 		Matcher emptied = EMPTIED.matcher(text);
@@ -257,7 +323,8 @@ class CheckedStorages
 		Matcher gems = GEMS.matcher(text);
 		if (empty.matches())
 		{
-			forget(ofMessageName(empty.group(1)));
+			// Känt tomt, så att det som samlas sedan räknas och Check inte efterfrågas (D44).
+			set(ofMessageName(empty.group(1)), Collections.emptyMap(), text);
 		}
 		else if (emptied.matches())
 		{
@@ -298,10 +365,43 @@ class CheckedStorages
 		{
 			addHerbs(text);
 		}
+		else if (onGathered(text))
+		{
+			return;
+		}
 		else if (checked != null && text.toLowerCase(Locale.ROOT).contains(checked.getMessageName()))
 		{
 			log.debug("Unknown answer to Check on {}: {}", checked, text);
 		}
+	}
+
+	/**
+	 * Ett fångstmeddelande som kan betyda att en öppen förvaring samlat ett föremål. Räknas först vid summeringen.
+	 *
+	 * @return true om meddelandet var ett fångstmeddelande
+	 */
+	private boolean onGathered(String text)
+	{
+		for (Map.Entry<StorageType, Pattern> entry : GATHERED.entrySet())
+		{
+			Matcher matcher = entry.getValue().matcher(text);
+			if (!matcher.matches())
+			{
+				continue;
+			}
+			StorageType type = entry.getKey();
+			Integer itemId = findContent(type, matcher.group(1));
+			if (itemId == null)
+			{
+				log.debug("Unknown item in gathering message for {}: {}", type, text);
+			}
+			else
+			{
+				gatheredNow.add(new Gathered(type, itemId, text));
+			}
+			return true;
+		}
+		return false;
 	}
 
 	private void addHerbs(String text)
@@ -358,10 +458,10 @@ class CheckedStorages
 		return null;
 	}
 
-	// Spelets listor kan sakna "raw" och blanda singular och plural.
+	// Spelets listor och meddelanden kan sakna "raw" och "uncut" och blanda singular och plural.
 	private static String normalize(String name)
 	{
-		return name.toLowerCase(Locale.ROOT).trim().replaceFirst("^raw ", "").replaceFirst("s$", "");
+		return name.toLowerCase(Locale.ROOT).trim().replaceFirst("^(?:raw|uncut) ", "").replaceFirst("s$", "");
 	}
 
 	private static StorageType ofMessageName(String messageName)
@@ -387,6 +487,10 @@ class CheckedStorages
 		{
 			return;
 		}
+		if (before != null)
+		{
+			xpNow.add(skill);
+		}
 		fills.onXpGained(skill);
 		for (StorageType type : StorageType.values())
 		{
@@ -405,6 +509,23 @@ class CheckedStorages
 	void onGameTick(Set<Integer> carried)
 	{
 		fills.onGameTick();
+		unknownClickWindow = unknownClickTicks > 0;
+		unknownClickTicks = Math.max(0, unknownClickTicks - 1);
+		tickGathered = gatheredNow;
+		tickXp = xpNow;
+		tickMessages = messagesNow;
+		gatheredNow = new ArrayList<>();
+		xpNow = EnumSet.noneOf(Skill.class);
+		messagesNow = new ArrayList<>();
+		toConfirm = pendingGathered;
+		pendingGathered = new ArrayList<>();
+		// Summera även när inget annat ändrats, så att fångster prövas och räknas.
+		boolean gatheringXp = Arrays.stream(StorageType.values())
+			.anyMatch(type -> type.getGatheringSkill() != null && tickXp.contains(type.getGatheringSkill()));
+		if (!tickGathered.isEmpty() || !toConfirm.isEmpty() || gatheringXp)
+		{
+			changed = true;
+		}
 		if (herbs != null)
 		{
 			Map<Integer, Long> found = herbs;
@@ -426,9 +547,10 @@ class CheckedStorages
 	}
 
 	/**
-	 * Summerar allt, med skyddsnätet: föremål som dykt upp i inventory, utrustning, bank, seed vault
-	 * eller lastrum sedan förra summeringen kan komma från en förvaring och räknas inte längre där.
-	 * Det spelaren fyllt på från inventory förs över till förvaringen.
+	 * Summerar allt, med skyddsnätet: föremål som dykt upp i bank, seed vault eller lastrum sedan förra
+	 * summeringen kan komma från en förvaring och räknas inte längre där. Detsamma gäller inventory och
+	 * utrustning strax efter ett klick som kan flytta föremål; annars är en ökning där vanlig insamling (D44).
+	 * Det spelaren fyllt på från inventory förs över till förvaringen, och det en öppen förvaring samlat läggs till.
 	 *
 	 * @param carried inventory och utrustning
 	 * @param withoutCargo alla föremål utanför förvaringarna och lastrummet
@@ -438,15 +560,18 @@ class CheckedStorages
 		Map<Integer, Long> cargo, boolean cargoReadable)
 	{
 		Map<Integer, Long> elsewhere = ItemTracker.sum(Arrays.asList(withoutCargo, cargo));
+		Map<Integer, Long> increases = Collections.emptyMap();
 		if (previousWithoutCargo != null)
 		{
 			// Att lastrummet börjar räknas är ingen flytt; jämför då utan det.
 			boolean sameCargo = previousCargoReadable == cargoReadable;
 			Map<Integer, Long> before = sameCargo ? previousElsewhere : previousWithoutCargo;
 			Map<Integer, Long> now = sameCargo ? elsewhere : withoutCargo;
-			removeIncreases(ItemTracker.excess(now, before));
+			increases = ItemTracker.excess(now, before);
+			removeIncreases(unknownClickWindow ? increases : outsideCarried(increases, now, before, carried));
 			addFilled(carried, ItemTracker.excess(before, now));
 		}
+		addGathered(carried.keySet(), increases);
 		justRead.clear();
 		previousCarried = carried;
 		coalExact = false;
@@ -471,6 +596,118 @@ class CheckedStorages
 			contents.put(type, type.fits(filled, carried.keySet()) ? filled : new HashMap<>(moved));
 			log.debug("{} filled with {}", type, moved);
 		});
+	}
+
+	/**
+	 * @return den del av ökningarna som hamnat utanför inventory och utrustning, t.ex. i banken när den öppnas
+	 *     efter en tömning vi inte sett. Insättningar och uttag ändrar inte summan och ger ingen ökning.
+	 */
+	private Map<Integer, Long> outsideCarried(Map<Integer, Long> increases, Map<Integer, Long> now,
+		Map<Integer, Long> before, Map<Integer, Long> carried)
+	{
+		Map<Integer, Long> grown = ItemTracker.excess(ItemTracker.excess(now, carried),
+			ItemTracker.excess(before, previousCarried));
+		Map<Integer, Long> result = new HashMap<>();
+		increases.forEach((id, increase) ->
+		{
+			Long outside = grown.get(id);
+			if (outside != null)
+			{
+				result.put(id, Math.min(increase, outside));
+			}
+		});
+		return result;
+	}
+
+	/**
+	 * Räknar det en öppen förvaring samlat (D44): ett fångstmeddelande som nämner föremålet, XP i
+	 * insamlingsskillen samma tick, förvaringen öppen och buren, känt innehåll, plats kvar, och föremålet har
+	 * inte ökat någon annanstans varken samma tick eller nästa. Varje meddelande ger högst ett föremål.
+	 */
+	private void addGathered(Set<Integer> carried, Map<Integer, Long> increases)
+	{
+		for (Gathered gathered : toConfirm)
+		{
+			String reason = whyNotGathered(gathered, carried, increases);
+			if (reason == null)
+			{
+				Map<Integer, Long> added = new HashMap<>(contents.get(gathered.getType()));
+				added.merge(gathered.getItemId(), 1L, Long::sum);
+				if (gathered.getType().fits(added, carried))
+				{
+					contents.put(gathered.getType(), added);
+					log.debug("{} gathered: {}", gathered.getType(), gathered.getText());
+					continue;
+				}
+				reason = "does not fit";
+			}
+			log.debug("Not counted as gathered into {} ({}): {}", gathered.getType(), reason, gathered.getText());
+		}
+		toConfirm = Collections.emptyList();
+
+		for (Gathered gathered : tickGathered)
+		{
+			Skill skill = gathered.getType().getGatheringSkill();
+			String reason = tickXp.contains(skill) ? whyNotGathered(gathered, carried, increases) : "no " + skill + " XP";
+			if (reason == null)
+			{
+				pendingGathered.add(gathered);
+			}
+			else
+			{
+				log.debug("Not counted as gathered into {} ({}): {}", gathered.getType(), reason, gathered.getText());
+			}
+		}
+
+		// XP utan känt meddelande: visa ticketets meddelanden, så att mönstren kan rättas (TESTGUIDE §19).
+		for (StorageType type : GATHERED.keySet())
+		{
+			if (tickXp.contains(type.getGatheringSkill()) && isOpen(type, carried) && contents.containsKey(type)
+				&& tickGathered.stream().noneMatch(gathered -> gathered.getType() == type))
+			{
+				log.debug("{} XP with an open {} but no known gathering message: {}", type.getGatheringSkill(),
+					type, tickMessages);
+			}
+		}
+		tickGathered = Collections.emptyList();
+		tickXp = Collections.emptySet();
+		tickMessages = Collections.emptyList();
+	}
+
+	@Nullable
+	private String whyNotGathered(Gathered gathered, Set<Integer> carried, Map<Integer, Long> increases)
+	{
+		StorageType type = gathered.getType();
+		if (!contents.containsKey(type))
+		{
+			return "contents unknown";
+		}
+		if (!isOpen(type, carried))
+		{
+			return "not open";
+		}
+		if (justRead.contains(type))
+		{
+			return "just checked";
+		}
+		if (increases.containsKey(gathered.getItemId()))
+		{
+			return "also arrived elsewhere";
+		}
+		return null;
+	}
+
+	private static boolean isOpen(StorageType type, Set<Integer> carried)
+	{
+		return !Collections.disjoint(type.getOpenIds(), carried);
+	}
+
+	/**
+	 * @return förvaringarna vars innehåll är känt, även som tomt
+	 */
+	Set<StorageType> knownStorages()
+	{
+		return contents.isEmpty() ? EnumSet.noneOf(StorageType.class) : EnumSet.copyOf(contents.keySet());
 	}
 
 	private void removeIncreases(Map<Integer, Long> increases)
@@ -555,6 +792,7 @@ class CheckedStorages
 		{
 			herbs = null;
 		}
+		pendingGathered.removeIf(gathered -> gathered.getType() == type);
 		if (contents.remove(type) != null)
 		{
 			changed = true;

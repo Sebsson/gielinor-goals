@@ -709,7 +709,7 @@ class GoalRow extends JPanel
 		{
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));
 		}
-		html.append(UiText.readHintsHtml(goal, progress));
+		html.append(UiText.readHintsHtml(goal, progress, goalManager.getKnownStorages()));
 		if (goal.getRequirement() instanceof KillCountRequirement)
 		{
 			html.append("<br><i>").append(counterSource()).append("</i>");

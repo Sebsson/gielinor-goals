@@ -80,10 +80,20 @@ class StorageFills
 	 */
 	void onOtherClick(String action, boolean selectsItem)
 	{
-		if (!selectsItem && !HARMLESS_OPTIONS.contains(action) && !action.startsWith("withdraw"))
+		if (mayMoveItems(action, selectsItem))
 		{
 			onItemsMayLeave();
 		}
+	}
+
+	/**
+	 * @param action menyvalet i små bokstäver, på något annat än förvaringarna
+	 * @param selectsItem om klicket bara markerar ett föremål ("Use" utan mål)
+	 * @return om klicket kan flytta föremål till eller från inventory på ett sätt vi inte känner till
+	 */
+	static boolean mayMoveItems(String action, boolean selectsItem)
+	{
+		return !selectsItem && !HARMLESS_OPTIONS.contains(action) && !action.startsWith("withdraw");
 	}
 
 	/**
