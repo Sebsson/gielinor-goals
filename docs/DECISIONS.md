@@ -267,3 +267,65 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-19
 - **Varför:** D16, och Quest cape ger runt 200 rader. Att ta bort och lägga tillbaka alla rader tog cirka 150 ms, att byta en rad några få ms.
 - **Konsekvens:** Nya uppgifter på en rad måste in i `ReadyRow.Model` (eller `update()`), annars visas de inte.
+
+### D36. Äventyrsdagboken: mål och milstolpar (issue #13)
+- **Beslut:**
+  1. Dagboken heter **Adventure journal** och öppnas med knappen **Journal** i Completed-fliken, i ett eget fönster. Texten är berättande i jagform på engelska, ur färdiga mallar.
+  2. Den tar med klara mål och kontots milstolpar även utan mål: quests och miniquests, diaries, combat achievement-nivåer, skillnivåerna 50, 60, 70, 80, 90 och 99 samt nya loggföremål. Recipe for Disasters delar räknas inte.
+  3. Ett borttaget eller avbockat mål försvinner ur dagboken. Milstolpen finns kvar.
+  4. Mål med ≈-datum berättas i en egen mening om att de upptäcktes den dagen. Dagens alla händelser finns i en ihopfälld lista.
+- **Datum:** 2026-12-20
+- **Varför:** "Diary" förväxlas med Achievement Diaries. Lägre nivåer kommer flera om dagen på ett nytt konto.
+- **Konsekvens:** Milstolpar sparas för sig och målen läses ur trädet, så de paras ihop när texten byggs. Bara det egna kontot, och inget skickas ut.
+
+### D37. Milstolpar som pluginet missat berättas utan dag
+- **Beslut:** Senast kända läge sparas per profil. Det som skiljer vid inloggningen (mobilen, pluginet avstängt, synkfönstret) blir en milstolpe märkt som upptäckt. Första läsningen av en profil, eller av något utan känt läge, berättar inget. Ett loggföremål upptäcks bara om det var känt som saknat.
+- **Datum:** 2026-12-20
+- **Varför:** Spel på mobilen ska synas, men ett datum får aldrig hittas på (D3), och okänt är inte samma sak som ej klart (D24).
+- **Konsekvens:** Det som nås under de första 10 sekunderna efter inloggning eller världsbyte blir också upptäckt. Har flera skillnivåer passerats berättas bara den högsta. Ett nytt quest som RuneLite inte kände till förrän efter att det klarats berättas inte.
+
+### D38. Riktning, inte antal, skiljer en lång frånvaro från en felaktig läsning
+- **Beslut:**
+  1. Vid inloggningen finns ingen gräns för antalet. Data som inte har kommit läses som "ej klart", och ett känt klart läge går aldrig tillbaka. Därför kan en för tidig läsning inte ge påhittade milstolpar på ett känt konto.
+  2. Inget läses förrän profilen varit densamma i 17 tick och Hitpoints-XP har kommit.
+  3. Blir fler än tre av samma sort klara i en läsning mitt under spel sparas de som upptäckta i stället för att kastas. Hände det direkt efter profilens allra första läsning var den för tidig, och bara läget rättas.
+- **Datum:** 2026-12-20
+- **Varför:** En antalsgräns skulle kasta en äkta lång mobilperiod.
+- **Konsekvens:** Många händelser på en gång sammanfattas i texten med antal.
+
+### D39. Tillfälliga stats skriver aldrig över läget
+- **Beslut:** Stats läses inte i Last Man Standing (`BR_INGAME`). Dessutom förkastas en läsning där någon skill ligger under den kända nivån, sjunker, eller ökar mer än 250 000 XP på en gång. Då gäller det alla skills tills värdena är rimliga igen.
+  Ligger någon skill under den kända nivån vid **tre inloggningar i rad**, med minst en timme mellan dem, är det den kända nivån som är fel. Då rättas alla nivåer tyst, och skillmilstolpar som kontot bevisligen inte nått tas bort.
+- **Datum:** 2026-12-20
+- **Varför:** Ingen säker varbit hittades för Emir's Arena. XP sjunker aldrig på riktigt, så en enda sänkt skill avslöjar att statsen är tillfälliga.
+- **Konsekvens:** Får man mer än 250 000 XP på en gång på riktigt kommer nivån med som upptäckt vid nästa inloggning. Kvarvarande lucka: loggar man in mitt i en match utan varbit, där ingen skill är lägre än den kända, godtas de tillfälliga nivåerna. Skillnivåer slutar då samlas tills läget läkt efter tre inloggningar.
+  - En inloggning mitt i en match är ovanlig, tre i rad mycket ovanligt, och fler än tre skulle låta felet ligga kvar länge. Timmen gör att en och samma match inte räcker även om man loggar in flera gånger under den. Världsbyte, återanslutning och att slå på pluginet räknas inte, och en rimlig läsning nollställer räkningen.
+  - Att klientens XP ändras i dessa lägen är inte bekräftat (TESTGUIDE §18).
+
+### D40. Dagboken har en egen fil och version
+- **Beslut:** Nyckeln `adventureJournal` per RS-profil med egen `version` (1). Milstolpar och känt läge sparas tillsammans. Varje milstolpe sparas en gång, högst 3 000. En trasig fil säkerhetskopieras och läsbara milstolpar behålls, men läget börjar om. En nyare fil skrivs aldrig över.
+- **Datum:** 2026-12-20
+- **Varför:** Målfilens schemaversion behöver inte höjas, och en äldre pluginversion rör inte nyckeln.
+- **Konsekvens:** D13 gäller även här: varje ändring av formatet höjer dagbokens version. Läget är cirka 12 kB och en helt full dagbok cirka 150 kB (mätt i test).
+
+### D41. Hiscore-värden ger ungefärligt datum
+- **Beslut:** Mål som klaras av ett värde från hiscores får alltid ≈-datum. Chatt och loot ger fortfarande exakt datum.
+- **Datum:** 2026-12-20
+- **Varför:** Hiscores säger inte när antalet nåddes, och dagboken skulle annars berätta det som dagens händelse.
+- **Konsekvens:** Popupen kommer som förut. Mål som redan klarats så behåller sitt gamla datum.
+
+### D42. Dagbokens text väljs ur datum och händelse
+- **Beslut:**
+  1. Varje mening väljer mall ur datumet, meningstypen och sin första händelse. Ingen slump, och valet sparas inte.
+  2. Högst tre namn per sort, sedan "and 4 more". Upptäckta milstolpar har en egen mening, "While I was away from these pages, I …", och skrivs med antal när de är fler än sex.
+  3. Mål med ≈-datum står sist: "… already behind me, though I can't say since when". Mål utan datum ligger på en egen sida, "Before this journal".
+  4. Samma sak berättas en gång. Säkrast tid vinner: milstolpe med tid, mål med exakt datum, upptäckt milstolpe, mål med ≈-datum, mål utan datum. Ett föremålsmål räknas som samma sak som loggföremålet bara samma dag.
+- **Datum:** 2026-12-20
+- **Varför:** En gammal dag ska läsas likadant varje gång, och en ny händelse ska inte ändra ordvalet i dagens andra meningar.
+- **Konsekvens:** Ändras antalet mallar eller deras ordning får gamla dagar ny text; ett test låser en av dem. Byter man tidszon kan händelser nära midnatt byta dag, precis som i Completed.
+
+### D43. Dagboksfönstret visar en månad i taget
+- **Beslut:** Nyaste dagen först, med en månad i taget. Vald månad, läsposition och utfällda listor behålls när något nytt händer, men nollställs vid profilbyte. Står man högst upp i den nyaste månaden följer fönstret med till en ny månad, och när det öppnas visas alltid det nyaste. All text från mål och milstolpar visas i textfält som inte kan tolka HTML.
+- **Datum:** 2026-12-20
+- **Varför:** Ett fullt konto har flera års dagar. Måltitlar kan komma från importerade templates.
+- **Konsekvens:** Utfällda listor och vald månad sparas inte. Dagboken går att läsa först när man varit inloggad, eftersom klienttråden laddar den då.

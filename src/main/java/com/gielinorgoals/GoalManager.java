@@ -365,15 +365,16 @@ public class GoalManager
 	 */
 	public void recordChatCount(@Nullable String dataProfileKey, String counterKey, long value)
 	{
-		changeCounters(dataProfileKey, counters -> counters.applyChat(counterKey, value, System.currentTimeMillis()));
+		changeCounters(dataProfileKey, true, counters -> counters.applyChat(counterKey, value, System.currentTimeMillis()));
 	}
 
 	/**
 	 * Värden från hiscores. Används bara där inget värde finns eller där hiscores är högre.
+	 * De säger inte när antalet nåddes, så mål som klaras får alltid ungefärligt datum.
 	 */
 	public void recordHiscores(@Nullable String dataProfileKey, Map<String, Long> values)
 	{
-		changeCounters(dataProfileKey, counters ->
+		changeCounters(dataProfileKey, false, counters ->
 		{
 			long now = System.currentTimeMillis();
 			boolean changed = false;
@@ -399,7 +400,7 @@ public class GoalManager
 		{
 			return;
 		}
-		changeCounters(dataProfileKey, counters ->
+		changeCounters(dataProfileKey, true, counters ->
 		{
 			counters.addLoot(key, System.currentTimeMillis());
 			return true;
@@ -411,7 +412,7 @@ public class GoalManager
 	 */
 	public void setCounter(String counterKey, long value)
 	{
-		changeCounters(profileKey, counters -> counters.setManual(counterKey, value, System.currentTimeMillis()));
+		changeCounters(profileKey, true, counters -> counters.setManual(counterKey, value, System.currentTimeMillis()));
 	}
 
 	/**
@@ -419,7 +420,7 @@ public class GoalManager
 	 */
 	public void adjustCounter(String counterKey, long delta)
 	{
-		changeCounters(profileKey, counters -> counters.adjustManual(counterKey, delta, System.currentTimeMillis()));
+		changeCounters(profileKey, true, counters -> counters.adjustManual(counterKey, delta, System.currentTimeMillis()));
 	}
 
 	/**
@@ -445,7 +446,9 @@ public class GoalManager
 
 	// Ändrar räknarna och kör sedan samma väg som ett nytt spelläge: utvärdering, popup
 	// för mål som klarades (tyst med ungefärligt datum under första synken) och sparning.
-	private void changeCounters(@Nullable String dataProfileKey, Predicate<ActivityCounters> change)
+	// exactTime: om det nya värdet nåddes just nu, till skillnad från ett som bara lästes.
+	private void changeCounters(@Nullable String dataProfileKey, boolean exactTime,
+		Predicate<ActivityCounters> change)
 	{
 		if (!isEditable() || !Objects.equals(profileKey, dataProfileKey) || !change.test(counters))
 		{
@@ -453,7 +456,7 @@ public class GoalManager
 		}
 
 		List<Goal> completed = evaluate();
-		if (!completed.isEmpty() && initialSync.isActive())
+		if (!exactTime || initialSync.isActive())
 		{
 			markApprox(completed);
 		}

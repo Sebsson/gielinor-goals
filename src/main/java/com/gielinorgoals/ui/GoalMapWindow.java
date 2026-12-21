@@ -605,7 +605,7 @@ public final class GoalMapWindow extends JFrame
 		}
 	}
 
-	private static boolean onScreen(Rectangle bounds)
+	static boolean onScreen(Rectangle bounds)
 	{
 		if (GraphicsEnvironment.isHeadless())
 		{

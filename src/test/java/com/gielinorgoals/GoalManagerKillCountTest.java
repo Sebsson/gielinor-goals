@@ -218,6 +218,25 @@ public class GoalManagerKillCountTest
 		assertTrue(zulrah.progress(manager.getCurrentGameData()).isComplete());
 	}
 
+	@Test
+	public void hiscoresGiveAnApproximateDateButChatAndLootDoNot()
+	{
+		Goal hiscore = addGoal(KillCountRequirement.hiscore(HiscoreSkill.VORKATH, 40));
+		Goal chat = addGoal(KillCountRequirement.hiscore(HiscoreSkill.ZULRAH, 100));
+		Goal loot = addGoal(KillCountRequirement.npc("Lizardman shaman", 1));
+
+		manager.recordHiscores(PROFILE, Map.of("hiscore:VORKATH", 50L));
+		manager.recordChatCount(PROFILE, ZULRAH, 100);
+		manager.recordNpcKill(PROFILE, "Lizardman shaman");
+
+		assertTrue(hiscore.isCompleted());
+		assertTrue(hiscore.isCompletedAtApprox());
+		assertTrue(chat.isCompleted());
+		assertFalse(chat.isCompletedAtApprox());
+		assertTrue(loot.isCompleted());
+		assertFalse(loot.isCompletedAtApprox());
+	}
+
 	private static final int FANG = 12922;
 	private static final int DWH = 13576;
 

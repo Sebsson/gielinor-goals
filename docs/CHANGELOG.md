@@ -6,6 +6,16 @@ för spelare.
 
 ## [Ej släppt]
 
+### Nytt
+- **Adventure journal: en dagbok över ditt konto.** Knappen **Journal** i Completed-fliken öppnar ett fönster som berättar
+  dag för dag vad du gjort: klara mål, quests, diaries, combat achievement-nivåer, skillnivåerna 50, 60, 70, 80, 90 och 99 och
+  nya föremål i collection loggen, även sådant du inte har mål för. Milstolpar samlas från och med nu. Det du gör på
+  mobilen kommer med nästa gång du loggar in, utan exakt dag.
+
+### Ändrat
+- Kill count-mål som klaras av ett värde från hiscores får ungefärligt datum (≈), eftersom hiscores inte säger när
+  antalet nåddes.
+
 ## 1.2.0 – 2026-12-21
 
 ### Nytt
