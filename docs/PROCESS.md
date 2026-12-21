@@ -130,6 +130,9 @@ varje uppdatering granskas manuellt (D45), och en liten ändring är lättare at
    ```
    Generated-by: Claude Code
    ```
+   Det är den enda raden om Claude i PR:en. Ta bort raden `🤖 Generated with [Claude Code](…)` som Claude Code
+   lägger till själv, så att samma sak inte står två gånger. Det är inte hemligt att pluginet görs med Claude,
+   men det räcker att säga det en gång. `Co-Authored-By` i våra egna commits är kvar.
    PR:er till plugin-hub skapas i en separat chatt, med produktägarens OK.
 8. När den är mergad: kontrollera att hubbsidan visar rätt version, README och bilder; stäng issues
    som ingick, uppdatera ROADMAP.md.
