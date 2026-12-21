@@ -512,11 +512,19 @@ undervalens värden; skriv av dem för Fill › Log basket och View › Empty ba
       Tipset försvinner.
 - [ ] Hugg 5–10 stockar → antalet ökar med en per stock, ungefär ett tick efter stocken.
 - [ ] **Fill › Log basket** med stockar i inventory → antalet är oförändrat.
+- [ ] Vänsterklick **Fill** → välj i dialogen → antalet är oförändrat, och nästa tömning ger tillbaka stockarna
+      utan att de räknas dubbelt.
+- [ ] Vänsterklick **Fill**, klicka på marken i stället för att välja i dialogen → inget räknas fel.
 - [ ] **Fill › Log basket** utan stockar (`You have no logs that can be stored in the basket.`) → inget ändras.
 - [ ] Töm igen → antalet är oförändrat, och stockarna räknas en gång.
 
 **Forestry basket i inventory**
 - [ ] Samma steg som ovan, med korgen i inventory i stället för buren.
+
+**Bankens Empty containers**
+- [ ] Bär korgen och töm alla behållare i banken (`You empty all of your containers into the bank.`) → tipset
+      försvinner, och den första stocken som huggs efteråt räknas.
+- [ ] Samma sak med fish barrel, coal bag, gem bag och herb sack i inventory → antalet är oförändrat efter tömningen.
 
 **Kända begränsningar**
 - [ ] Töm en full korg med nästan fullt inventory → antalet kan bli för lågt (resten i korgen räknas inte).
