@@ -117,6 +117,9 @@ final class GoalMapCanvas extends JComponent
 	private final Map<String, Goal> goals = new HashMap<>();
 	// Mål med flera föräldrar (i hela grafen, inte bara på kartan); räknas när datan byts.
 	private final Map<String, Integer> parentCounts = new HashMap<>();
+	// Text mitt på en tom karta, t.ex. när "Dölj klara" döljer allt (D47).
+	@Nullable
+	private String emptyText;
 
 	// Kartkoordinat → skärm: skärm = karta * scale + translate.
 	private double scale = 1;
@@ -595,6 +598,37 @@ final class GoalMapCanvas extends JComponent
 		return html.append("</html>").toString();
 	}
 
+	/**
+	 * Text som visas mitt på kartan när den saknar noder; null visar ingen text.
+	 */
+	void setEmptyText(@Nullable String text)
+	{
+		if (!java.util.Objects.equals(emptyText, text))
+		{
+			emptyText = text;
+			repaint();
+		}
+	}
+
+	@Nullable
+	String getEmptyText()
+	{
+		return emptyText;
+	}
+
+	private void paintEmptyText(Graphics2D g)
+	{
+		if (emptyText == null)
+		{
+			return;
+		}
+		g.setFont(titleFont);
+		g.setColor(ColorScheme.LIGHT_GRAY_COLOR);
+		FontMetrics metrics = g.getFontMetrics();
+		g.drawString(emptyText, (getWidth() - metrics.stringWidth(emptyText)) / 2,
+			(getHeight() - metrics.getHeight()) / 2 + metrics.getAscent());
+	}
+
 	@Override
 	protected void paintComponent(Graphics graphics)
 	{
@@ -609,6 +643,11 @@ final class GoalMapCanvas extends JComponent
 			}
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+			if (graph.size() == 0)
+			{
+				paintEmptyText(g);
+				return;
+			}
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
 			Rectangle clip = g.getClipBounds() == null ? new Rectangle(0, 0, getWidth(), getHeight()) : g.getClipBounds();

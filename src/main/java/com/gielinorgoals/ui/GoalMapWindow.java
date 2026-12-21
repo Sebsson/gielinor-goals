@@ -30,6 +30,7 @@ import com.gielinorgoals.ReadyGoalsSource;
 import com.gielinorgoals.map.MapGraph;
 import com.gielinorgoals.map.MapLayout;
 import com.gielinorgoals.map.MapLayoutCache;
+import com.gielinorgoals.map.MapRoots;
 import com.gielinorgoals.map.MapView;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalProgress;
@@ -65,6 +66,7 @@ import javax.swing.JTextField;
 import javax.swing.Timer;
 import javax.swing.WindowConstants;
 import lombok.Value;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -77,6 +79,7 @@ import net.runelite.client.ui.FontManager;
  * inte panelen. {@link #refresh()} anropas vid varje ändring i målen men gör något bara när
  * fönstret syns och något faktiskt har ändrats. Används bara på EDT.
  */
+@Slf4j
 public final class GoalMapWindow extends JFrame
 {
 	private static final int SAVE_DELAY_MS = 500;
@@ -294,7 +297,8 @@ public final class GoalMapWindow extends JFrame
 			return;
 		}
 		GoalTree tree = goalManager.getTree();
-		updateRoots(tree);
+		// En dold rot byter till nästa rot som visas; kartan anpassas då som vid ett eget val.
+		fit |= updateRoots(tree);
 		if (view == null)
 		{
 			RootOption selected = (RootOption) rootBox.getSelectedItem();
@@ -324,6 +328,8 @@ public final class GoalMapWindow extends JFrame
 		}
 		// Detaljerna visar samma läge som kartan; ett borttaget mål stänger panelen.
 		details.show(details.getGoalId());
+		// Allt dolt med "Dölj klara" ger en text i stället för en tom karta (D47).
+		canvas.setEmptyText(graph.size() == 0 && !tree.isEmpty() ? "All goals completed" : null);
 		statusLabel.setText(graph.size() + " goals");
 	}
 
@@ -384,11 +390,32 @@ public final class GoalMapWindow extends JFrame
 		return hash;
 	}
 
-	// Rotlistan byggs om bara när rötterna eller deras namn har ändrats.
-	private void updateRoots(GoalTree tree)
+	/**
+	 * Rotlistan visar rötterna som syns med vyns "Dölj klara" ({@link MapRoots}) och byggs om
+	 * bara när de eller deras namn har ändrats. Vyns rot är den som gäller; blir den dold väljs
+	 * nästa rot som syns, eller "Alla mål" (D47).
+	 *
+	 * @return om vyns rot byttes
+	 */
+	private boolean updateRoots(GoalTree tree)
 	{
+		boolean hideCompleted = view != null && view.isHideCompleted();
+		String wanted;
+		if (view != null)
+		{
+			wanted = view.getRootId();
+		}
+		else
+		{
+			// Första gången: den valda i listan, annars första roten.
+			RootOption selected = (RootOption) rootBox.getSelectedItem();
+			List<Goal> roots = tree.getRoots();
+			wanted = selected != null ? selected.getGoalId() : roots.isEmpty() ? null : roots.get(0).getId();
+		}
+		String target = MapRoots.select(tree, hideCompleted, wanted);
+
 		List<RootOption> options = new ArrayList<>();
-		for (Goal root : tree.getRoots())
+		for (Goal root : MapRoots.shown(tree, hideCompleted))
 		{
 			options.add(new RootOption(root.getId(), root.getDisplayTitle()));
 		}
@@ -399,29 +426,32 @@ public final class GoalMapWindow extends JFrame
 		{
 			current.add(rootBox.getItemAt(i));
 		}
-		if (current.equals(options))
-		{
-			return;
-		}
-
 		RootOption selected = (RootOption) rootBox.getSelectedItem();
-		updatingRoots = true;
-		try
+		RootOption keep = find(options, target);
+		if (!current.equals(options) || !Objects.equals(selected, keep))
 		{
-			rootBox.removeAllItems();
-			options.forEach(rootBox::addItem);
-			RootOption keep = selected == null ? null : find(options, selected.getGoalId());
-			rootBox.setSelectedItem(keep != null ? keep : options.get(0));
+			updatingRoots = true;
+			try
+			{
+				if (!current.equals(options))
+				{
+					rootBox.removeAllItems();
+					options.forEach(rootBox::addItem);
+				}
+				rootBox.setSelectedItem(keep != null ? keep : ALL_GOALS);
+			}
+			finally
+			{
+				updatingRoots = false;
+			}
 		}
-		finally
+		if (view != null && !Objects.equals(view.getRootId(), target))
 		{
-			updatingRoots = false;
+			log.debug("Map root {} is hidden or gone, showing {}", view.getRootId(), target);
+			view = view.withRoot(target);
+			return true;
 		}
-		RootOption now = (RootOption) rootBox.getSelectedItem();
-		if (view != null && now != null && !Objects.equals(view.getRootId(), now.getGoalId()))
-		{
-			view = view.withRoot(now.getGoalId());
-		}
+		return false;
 	}
 
 	@Nullable
