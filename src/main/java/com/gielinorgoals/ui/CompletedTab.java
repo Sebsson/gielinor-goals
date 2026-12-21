@@ -68,7 +68,8 @@ import net.runelite.client.ui.FontManager;
  */
 class CompletedTab extends JPanel
 {
-	private static final int TEXT_WIDTH = 140;
+	// Önskad textbredd i pixlar; raden får ändå aldrig bli bredare än vyporten.
+	private static final int TEXT_WIDTH = 160;
 	private static final int ICON_WIDTH = 24;
 	private static final String APPROX_TOOLTIP = "Completed before tracking / found at login";
 
@@ -141,7 +142,7 @@ class CompletedTab extends JPanel
 	private JScrollPane buildList()
 	{
 		listPanel.setOpaque(false);
-		JPanel wrapper = new JPanel(new BorderLayout());
+		JPanel wrapper = new ViewportWidthPanel(new BorderLayout(), "Completed");
 		wrapper.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		wrapper.add(listPanel, BorderLayout.NORTH);
 
@@ -241,28 +242,25 @@ class CompletedTab extends JPanel
 
 		JPanel text = new JPanel(new DynamicGridLayout(0, 1, 0, 1));
 		text.setOpaque(false);
-		JLabel name = new JLabel("<html><body style='width:" + TEXT_WIDTH + "px'>"
-			+ UiText.escapeHtml(goal.getDisplayTitle()) + "</body></html>");
-		name.setFont(FontManager.getRunescapeSmallFont());
-		name.setForeground(Color.WHITE);
-		text.add(name);
-
+		// Titlar radbryts efter radens verkliga bredd; en fast CSS-bredd gjorde raden
+		// bredare än sidopanelen (#26).
+		text.add(wrappingLabel(UiText.escapeHtml(goal.getDisplayTitle()), Color.WHITE));
 		if (entry.getParents() != null)
 		{
-			text.add(smallLabel("<html><body style='width:" + TEXT_WIDTH + "px'>in "
-				+ UiText.escapeHtml(entry.getParents()) + "</body></html>", ColorScheme.MEDIUM_GRAY_COLOR));
+			text.add(wrappingLabel("in " + UiText.escapeHtml(entry.getParents()), ColorScheme.MEDIUM_GRAY_COLOR));
 		}
 
-		JLabel date = smallLabel(dateText(goal, zone), ColorScheme.LIGHT_GRAY_COLOR);
-		if (goal.isCompletedAtApprox())
-		{
-			date.setToolTipText(APPROX_TOOLTIP);
-		}
+		// Enradstext kortas med "…" av Swing när raden är smal; tooltipen visar allt.
+		String dateText = dateText(goal, zone);
+		JLabel date = smallLabel(dateText, ColorScheme.LIGHT_GRAY_COLOR);
+		date.setToolTipText(goal.isCompletedAtApprox() ? dateText + " – " + APPROX_TOOLTIP : dateText);
 		text.add(date);
 		String obtained = DryMeter.completedText(goal);
 		if (obtained != null)
 		{
-			text.add(smallLabel(obtained, ColorScheme.LIGHT_GRAY_COLOR));
+			JLabel obtainedLabel = smallLabel(obtained, ColorScheme.LIGHT_GRAY_COLOR);
+			obtainedLabel.setToolTipText(obtained);
+			text.add(obtainedLabel);
 		}
 
 		row.add(icon, BorderLayout.WEST);
@@ -297,7 +295,12 @@ class CompletedTab extends JPanel
 				}
 			}
 		};
-		for (JComponent component : new JComponent[]{row, icon, text, name, date})
+		// Etiketter med tooltip fångar musen själva, så alla behöver lyssnaren.
+		for (Component component : text.getComponents())
+		{
+			component.addMouseListener(mouse);
+		}
+		for (JComponent component : new JComponent[]{row, icon, text})
 		{
 			component.addMouseListener(mouse);
 		}
@@ -348,6 +351,16 @@ class CompletedTab extends JPanel
 
 		Component source = e.getComponent();
 		menu.show(source, e.getX(), e.getY());
+	}
+
+	private static WrappingLabel wrappingLabel(String html, Color color)
+	{
+		WrappingLabel label = new WrappingLabel(TEXT_WIDTH);
+		label.setFont(FontManager.getRunescapeSmallFont());
+		label.setForeground(color);
+		// Texten sist: Swing tolkar om HTML:en varje gång typsnittet eller färgen byts.
+		label.setHtml(html);
+		return label;
 	}
 
 	private static JLabel smallLabel(String text, Color color)

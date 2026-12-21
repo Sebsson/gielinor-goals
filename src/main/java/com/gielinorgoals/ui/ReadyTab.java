@@ -108,7 +108,7 @@ class ReadyTab extends JPanel
 	private JScrollPane buildList()
 	{
 		listPanel.setOpaque(false);
-		JPanel wrapper = new JPanel(new BorderLayout());
+		JPanel wrapper = new ViewportWidthPanel(new BorderLayout(), "Ready");
 		wrapper.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		wrapper.add(listPanel, BorderLayout.NORTH);
 

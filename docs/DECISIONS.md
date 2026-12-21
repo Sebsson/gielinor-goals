@@ -392,3 +392,13 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-21
 - **Varför:** Rötter visades alltid, så att kartan aldrig skulle bli tom. Egna mål ligger oftast på toppnivå, så klara mål låg kvar på kartan och i Show och gjorde det svårt att hitta de som inte är klara.
 - **Konsekvens:** Kartan kan vara tom; då visas en text. Show kan innehålla bara **All goals**.
+
+### D48. Listorna i sidopanelen följer vyportens bredd (issue #26)
+- **Beslut:**
+  1. Listorna i Active, Ready och Completed ligger i `ViewportWidthPanel`, som är `Scrollable` och alltid exakt lika bred som vyporten. En rad kan därför aldrig bli bredare än panelen, oavsett vad den önskar.
+  2. Radtexter i HTML får ingen fast CSS-bredd (`width:Npx`). De ligger i `WrappingLabel`, som radbryts efter den bredd raden faktiskt får och räknar om höjden när bredden ändras. Bredden som anges är bara en önskan innan första layouten.
+  3. Titlar och *in …* radbryts som förut. Enradstext i Completed (datum, *Got it at …*) kortas med "…" av Swing och har hela texten som tooltip. På ≈-datum följs den av förklaringen.
+  4. `ViewportWidthPanel` loggar med `log.debug` när listans önskade bredd är större än vyporten, så att det syns om en rad fortfarande vill vara för bred.
+- **Datum:** 2026-12-21
+- **Varför:** Swing skalar CSS-pixlar med 1,3, så `width:140px` blev 182 px. Varje rad i Completed blev 221 px och varje rad i Active 227 px, i en vyport som är 205 px vid `PluginPanel.PANEL_WIDTH`. Listans behållare var en vanlig `JPanel`, och då lägger `JViewport` ut den i önskad bredd även när den horisontella rullningslisten är avstängd. Raderna stack alltså ut bakom vyporten. I klienten syntes det som rader utanför panelen.
+- **Konsekvens:** Titlarnas radbrytning beror på panelens bredd i stället för en fast bredd. Med smalare panel blir raderna högre, inte bredare. Ett ord som är bredare än raden kan inte brytas och klipps vid kanten.

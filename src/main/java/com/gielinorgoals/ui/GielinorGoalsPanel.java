@@ -330,7 +330,7 @@ public class GielinorGoalsPanel extends PluginPanel
 		rowDrag = new RowDragController(listPanel, goalManager, this::afterDrag);
 
 		// Wrappern håller raderna uppe i panelen i stället för att sträcka ut dem.
-		JPanel wrapper = new JPanel(new BorderLayout());
+		JPanel wrapper = new ViewportWidthPanel(new BorderLayout(), "Active");
 		wrapper.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		wrapper.add(listPanel, BorderLayout.NORTH);
 

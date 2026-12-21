@@ -66,13 +66,12 @@ import net.runelite.client.ui.components.ProgressBar;
 class GoalRow extends JPanel
 {
 	private static final int INDENT_PX = 12;
-	// Ungefärlig textbredd i px på rotnivå; minskar med djupet.
-	private static final int BASE_TEXT_WIDTH = 120;
+	// Önskad bredd i px för titel och ikon på rotnivå; minskar med djupet. Raden får
+	// ändå aldrig bli bredare än vyporten.
+	private static final int BASE_TEXT_WIDTH = 130;
 	private static final int MIN_TEXT_WIDTH = 50;
 	// Upplösning för progressbaren (promille).
 	private static final int PROGRESS_STEPS = 1000;
-	// Plats för typikonen (föremål är 36 px breda, övriga 16 px).
-	private static final int ICON_WIDTH = 24;
 	// Bakgrund för målet som visas från Completed-fliken.
 	private static final Color HIGHLIGHT_COLOR = new Color(74, 60, 30);
 	// Bakgrund för raden som dras ("lyft").
@@ -509,16 +508,15 @@ class GoalRow extends JPanel
 			text += "<br><font color='#a0a0a0'>" + UiText.escapeHtml(dry) + "</font>";
 		}
 
-		if (GoalIcons.hasIcon(goal))
-		{
-			// Ikonen tar plats, så texten får krympa lika mycket.
-			width = Math.max(MIN_TEXT_WIDTH, width - ICON_WIDTH);
-		}
-		JLabel title = new JLabel("<html><body style='width:" + width + "px'>" + text + "</body></html>");
+		// Bredden är bara en önskan, ikonen inräknad: texten radbryts efter den bredd raden
+		// faktiskt får, så att raden aldrig blir bredare än sidopanelen (#26).
+		WrappingLabel title = new WrappingLabel(width);
 		title.setIconTextGap(4);
 		services.getIcons().apply(goal, title);
 		title.setFont(FontManager.getRunescapeSmallFont());
 		title.setForeground(goal.isCompleted() ? ColorScheme.MEDIUM_GRAY_COLOR : Color.WHITE);
+		// Texten sist: Swing tolkar om HTML:en varje gång typsnittet eller färgen byts.
+		title.setHtml(text);
 		title.setToolTipText(tooltip);
 
 		title.addMouseListener(new MouseAdapter()
