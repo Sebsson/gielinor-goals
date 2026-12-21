@@ -7,7 +7,9 @@ import com.gielinorgoals.map.MapView;
 import com.gielinorgoals.model.ActivityCounters;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -95,6 +97,28 @@ public class GoalMapCanvasTest
 		assertNull(GoalMapWindow.parseBounds("a,b,c,d"));
 		// För litet för att vara ett riktigt fönster.
 		assertNull(GoalMapWindow.parseBounds("0,0,50,40"));
+	}
+
+	@Test
+	public void emptyMapPaintsItsText()
+	{
+		Goal root = add(null, "Root");
+		root.markCompleted(true, 1L);
+		MapGraph graph = MapGraph.build(tree, MapView.allGoals().withHideCompleted(true));
+		ActivityCounters counters = new ActivityCounters();
+		GoalMapCanvas canvas = new GoalMapCanvas(null, id -> null, () -> counters);
+		canvas.setSize(400, 300);
+		canvas.setData(tree, graph, LayeredLayout.compute(graph), Set.of(), true);
+		canvas.setEmptyText("All goals completed");
+
+		assertEquals(0, graph.size());
+		assertEquals("All goals completed", canvas.getEmptyText());
+		BufferedImage image = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		canvas.paint(g);
+		g.dispose();
+		canvas.setEmptyText(null);
+		assertNull(canvas.getEmptyText());
 	}
 
 	private GoalMapCanvas canvas(Goal root)

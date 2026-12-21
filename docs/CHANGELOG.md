@@ -6,6 +6,11 @@ för spelare.
 
 ## [Ej släppt]
 
+### Fixat
+- **Hide completed på kartan döljer också klara mål på toppnivå**, både på kartan och i listan **Show**. Ett klart mål
+  som har något oklart under sig visas fortfarande. Blir det valda målet klart byter kartan till nästa, och är allt klart
+  står det *All goals completed*.
+
 ## 1.3.1 – 2026-12-21
 
 ### Fixat

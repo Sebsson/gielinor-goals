@@ -42,8 +42,9 @@ import lombok.Getter;
  *
  * <ul>
  * <li>Från omfångets rötter följs delmål bara under utfällda mål.</li>
- * <li>Med "Dölj klara" döljs ett klart mål som saknar synliga delmål. Omfångets rötter
- * visas alltid, så att kartan aldrig blir tom.</li>
+ * <li>Med "Dölj klara" döljs ett klart mål som saknar synliga delmål. En av omfångets rötter
+ * döljs bara om allt under den också är klart, oavsett utfällning ({@link MapRoots}, D47).
+ * Grafen kan då bli tom; kartfönstret visar en text i stället.</li>
  * <li>En kant ritas från ett utfällt mål till varje synligt delmål.</li>
  * </ul>
  * Ordningen är upptäcktsordningen i en djupet-först-genomgång med användarens egen
@@ -96,9 +97,10 @@ public final class MapGraph
 
 		// 2. "Dölj klara": barn före föräldrar, så att ett klart mål med synliga barn syns.
 		Map<String, Boolean> visible = new HashMap<>();
+		Map<String, Boolean> open = new HashMap<>();
 		for (Goal goal : reached.values())
 		{
-			isVisible(tree, view, rootIds, expanded, goal, visible);
+			isVisible(tree, view, rootIds, expanded, goal, visible, open);
 		}
 
 		// 3. Noder och kanter bland de synliga.
@@ -161,20 +163,21 @@ public final class MapGraph
 	}
 
 	private static boolean isVisible(GoalTree tree, MapView view, Set<String> rootIds, Set<String> expanded,
-		Goal goal, Map<String, Boolean> memo)
+		Goal goal, Map<String, Boolean> memo, Map<String, Boolean> open)
 	{
 		Boolean known = memo.get(goal.getId());
 		if (known != null)
 		{
 			return known;
 		}
-		boolean visible = rootIds.contains(goal.getId()) || !view.isHideCompleted() || !goal.isCompleted();
+		boolean visible = !view.isHideCompleted() || !goal.isCompleted()
+			|| (rootIds.contains(goal.getId()) && MapRoots.isShown(tree, goal, true, open));
 		if (expanded.contains(goal.getId()))
 		{
 			for (Goal child : tree.getChildren(goal))
 			{
 				// Alla barn utvärderas, så att varje synligt barn finns i memo till steg 3.
-				visible |= isVisible(tree, view, rootIds, expanded, child, memo);
+				visible |= isVisible(tree, view, rootIds, expanded, child, memo, open);
 			}
 		}
 		memo.put(goal.getId(), visible);
