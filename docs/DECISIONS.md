@@ -364,3 +364,17 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-21
 - **Varför:** Botens 208 000 gällde 1.3.0, inte 1.2.0 (cirka 189 000). Att nå 180 000 skulle kräva star-importer (cirka 9 000) och större omskrivningar av dialogerna och template-formatet, med risk för ändrat beteende. Manuell granskning tar längre tid men avvisar inte pluginet.
 - **Konsekvens:** Releaser över 200 000 får vänta på manuell granskning. Mätningen är en uppskattning; ändras botens metod måste faktorn kalibreras om mot en ny siffra från boten.
+
+### D46. Forestry basket blir känd genom tömning (issue #24)
+- **Beslut:**
+  1. **Undervalen känns igen** på option och tomt target: Fill › *Log basket* (option `Log basket`) räknas som Fill på `LOG_BASKET`, och View › *Empty basket* (option `Empty basket`) som en tömning. Texten "Log basket" är också förvaringens namn, så klicket måste dessutom ha en forestry basket som `itemId` eller ske medan en forestry basket bärs eller ligger i inventory (läst vid förra ticket). Klicket loggas med `log.debug` (option, itemId, param1), så att igenkänningen kan skärpas efter testet i spelet.
+  2. **"You empty your basket."** inom fem tick efter View › Empty basket gör korgen **känd som tom**, på samma sätt som "The basket is empty" (D44.4). Det som samlas därefter räknas enligt D44. Stockarna som töms ut ligger i inventory och räknas där; korgen glöms vid klicket, så de varken räknas dubbelt eller dras av. Utan klicket strax innan glömmer svaret korgen som förut, så en vanlig log basket beter sig som tidigare.
+  3. **"View"** är ett ofarligt menyval på förvaringen. `You have no logs that can be stored in the basket.` ändrar ingenting.
+  4. **Tipset** blir *"Empty your forestry basket once (View > Empty basket) to count what it gathers."* när en forestry basket bärs eller ligger i inventory och innehållet är okänt (`GameData.getStoragesWithoutCheck`).
+- **Datum:** 2026-12-21
+- **Varför:** Forestry basket har inget Check, så innehållet blev aldrig känt och D44 räknade aldrig det korgen samlade. Undervalen kom som okända klick, och tömningssvaret glömde korgen.
+- **Konsekvens:** Kända begränsningar, där antalet blir för lågt men aldrig för högt (D14):
+  - Töms korgen bara delvis (fullt inventory) och svaret är detsamma, räknas resten inte förrän korgen töms igen.
+  - Fill med okänt innehåll gör korgen känd med bara det som flyttades (som Fill på vanlig korg, D22), så tipset försvinner fast det gamla innehållet inte räknas.
+  - Ligger forestry basket i banken visas det vanliga tipset om Check.
+  - Bärs både en vanlig log basket och en forestry basket räknas de som en förvaring, som tidigare.

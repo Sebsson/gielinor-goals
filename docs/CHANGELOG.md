@@ -6,6 +6,11 @@ för spelare.
 
 ## [Ej släppt]
 
+### Fixat
+- **Forestry basket räknas.** Den saknar **Check**, så töm den en gång med **View › Empty basket**. Sedan räknas
+  det den samlar, och **Fill › Log basket** flyttar stockar till korgen utan att antalet ändras. Tipset i
+  hover-texten säger detsamma när du bär korgen.
+
 ## 1.3.0 – 2026-12-21
 
 ### Nytt

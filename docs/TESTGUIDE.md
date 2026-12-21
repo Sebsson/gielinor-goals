@@ -500,6 +500,33 @@ Ha ett item-mål för det du samlar, och håll musen över det för att se antal
 | Coal bag | `You manage to mine some coal.` |
 | Gem bag | `You just found a Diamond!` |
 
+## 20. Forestry basket (issue #24)
+
+Ha ett mål för stocken du hugger och håll musen över det. Sök på `CheckedStorages` i debug-loggen (se §19).
+Raden `Click without target while a forestry basket is carried: option=…, itemId=…, param1=…` visar
+undervalens värden; skriv av dem för Fill › Log basket och View › Empty basket, både buren och i inventory.
+
+**Buren öppen forestry basket**
+- [ ] Innan tömning: tipset säger *"Empty your forestry basket once (View > Empty basket) …"*, inte Check.
+- [ ] **View › Empty basket** → `You empty your basket.`, stockarna hamnar i inventory och antalet är oförändrat.
+      Tipset försvinner.
+- [ ] Hugg 5–10 stockar → antalet ökar med en per stock, ungefär ett tick efter stocken.
+- [ ] **Fill › Log basket** med stockar i inventory → antalet är oförändrat.
+- [ ] **Fill › Log basket** utan stockar (`You have no logs that can be stored in the basket.`) → inget ändras.
+- [ ] Töm igen → antalet är oförändrat, och stockarna räknas en gång.
+
+**Forestry basket i inventory**
+- [ ] Samma steg som ovan, med korgen i inventory i stället för buren.
+
+**Kända begränsningar**
+- [ ] Töm en full korg med nästan fullt inventory → antalet kan bli för lågt (resten i korgen räknas inte).
+      Skriv av chattsvaret.
+- [ ] Lägg korgen i banken → det vanliga tipset om Check kommer tillbaka.
+
+**Vanlig log basket (regression)**
+- [ ] **Check**, **Fill** och öppen insamling fungerar som i §19.
+- [ ] **Empty** → korgen glöms (tipset om Check kommer tillbaka), eftersom den har Check.
+
 ---
 
 ## Feedback
