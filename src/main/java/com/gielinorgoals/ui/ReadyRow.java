@@ -69,7 +69,8 @@ import net.runelite.client.ui.components.ProgressBar;
  */
 class ReadyRow extends JPanel
 {
-	private static final int TEXT_WIDTH = 108;
+	// Önskad textbredd i px; raden får ändå aldrig bli bredare än vyporten.
+	private static final int TEXT_WIDTH = 140;
 	private static final int ICON_WIDTH = 24;
 	private static final int PROGRESS_STEPS = 1000;
 	// Krav som skrivs ut på raden; resten finns i hover-texten.
@@ -398,7 +399,8 @@ class ReadyRow extends JPanel
 
 	private static JLabel label(String text, Color color)
 	{
-		JLabel label = new JLabel();
+		// Radbryts efter den bredd raden faktiskt får, inte efter en fast CSS-bredd (#26).
+		JLabel label = new WrappingLabel(TEXT_WIDTH);
 		label.setFont(FontManager.getRunescapeSmallFont());
 		label.setForeground(color);
 		// Texten sist: Swing tolkar om HTML:en varje gång typsnittet eller färgen byts.
@@ -408,6 +410,6 @@ class ReadyRow extends JPanel
 
 	private static String html(String text)
 	{
-		return "<html><body style='width:" + TEXT_WIDTH + "px'>" + UiText.escapeHtml(text) + "</body></html>";
+		return "<html>" + UiText.escapeHtml(text) + "</html>";
 	}
 }
