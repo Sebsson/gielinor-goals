@@ -108,17 +108,20 @@ länkas relativt (`docs/images/…`), se [images/README.md](images/README.md).
 
 ### Steg
 1. Allt som ska med är mergat till `main`; build och tester gröna.
-2. Flytta "Ej släppt" i CHANGELOG.md till en ny versionsrubrik med datum och sätt `version=X.Y.Z` i
+2. Mät storleken mot förra releasen: `python scripts/measure_tokens.py --base vX.Y.Z` (förra taggen).
+   Skriv summan och paketet med störst ökning i release-PR:ens beskrivning (steg 7). Över 200 000 tokens
+   betyder att Plugin Hub granskar manuellt i stället för automatiskt, inte att pluginet avvisas (D45).
+3. Flytta "Ej släppt" i CHANGELOG.md till en ny versionsrubrik med datum och sätt `version=X.Y.Z` i
    `runelite-plugin.properties`. Commit `Release X.Y.Z`.
-3. Tagga: `git tag vX.Y.Z` (push av `main` och taggen med OK).
-4. Hämta commit-hashen: `git rev-parse HEAD`.
-5. I forken av `runelite/plugin-hub`: ny gren, ändra `commit=` i `plugins/gielinor-goals` till hashen.
-6. PR till `runelite/plugin-hub` med en kort lista över ändringar och attributionsraden:
+4. Tagga: `git tag vX.Y.Z` (push av `main` och taggen med OK).
+5. Hämta commit-hashen: `git rev-parse HEAD`.
+6. I forken av `runelite/plugin-hub`: ny gren, ändra `commit=` i `plugins/gielinor-goals` till hashen.
+7. PR till `runelite/plugin-hub` med en kort lista över ändringar, storleken från steg 2 och attributionsraden:
    ```
    Generated-by: Claude Code
    ```
    PR:er till plugin-hub skapas i en separat chatt, med produktägarens OK.
-7. När den är mergad: kontrollera att hubbsidan visar rätt version, README och bilder; stäng issues
+8. När den är mergad: kontrollera att hubbsidan visar rätt version, README och bilder; stäng issues
    som ingick, uppdatera ROADMAP.md.
 
 ## Dataverifiering

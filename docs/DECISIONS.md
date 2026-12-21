@@ -354,3 +354,13 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - All Smithing-XP glömmer coal bagen, även smide vid städ. Smide och smältning går inte att skilja säkert: båda ger bara Smithing-XP, och smältning kan också ske via Superheat Item och Blast Furnace utan klick på en ugn.
   - Klick som inte är ofarliga (t.ex. bön eller en dialog efter level-up) kan göra att något som samlas inom tre tick dras av från förvaringen.
   - Öppnas banken första gången efter en Check dras bankens innehåll av från förvaringen, som tidigare.
+
+### D45. Manuell granskning hellre än mindre kod (issue #23)
+- **Beslut:**
+  1. Vi godtar att Plugin Hub granskar pluginet manuellt när det är över botens gräns på 200 000 tokens. Koden krymps inte på bekostnad av läsbarheten.
+  2. Star-importer, borttagna radbrytningar, kortare namn och liknande knep används inte för att minska siffran.
+  3. Storleken mäts före varje release med `scripts/measure_tokens.py --base <förra taggen>`, och summan och den största ökningen per paket står i release-PR:en (PROCESS.md, Release).
+- **Mätningen:** kommentarer tas bort och resten delas i lexem (delar av namn, tal, skiljetecken, radbrytningar). Summan delas med en faktor som är kalibrerad mot botens 208 000 för 1.3.0 (`dc57e97`). Mot sju andra plugins som boten mätt hamnar sex inom −2 % till +0,1 % av botens siffra; shortest-path avviker med −12 %. Felmarginalen för vår kod är ungefär ±2 %. Skillnaden mellan två versioner är säkrare än den absoluta siffran.
+- **Datum:** 2026-12-21
+- **Varför:** Botens 208 000 gällde 1.3.0, inte 1.2.0 (cirka 189 000). Att nå 180 000 skulle kräva star-importer (cirka 9 000) och större omskrivningar av dialogerna och template-formatet, med risk för ändrat beteende. Manuell granskning tar längre tid men avvisar inte pluginet.
+- **Konsekvens:** Releaser över 200 000 får vänta på manuell granskning. Mätningen är en uppskattning; ändras botens metod måste faktorn kalibreras om mot en ny siffra från boten.

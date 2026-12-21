@@ -18,6 +18,9 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | `journal` | Äventyrsdagbokens text utan Swing: `JournalDays` (parar ihop milstolpar och mål per dag), `JournalWriter` (meningsmallarna), `JournalView` (oföränderlig kopia till UI:t). |
 | `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
 
+Utanför pluginet: `scripts/measure_tokens.py` uppskattar hur många tokens Plugin Hubs granskningsbot räknar för
+`src/main/java` (utan kommentarer). Det körs före varje release och hamnar aldrig i bygget (D45).
+
 ## 2. Datamodell
 
 ### Målgrafen
