@@ -6,6 +6,8 @@ för spelare.
 
 ## [Ej släppt]
 
+## 1.3.0 – 2026-12-21
+
 ### Nytt
 - **Adventure journal: en dagbok över ditt konto.** Knappen **Journal** i Completed-fliken öppnar ett fönster som berättar
   dag för dag vad du gjort: klara mål, quests, diaries, combat achievement-nivåer, skillnivåerna 50, 60, 70, 80, 90 och 99 och
