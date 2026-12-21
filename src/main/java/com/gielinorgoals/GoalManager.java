@@ -197,6 +197,18 @@ public class GoalManager
 	}
 
 	/**
+	 * @return namnen på förvaringarna vars innehåll är känt för den laddade profilen (D44)
+	 */
+	public Set<String> getKnownStorages()
+	{
+		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey))
+		{
+			return Collections.emptySet();
+		}
+		return gameData.getKnownStorages();
+	}
+
+	/**
 	 * Senaste spelläget om det hör till den laddade profilen, annars ett tomt läge, tillsammans
 	 * med profilens räknare.
 	 */

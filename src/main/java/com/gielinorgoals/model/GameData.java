@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals.model;
 
+import java.util.Collections;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
@@ -62,6 +64,15 @@ public interface GameData
 	default Long getBankSeenAt()
 	{
 		return null;
+	}
+
+	/**
+	 * @return namnen ({@code StorageType}) på förvaringarna utan container vars innehåll är känt efter Check,
+	 *     även som tomt (D22, D44)
+	 */
+	default Set<String> getKnownStorages()
+	{
+		return Collections.emptySet();
 	}
 
 	/**

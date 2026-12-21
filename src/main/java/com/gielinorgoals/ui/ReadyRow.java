@@ -296,7 +296,8 @@ class ReadyRow extends JPanel
 		GoalProgress progress = goalManager.getProgress(goal.getId());
 		DropSource source = DryMeter.visibleSource(goal, progress);
 		long kc = source == null ? -1 : goalManager.getCounters().value(source.counterKey());
-		List<Object> now = Arrays.asList(progress, kc);
+		// Tipset om Check beror på vilka förvaringar som är kända (D44).
+		List<Object> now = Arrays.asList(progress, kc, goalManager.getKnownStorages());
 		if (Objects.equals(now, shown))
 		{
 			return;
@@ -330,7 +331,7 @@ class ReadyRow extends JPanel
 		{
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));
 		}
-		html.append(UiText.readHintsHtml(goal, progress));
+		html.append(UiText.readHintsHtml(goal, progress, goalManager.getKnownStorages()));
 		RequirementCheck check = model.getCheck();
 		if (check.getStatus() == RequirementCheck.Status.MET)
 		{

@@ -52,7 +52,7 @@ class StorageFills
 	private static final Set<String> HARMLESS_OPTIONS = Set.of("walk here", "examine", "cancel", "inventory",
 		"attack", "take", "chop down", "chop", "mine", "net", "small net", "big net", "bait", "lure", "cage",
 		"harpoon", "use-rod", "fish", "bank", "open", "close", "talk-to", "follow", "enter", "exit", "climb",
-		"climb-up", "climb-down", "climb-over", "cross", "pass-through", "toggle run");
+		"climb-up", "climb-down", "climb-over", "cross", "pass-through", "toggle run", "continue");
 
 	// Skills vars XP inte betyder att något i inventory förbrukats.
 	private static final Set<Skill> HARMLESS_SKILLS = EnumSet.of(Skill.WOODCUTTING, Skill.FISHING, Skill.MINING,
@@ -80,10 +80,20 @@ class StorageFills
 	 */
 	void onOtherClick(String action, boolean selectsItem)
 	{
-		if (!selectsItem && !HARMLESS_OPTIONS.contains(action) && !action.startsWith("withdraw"))
+		if (mayMoveItems(action, selectsItem))
 		{
 			onItemsMayLeave();
 		}
+	}
+
+	/**
+	 * @param action menyvalet i små bokstäver, på något annat än förvaringarna
+	 * @param selectsItem om klicket bara markerar ett föremål ("Use" utan mål)
+	 * @return om klicket kan flytta föremål till eller från inventory på ett sätt vi inte känner till
+	 */
+	static boolean mayMoveItems(String action, boolean selectsItem)
+	{
+		return !selectsItem && !HARMLESS_OPTIONS.contains(action) && !action.startsWith("withdraw");
 	}
 
 	/**

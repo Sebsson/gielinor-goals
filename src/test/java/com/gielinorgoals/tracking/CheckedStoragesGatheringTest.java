@@ -1,12 +1,15 @@
 package com.gielinorgoals.tracking;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -23,7 +26,8 @@ public class CheckedStoragesGatheringTest
 	private static final int NO_WIDGET = 0;
 
 	private static final Map<Integer, String> NAMES = Map.of(
-		SHARK, "Raw shark", YEW, "Yew logs", RANARR, "Grimy ranarr weed");
+		SHARK, "Raw shark", YEW, "Yew logs", RANARR, "Grimy ranarr weed", ItemID.COAL, "Coal",
+		ItemID.UNCUT_DIAMOND, "Uncut diamond");
 
 	private final CheckedStorages storages = new CheckedStorages(id -> NAMES.getOrDefault(id, "Unknown " + id));
 	private final Set<Integer> carried = new HashSet<>();
@@ -129,6 +133,184 @@ public class CheckedStoragesGatheringTest
 		assertEquals(Map.of(RANARR, 31L), tick(Map.of(RANARR, 1L)));
 	}
 
+	/**
+	 * Woodcutting Leprechaun lämnar korgens stockar i banken utan klick på korgen. De syns när banken
+	 * öppnas och dras av från korgen.
+	 */
+	@Test
+	public void logsThatAppearInTheBankAreStillTakenFromTheBasket()
+	{
+		storages.onMessage("The basket contains: 20 x Yew logs");
+		tick(Map.of());
+		click("Bank", "Bank booth");
+		assertEquals(Map.of(YEW, 20L), tickWithBank(Map.of(), Map.of(YEW, 20L)));
+	}
+
+	@Test
+	public void increaseInInventoryAfterAnUnknownClickIsTakenFromTheStorage()
+	{
+		storages.onMessage("The barrel contains: 28 x Raw shark");
+		tick(Map.of());
+		click("Unload", "Strange machine");
+		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 5L)));
+	}
+
+	@Test
+	public void depositAndWithdrawKeepTheStorage()
+	{
+		tickWithBank(Map.of(YEW, 10L), Map.of(YEW, 100L));
+		storages.onMessage("The basket contains: 28 x Yew logs");
+		assertEquals(Map.of(YEW, 138L), tickWithBank(Map.of(YEW, 10L), Map.of(YEW, 100L)));
+		click("Deposit-All", "Yew logs");
+		assertEquals(Map.of(YEW, 138L), tickWithBank(Map.of(), Map.of(YEW, 110L)));
+		click("Withdraw-All", "Yew logs");
+		assertEquals(Map.of(YEW, 138L), tickWithBank(Map.of(YEW, 28L), Map.of(YEW, 82L)));
+	}
+
+	@Test
+	public void openBasketCountsWhatItGathers()
+	{
+		storages.onMessage("The basket contains: 10 x Yew logs");
+		tick(Map.of());
+
+		click("Chop down", "Yew tree");
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		// Räknas ett tick senare, när det står klart att stocken inte hamnade någon annanstans.
+		assertEquals(Map.of(YEW, 10L), tick(Map.of()));
+		assertEquals(Map.of(YEW, 11L), tick(Map.of()));
+		gather(Skill.WOODCUTTING, 350, "You get some yew logs.");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 12L), tick(Map.of()));
+	}
+
+	@Test
+	public void openBarrelCoalBagAndGemBagCountWhatTheyGather()
+	{
+		storages.onMessage("The barrel contains: 1 x Raw shark");
+		storages.onMessage("The coal bag contains 3 pieces of coal.");
+		click("Check", "Gem bag", ItemID.GEM_BAG);
+		storages.onMessage("Sapphires: 0 / Emeralds: 0 / Rubies: 0 / Diamonds: 0 / Dragonstones: 0");
+		tick(Map.of());
+
+		storages.onXp(Skill.FISHING, 110);
+		storages.onXp(Skill.MINING, 50);
+		storages.onMessage("You catch a shark!");
+		storages.onMessage("You manage to mine some coal.");
+		storages.onMessage("You just found a Diamond!");
+		tick(Map.of());
+		Map<Integer, Long> totals = tick(Map.of());
+		assertEquals(2L, (long) totals.get(SHARK));
+		assertEquals(4L, (long) totals.get(ItemID.COAL));
+		assertEquals(1L, (long) totals.get(ItemID.UNCUT_DIAMOND));
+	}
+
+	@Test
+	public void gatheringIsNotCountedWhenContentsAreUnknown()
+	{
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tick(Map.of());
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	@Test
+	public void gatheringIsNotCountedWithoutXpOrWhenClosed()
+	{
+		storages.onMessage("The basket contains: 10 x Yew logs");
+		tick(Map.of());
+
+		storages.onMessage("You get some yew logs.");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 10L), tick(Map.of()));
+
+		carried.removeAll(StorageType.LOG_BASKET.getOpenIds());
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 10L), tick(Map.of()));
+	}
+
+	@Test
+	public void gatheredItemThatReachesTheInventoryIsCountedOnce()
+	{
+		storages.onMessage("The basket contains: 10 x Yew logs");
+		tick(Map.of());
+
+		// Samma tick.
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		assertEquals(Map.of(YEW, 11L), tick(Map.of(YEW, 1L)));
+		assertEquals(Map.of(YEW, 11L), tick(Map.of(YEW, 1L)));
+
+		// Ett tick senare.
+		gather(Skill.WOODCUTTING, 350, "You get some yew logs.");
+		assertEquals(Map.of(YEW, 11L), tick(Map.of(YEW, 1L)));
+		assertEquals(Map.of(YEW, 12L), tick(Map.of(YEW, 2L)));
+		assertEquals(Map.of(YEW, 12L), tick(Map.of(YEW, 2L)));
+	}
+
+	@Test
+	public void fullOpenBasketGetsNothingMore()
+	{
+		storages.onMessage("The basket contains: 28 x Yew logs");
+		tick(Map.of());
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 28L), tick(Map.of()));
+	}
+
+	@Test
+	public void unknownGatheringMessageGivesNothing()
+	{
+		storages.onMessage("The basket contains: 10 x Yew logs");
+		tick(Map.of());
+		gather(Skill.WOODCUTTING, 175, "You get some mystery wood.");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 10L), tick(Map.of()));
+	}
+
+	@Test
+	public void checkInTheSameTickAlreadyIncludesTheGatheredItem()
+	{
+		storages.onMessage("The basket contains: 10 x Yew logs");
+		tick(Map.of());
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		storages.onMessage("The basket contains: 11 x Yew logs");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 11L), tick(Map.of()));
+	}
+
+	@Test
+	public void emptyingBeforeTheGatheredItemIsCountedCancelsIt()
+	{
+		storages.onMessage("The basket contains: 10 x Yew logs");
+		tick(Map.of());
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tick(Map.of());
+		click("Empty", "Log basket", ItemID.LOG_BASKET_OPEN);
+		assertEquals(Map.of(YEW, 11L), tick(Map.of(YEW, 11L)));
+	}
+
+	@Test
+	public void emptyMessageMakesTheStorageKnownAndEmpty()
+	{
+		assertTrue(storages.knownStorages().isEmpty());
+		storages.onMessage("The basket is empty.");
+		assertTrue(tick(Map.of()).isEmpty());
+		assertEquals(EnumSet.of(StorageType.LOG_BASKET), storages.knownStorages());
+
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 1L), tick(Map.of()));
+
+		carried.removeAll(StorageType.LOG_BASKET.getItemIds());
+		tick(Map.of());
+		assertTrue(storages.knownStorages().isEmpty());
+	}
+
+	private void gather(Skill skill, int xp, String message)
+	{
+		storages.onXp(skill, xp);
+		storages.onMessage(message);
+	}
+
 	private void click(String option, String target)
 	{
 		click(option, target, -1);
@@ -141,9 +323,14 @@ public class CheckedStoragesGatheringTest
 
 	private Map<Integer, Long> tick(Map<Integer, Long> inventory)
 	{
+		return tickWithBank(inventory, Map.of());
+	}
+
+	private Map<Integer, Long> tickWithBank(Map<Integer, Long> inventory, Map<Integer, Long> bank)
+	{
 		storages.onGameTick(carried);
 		Map<Integer, Long> carriedItems = new HashMap<>(inventory);
 		carried.forEach(id -> carriedItems.put(id, 1L));
-		return new HashMap<>(storages.addTo(carriedItems, inventory, Map.of(), false));
+		return new HashMap<>(storages.addTo(carriedItems, ItemTracker.sum(List.of(inventory, bank)), Map.of(), false));
 	}
 }

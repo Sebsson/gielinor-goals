@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.model;
 
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
@@ -60,6 +61,12 @@ public final class CountedGameData implements GameData
 	public Long getBankSeenAt()
 	{
 		return data.getBankSeenAt();
+	}
+
+	@Override
+	public Set<String> getKnownStorages()
+	{
+		return data.getKnownStorages();
 	}
 
 	@Nullable
