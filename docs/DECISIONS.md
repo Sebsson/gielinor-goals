@@ -155,10 +155,10 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 
 ### D22. Förvaringar utan container räknas efter Check (issue #20)
 - **Beslut:**
-  1. Fish barrel, log basket, coal bag, gem bag och herb sack (med varianter) räknas från spelets svar på **Check**. Ingen löpande räkning via fångstmeddelanden.
+  1. Fish barrel, log basket, coal bag, gem bag och herb sack (med varianter) räknas från spelets svar på **Check**. Ingen löpande räkning via fångstmeddelanden, utom det en öppen förvaring samlar medan innehållet är känt (D44).
   2. Är innehållet osäkert räknas det inte. Det glöms vid menyval på förvaringen som kan ta ut något, bankens och deposit boxens knappar för att tömma behållare, död, utloggning, tappad anslutning, när förvaringen inte längre bärs, när Check inte ger ett svar som går att tolka, och när RuneScape-profilen byts.
   3. XP som kan betyda att innehåll förbrukats direkt ur förvaringen glömmer det också: Smithing för coal bag, och Firemaking, Hunter och Construction för log basket.
-  4. Skyddsnät: ökar ett föremål i inventory, utrustning, bank, seed vault eller lastrum dras lika mycket av från förvaringen.
+  4. Skyddsnät: ökar ett föremål i inventory, utrustning, bank, seed vault eller lastrum dras lika mycket av från förvaringen. Ersatt av en smalare regel i D44 (2026-12-21).
   5. Deposit box (D21): klick som fyller en förvaring gör att minskningar i inventory inte räknas som inlämnade de närmaste tre ticken. Det som hamnar i rune pouch eller plank sack dras av från det inlämnade.
   6. **Fill och Use** (2026-12-19, efter test i spelet): det spelaren själv flyttar från inventory till en förvaring förs över till dess innehåll, så att totalen är oförändrad. Var innehållet okänt räknas bara det flyttade. Nästa Check ersätter värdet. En minskning räknas som flytt bara om allt detta stämmer:
      - Det är den första minskningen av föremål som förvaringen kan innehålla, inom tre tick efter klicket, och förvaringen bärs.
@@ -169,8 +169,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-19
 - **Varför:** Innehållet finns varken i containrar eller kända varbits. Klara mål öppnas aldrig igen (D14), så ett för högt antal ger en permanent felaktig avbockning; ett för lågt rättas av nästa Check.
 - **Konsekvens:** Antalet kan vara för lågt tills nästa Check:
-  - Det som tillkommer i en öppen förvaring räknas först vid nästa Check. Är det oklart om föremål flyttats med **Fill** eller **Use** sjunker antalet tills Check.
-  - Fångas samma sorts föremål till inventory efter Check står summan still tills den ökat lika mycket som förvaringen innehöll.
+  - Det som tillkommer i en öppen förvaring räknas först vid nästa Check (ändrat i D44 för allt utom herb sack). Är det oklart om föremål flyttats med **Fill** eller **Use** sjunker antalet tills Check.
   - Lämnar man in något i en deposit box precis efter att ha fyllt en förvaring räknas det först när banken öppnas.
   - Töms förvaringen i en deposit box sjunker antalet tills banken öppnas.
   - Andra gem-behållare (pouch, satchel, tote, sack) räknas inte.
@@ -267,3 +266,29 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-19
 - **Varför:** D16, och Quest cape ger runt 200 rader. Att ta bort och lägga tillbaka alla rader tog cirka 150 ms, att byta en rad några få ms.
 - **Konsekvens:** Nya uppgifter på en rad måste in i `ReadyRow.Model` (eller `update()`), annars visas de inte.
+
+### D44. Förvaringar behåller sitt innehåll vid insamling (issue #22)
+- **Beslut:**
+  1. **Skyddsnätet i D22.4 blir smalare.** En nettoökning dras av från förvaringens kända innehåll bara om
+     - den hamnat i bank, seed vault eller lastrum (t.ex. när banken öppnas efter att Woodcutting Leprechaun lämnat korgens stockar där), eller
+     - den kommer i inventory eller utrustning inom tre tick efter ett klick som kan flytta föremål. Det gäller alla klick utom de ofarliga i `StorageFills` (gå, hugga, fiska, bryta, plocka upp, anfalla, öppna banken …) och uttag ur banken. **Continue** räknas inte som ofarligt, eftersom en dialog efter Check kan tömma korgen i inventory.
+     Insättning och uttag ändrar inte summan och påverkar inte förvaringen. Vanlig insamling till inventory räknas direkt, och förvaringens innehåll ligger kvar.
+  2. **Öppen förvaring som samlar räknas** när innehållet är känt. Ett föremål läggs till för varje fångstmeddelande som nämner det, om allt detta stämmer:
+     - XP i insamlingsskillen samma tick: Woodcutting för log och forestry basket, Fishing för fish barrel, Mining för coal bag och gem bag.
+     - Förvaringens öppna variant bärs, och innehållet är känt (även som tomt).
+     - Föremålet har inte ökat någon annanstans, varken samma tick eller nästa. Det räknas därför ett tick senare.
+     - Det får plats, och förvaringen har inte lästs med Check samma tick.
+     Mönstren är konstanter i `CheckedStorages` (`LOGS_GATHERED`, `FISH_GATHERED`, `COAL_GATHERED`, `GEM_GATHERED`). Ett okänt föremål i ett känt mönster ger ingen ökning, bara `log.debug` med texten. Det gör också XP i insamlingsskillen med en öppen, känd förvaring utan känt meddelande, med ticketets meddelanden.
+  3. **Herb sack ingår inte i punkt 2.** Upplockade örter i en öppen säck ger varken XP eller något känt meddelande.
+  4. **"The … is empty"** gör innehållet känt som tomt i stället för okänt.
+  5. **Tipset** *"Use Check on your … to count what is in it."* visas bara när förvaringens innehåll är okänt (`GameData.getKnownStorages`).
+- **Datum:** 2026-12-21
+- **Varför:** Skyddsnätet i D22 drog av varje ny stock, fisk, kolbit, gem och ört i inventory från förvaringen, så summan stod still och Check behövdes hela tiden. Det som tar ut föremål utan klick på förvaringen täcks redan av XP-regeln (eldar, fällor, smältning), död och bankvägen.
+- **Konsekvens:** Antalet kan fortfarande vara för lågt, men aldrig för högt så länge meddelandena stämmer (D14). Kända begränsningar:
+  - Meddelandetexterna kommer från OSRS Wiki och ska bekräftas i spelet (TESTGUIDE §19).
+  - Mer än ett föremål per handling (t.ex. dubbla stockar) räknas som ett.
+  - En forestry basket som samlar upplockade stockar räknas inte, eftersom det inte ger XP.
+  - Infernal axe ger Firemaking-XP för varje stock, så korgen glöms hela tiden och måste kontrolleras igen. Det ändras inte nu.
+  - All Smithing-XP glömmer coal bagen, även smide vid städ. Smide och smältning går inte att skilja säkert: båda ger bara Smithing-XP, och smältning kan också ske via Superheat Item och Blast Furnace utan klick på en ugn.
+  - Klick som inte är ofarliga (t.ex. bön eller en dialog efter level-up) kan göra att något som samlas inom tre tick dras av från förvaringen.
+  - Öppnas banken första gången efter en Check dras bankens innehåll av från förvaringen, som tidigare.

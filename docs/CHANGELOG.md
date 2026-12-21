@@ -6,6 +6,15 @@ för spelare.
 
 ## [Ej släppt]
 
+### Fixat
+- **Förvaringar tappar inte längre räkningen när du samlar.** Stockar, fisk, kol, gems och örter som hamnar i
+  inventory efter en **Check** räknas direkt, och det som ligger i log basket, fish barrel, coal bag, gem bag
+  eller herb sack räknas fortfarande.
+- **Öppna förvaringar räknas medan de samlar.** En öppen log basket, forestry basket, fish barrel, coal bag
+  eller gem bag lägger till det den samlar, så länge du har använt **Check** på den. Herb sack räknas bara
+  efter **Check**.
+- Tipset om **Check** syns bara när innehållet inte är känt, och en tom förvaring räknas som kontrollerad.
+
 ## 1.2.0 – 2026-12-21
 
 ### Nytt
