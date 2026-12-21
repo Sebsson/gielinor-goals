@@ -61,7 +61,14 @@ class CheckedStorages
 {
 	// Menyval på själva förvaringen som aldrig tar ut något. Allt annat glömmer innehållet.
 	private static final Set<String> SAFE_OPTIONS = Set.of("check", "open", "close", "fill", "use", "examine",
-		"wear", "wield", "equip", "remove", "cancel");
+		"wear", "wield", "equip", "remove", "cancel", "view");
+
+	// Forestry basket saknar Check. Undervalen Fill › Log basket och View › Empty basket kommer som menyval med
+	// undervalets text och tomt target (D46).
+	private static final Set<Integer> FORESTRY_BASKET_IDS = Set.of(ItemID.FORESTRY_BASKET_CLOSED,
+		ItemID.FORESTRY_BASKET_OPEN);
+	private static final String FORESTRY_FILL = "log basket";
+	private static final String FORESTRY_EMPTY = "empty basket";
 
 	private static final Pattern EMPTY = Pattern.compile(
 		"^(?:The|Your) (barrel|basket|coal bag|gem bag|herb sack) is (?:\\w+ )?empty\\b.*");
@@ -105,6 +112,12 @@ class CheckedStorages
 	private final StorageFills fills = new StorageFills();
 	private final Map<StorageType, Map<Integer, Long>> contents = new EnumMap<>(StorageType.class);
 	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
+	// Om en forestry basket bars eller låg i inventory vid förra ticket.
+	private boolean forestryCarried;
+	// Id på allt i inventory och utrustning vid förra ticket.
+	private Set<Integer> lastCarried = Collections.emptySet();
+	// Ticks kvar då "You empty your basket." gör korgen känd som tom, efter View › Empty basket (D46).
+	private int forestryEmptyTicks;
 
 	// Herb sackens svar kommer som en rad per ört i samma tick; null = ingen läsning pågår.
 	@Nullable
@@ -170,6 +183,9 @@ class CheckedStorages
 		checkTicksLeft = 0;
 		coalEmptied = false;
 		coalExact = false;
+		forestryCarried = false;
+		lastCarried = Collections.emptySet();
+		forestryEmptyTicks = 0;
 		fills.reset();
 		justRead.clear();
 		unknownClickTicks = 0;
@@ -191,12 +207,42 @@ class CheckedStorages
 	{
 		String action = Text.removeTags(option).toLowerCase(Locale.ROOT);
 		String cleanTarget = Text.removeTags(target);
+		if (cleanTarget.isEmpty() && (forestryCarried || FORESTRY_BASKET_IDS.contains(itemId)))
+		{
+			// Visar undervalens värden i spelet, så att igenkänningen kan skärpas (TESTGUIDE §20).
+			log.debug("Click without target while a forestry basket is carried: option={}, itemId={}, param1={}",
+				action, itemId, componentId);
+		}
 
 		StorageType filled = filledBy(option, target, itemId);
 		if (filled != null)
 		{
 			fills.onFillClicked(filled);
 			return false;
+		}
+		if (componentId == InterfaceID.Chatmenu.OPTIONS)
+		{
+			if (fills.onDialogOption())
+			{
+				// Valet i dialogen som Fill öppnade flyttar föremålen. Ökningar i inventory dras ändå av, som
+				// efter andra Continue-klick (D44).
+				unknownClickTicks = UNKNOWN_CLICK_TICKS;
+				return false;
+			}
+		}
+		else
+		{
+			fills.onOtherDialogEnded();
+		}
+
+		if (isForestrySubmenu(action, cleanTarget, itemId, FORESTRY_EMPTY))
+		{
+			// Stockarna hamnar i inventory. Korgen blir känd som tom först när svaret kommer.
+			fills.onItemsMayLeave();
+			unknownClickTicks = UNKNOWN_CLICK_TICKS;
+			forget(StorageType.LOG_BASKET);
+			forestryEmptyTicks = CHECK_TICKS;
+			return true;
 		}
 
 		int arrow = cleanTarget.indexOf("->");
@@ -284,12 +330,28 @@ class CheckedStorages
 			type = StorageType.ofItemName(used);
 			return type != null && findContent(type, usedOn) != null ? type : null;
 		}
-		if (!Text.removeTags(option).toLowerCase(Locale.ROOT).startsWith("fill"))
+		String action = Text.removeTags(option).toLowerCase(Locale.ROOT);
+		if (isForestrySubmenu(action, cleanTarget, itemId, FORESTRY_FILL))
+		{
+			return StorageType.LOG_BASKET;
+		}
+		if (!action.startsWith("fill"))
 		{
 			return null;
 		}
 		StorageType type = StorageType.ofItemId(itemId);
 		return type != null ? type : StorageType.ofItemName(cleanTarget);
+	}
+
+	/**
+	 * Ett underval på en forestry basket: undervalets text som option och inget target. Texten "Log basket" är
+	 * också förvaringens namn, så det räcker inte med texten; klicket måste gälla en forestry basket eller ske
+	 * medan en sådan bärs eller ligger i inventory.
+	 */
+	private boolean isForestrySubmenu(String action, String cleanTarget, int itemId, String submenu)
+	{
+		return action.equals(submenu) && cleanTarget.isEmpty()
+			&& (FORESTRY_BASKET_IDS.contains(itemId) || forestryCarried);
 	}
 
 	// Bankens och deposit boxens knappar för att tömma alla behållare.
@@ -328,11 +390,34 @@ class CheckedStorages
 		}
 		else if (emptied.matches())
 		{
-			forget(ofMessageName(emptied.group(1)));
+			StorageType type = ofMessageName(emptied.group(1));
+			if (type == StorageType.LOG_BASKET && forestryEmptyTicks > 0)
+			{
+				// Svaret på View › Empty basket: forestry basket har inget Check, så det här är sättet att göra
+				// innehållet känt (D46). Stockarna som tömdes ut ligger redan i inventory.
+				forestryEmptyTicks = 0;
+				set(type, Collections.emptyMap(), text);
+			}
+			else
+			{
+				forget(type);
+			}
 		}
 		else if (text.startsWith(ALL_EMPTIED))
 		{
-			forgetAll();
+			// Bankens Empty containers: det som bärs eller ligger i inventory är tomt (D46). Blir något kvar,
+			// t.ex. vid full bank, räknas det för lågt, aldrig för högt.
+			for (StorageType type : StorageType.values())
+			{
+				if (Collections.disjoint(type.getItemIds(), lastCarried))
+				{
+					forget(type);
+				}
+				else
+				{
+					set(type, Collections.emptyMap(), text);
+				}
+			}
 		}
 		else if (list.matches())
 		{
@@ -509,6 +594,9 @@ class CheckedStorages
 	void onGameTick(Set<Integer> carried)
 	{
 		fills.onGameTick();
+		forestryCarried = !Collections.disjoint(FORESTRY_BASKET_IDS, carried);
+		lastCarried = Set.copyOf(carried);
+		forestryEmptyTicks = Math.max(0, forestryEmptyTicks - 1);
 		unknownClickWindow = unknownClickTicks > 0;
 		unknownClickTicks = Math.max(0, unknownClickTicks - 1);
 		tickGathered = gatheredNow;
@@ -708,6 +796,15 @@ class CheckedStorages
 	Set<StorageType> knownStorages()
 	{
 		return contents.isEmpty() ? EnumSet.noneOf(StorageType.class) : EnumSet.copyOf(contents.keySet());
+	}
+
+	/**
+	 * @return förvaringarna som bärs eller ligger i inventory i en variant utan Check, så att tipset om Check
+	 *     ska säga hur innehållet blir känt i stället (D46)
+	 */
+	Set<StorageType> storagesWithoutCheck()
+	{
+		return forestryCarried ? EnumSet.of(StorageType.LOG_BASKET) : EnumSet.noneOf(StorageType.class);
 	}
 
 	private void removeIncreases(Map<Integer, Long> increases)

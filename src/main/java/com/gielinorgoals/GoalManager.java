@@ -209,6 +209,18 @@ public class GoalManager
 	}
 
 	/**
+	 * @return namnen på förvaringarna som bärs i en variant utan Check, för den laddade profilen (D46)
+	 */
+	public Set<String> getStoragesWithoutCheck()
+	{
+		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey))
+		{
+			return Collections.emptySet();
+		}
+		return gameData.getStoragesWithoutCheck();
+	}
+
+	/**
 	 * Senaste spelläget om det hör till den laddade profilen, annars ett tomt läge, tillsammans
 	 * med profilens räknare.
 	 */

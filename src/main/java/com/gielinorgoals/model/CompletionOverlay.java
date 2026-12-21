@@ -73,6 +73,12 @@ public final class CompletionOverlay implements GameData
 		return base.getKnownStorages();
 	}
 
+	@Override
+	public Set<String> getStoragesWithoutCheck()
+	{
+		return base.getStoragesWithoutCheck();
+	}
+
 	@Nullable
 	@Override
 	public QuestState getQuestState(int questId)

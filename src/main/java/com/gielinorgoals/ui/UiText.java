@@ -55,7 +55,8 @@ final class UiText
 	 * Hover-radernas tips om vad spelaren själv måste öppna eller kontrollera för att målet ska
 	 * räknas rätt, som HTML med en inledande radbrytning per tips. Tom om det inte finns något.
 	 */
-	static String readHintsHtml(Goal goal, @Nullable GoalProgress progress, Set<String> knownStorages)
+	static String readHintsHtml(Goal goal, @Nullable GoalProgress progress, Set<String> knownStorages,
+		Set<String> storagesWithoutCheck)
 	{
 		StringBuilder html = new StringBuilder();
 		if (goal.getRequirement() instanceof ItemRequirement && !goal.isCompleted())
@@ -67,8 +68,17 @@ final class UiText
 				{
 					continue;
 				}
-				html.append("<br><i>Use Check on your ").append(storage.getLabel())
-					.append(" to count what is in it.</i>");
+				if (storagesWithoutCheck.contains(storage.name()))
+				{
+					// Forestry basket saknar Check; en tömning gör innehållet känt (D46).
+					html.append("<br><i>Empty your forestry basket once (View &gt; Empty basket) to count what"
+						+ " it gathers.</i>");
+				}
+				else
+				{
+					html.append("<br><i>Use Check on your ").append(storage.getLabel())
+						.append(" to count what is in it.</i>");
+				}
 			}
 		}
 		String hint = unknownHint(goal, progress);

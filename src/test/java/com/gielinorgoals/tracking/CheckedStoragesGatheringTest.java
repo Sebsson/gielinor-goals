@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.Skill;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
@@ -333,6 +335,200 @@ public class CheckedStoragesGatheringTest
 		carried.removeAll(StorageType.LOG_BASKET.getItemIds());
 		tick(Map.of());
 		assertTrue(storages.knownStorages().isEmpty());
+	}
+
+	/**
+	 * Issue #24: View › Empty basket på en forestry basket, följt av svaret, gör korgen känd som tom. Stockarna
+	 * som töms ut räknas en gång i inventory, och det korgen sedan samlar räknas.
+	 */
+	@Test
+	public void emptyingAForestryBasketMakesItKnownAndEmpty()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_OPEN);
+		click("Empty basket", "");
+		storages.onMessage("You empty your basket.");
+		assertEquals(Map.of(YEW, 12L), tick(Map.of(YEW, 12L)));
+		assertEquals(EnumSet.of(StorageType.LOG_BASKET), storages.knownStorages());
+
+		click("Chop down", "Yew tree");
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tick(Map.of(YEW, 12L));
+		assertEquals(Map.of(YEW, 13L), tick(Map.of(YEW, 12L)));
+	}
+
+	/**
+	 * Svaret kan komma ett tick efter att stockarna dykt upp i inventory.
+	 */
+	@Test
+	public void forestryBasketAnswerAfterTheLogsArrivedIsNotCountedTwice()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_CLOSED);
+		click("Empty basket", "", ItemID.FORESTRY_BASKET_CLOSED);
+		assertEquals(Map.of(YEW, 12L), tick(Map.of(YEW, 12L)));
+		storages.onMessage("You empty your basket.");
+		assertEquals(Map.of(YEW, 12L), tick(Map.of(YEW, 12L)));
+		assertEquals(EnumSet.of(StorageType.LOG_BASKET), storages.knownStorages());
+	}
+
+	/**
+	 * Fill › Log basket räknas som Fill: stockarna flyttas från inventory till korgen och summan är oförändrad.
+	 */
+	@Test
+	public void fillLogBasketSubmenuMovesLogsIntoTheForestryBasket()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_OPEN);
+		click("Empty basket", "");
+		storages.onMessage("You empty your basket.");
+		for (int i = 0; i < 3; i++)
+		{
+			// Tömningen kan förklara förluster en stund; därefter räknas en fyllning.
+			tick(Map.of(YEW, 5L));
+		}
+		assertTrue(storages.isFilling("Log basket", "", -1));
+
+		click("Log basket", "");
+		assertEquals(Map.of(YEW, 5L), tick(Map.of()));
+		assertEquals(Map.of(YEW, 5L), tick(Map.of()));
+	}
+
+	@Test
+	public void fillWithoutLogsChangesNothing()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_OPEN);
+		click("Empty basket", "");
+		storages.onMessage("You empty your basket.");
+		tick(Map.of());
+
+		click("Log basket", "");
+		storages.onMessage("You have no logs that can be stored in the basket.");
+		assertTrue(tick(Map.of()).isEmpty());
+		assertEquals(EnumSet.of(StorageType.LOG_BASKET), storages.knownStorages());
+	}
+
+	/**
+	 * Utan forestry basket är "Log basket" utan target inget underval, och tömningssvaret glömmer korgen som förut.
+	 */
+	@Test
+	public void ordinaryLogBasketIsUnchanged()
+	{
+		carryOnly(ItemID.LOG_BASKET_OPEN);
+		assertTrue(storages.storagesWithoutCheck().isEmpty());
+		assertFalse(storages.isFilling("Log basket", "", -1));
+		assertTrue(storages.isFilling("Fill", "Log basket", ItemID.LOG_BASKET_OPEN));
+
+		storages.onMessage("The basket contains: 10 x Yew logs");
+		tick(Map.of());
+		storages.onMessage("You empty your basket.");
+		assertTrue(tick(Map.of()).isEmpty());
+		assertTrue(storages.knownStorages().isEmpty());
+	}
+
+	/**
+	 * Svaret utan ett klick på Empty basket strax innan gör inte korgen känd, inte ens med en forestry basket.
+	 */
+	@Test
+	public void emptyAnswerWithoutTheSubmenuClickForgetsTheBasket()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_OPEN);
+		storages.onMessage("You empty your basket.");
+		tick(Map.of());
+		assertTrue(storages.knownStorages().isEmpty());
+
+		click("Empty basket", "");
+		for (int i = 0; i < 5; i++)
+		{
+			storages.onGameTick(carried);
+		}
+		storages.onMessage("You empty your basket.");
+		tick(Map.of());
+		assertTrue(storages.knownStorages().isEmpty());
+	}
+
+	@Test
+	public void forestryBasketIsReportedAsHavingNoCheck()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_CLOSED);
+		assertEquals(EnumSet.of(StorageType.LOG_BASKET), storages.storagesWithoutCheck());
+		carryOnly(ItemID.LOG_BASKET_CLOSED);
+		assertTrue(storages.storagesWithoutCheck().isEmpty());
+	}
+
+	/**
+	 * Testet i spelet: vänsterklick Fill öppnar en dialog, och valet där (Continue på Chatmenu) flyttar stocken.
+	 * Den väntande fyllningen ska finnas kvar, så att stocken hamnar i korgen och antalet är oförändrat.
+	 */
+	@Test
+	public void fillThroughADialogMovesTheLogIntoTheForestryBasket()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_OPEN);
+		emptyForestryBasket(Map.of(YEW, 1L));
+
+		click("Fill", "Open forestry basket", ItemID.FORESTRY_BASKET_OPEN);
+		// Spelaren läser dialogen en stund innan valet.
+		for (int i = 0; i < 5; i++)
+		{
+			tick(Map.of(YEW, 1L));
+		}
+		storages.onMenuOptionClicked("Continue", "", -1, InterfaceID.Chatmenu.OPTIONS);
+		assertEquals(Map.of(YEW, 1L), tick(Map.of()));
+		assertEquals(Map.of(YEW, 1L), tick(Map.of()));
+
+		// Innehållet är stocken: den samlas vidare och töms ut utan att räknas dubbelt.
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tick(Map.of());
+		assertEquals(Map.of(YEW, 2L), tick(Map.of()));
+	}
+
+	/**
+	 * Ett annat klick mellan Fill och dialogvalet stänger dialogen; valet är då ett vanligt okänt klick (D44).
+	 */
+	@Test
+	public void dialogOptionAfterAnotherClickIsNotAFill()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_OPEN);
+		emptyForestryBasket(Map.of(YEW, 1L));
+
+		click("Fill", "Open forestry basket", ItemID.FORESTRY_BASKET_OPEN);
+		click("Walk here", "");
+		storages.onMenuOptionClicked("Continue", "", -1, InterfaceID.Chatmenu.OPTIONS);
+		assertTrue(tick(Map.of()).isEmpty());
+	}
+
+	/**
+	 * Bankens Empty containers gör det som bärs eller ligger i inventory känt som tomt, så att det som samlas
+	 * sedan räknas direkt. Förvaringar som inte bärs glöms som förut.
+	 */
+	@Test
+	public void emptyAllContainersMakesCarriedStoragesKnownAndEmpty()
+	{
+		carryOnly(ItemID.FORESTRY_BASKET_OPEN);
+		storages.onMessage("The barrel contains: 28 x Raw shark");
+		storages.onMenuOptionClicked("Empty containers", "", -1, InterfaceID.Bankmain.DEPOSITCONTAINERS);
+		storages.onMessage("You empty all of your containers into the bank.");
+		assertEquals(Map.of(YEW, 10L), tickWithBank(Map.of(), Map.of(YEW, 10L)));
+		assertEquals(EnumSet.of(StorageType.LOG_BASKET), storages.knownStorages());
+
+		gather(Skill.WOODCUTTING, 175, "You get some yew logs.");
+		tickWithBank(Map.of(), Map.of(YEW, 10L));
+		assertEquals(Map.of(YEW, 11L), tickWithBank(Map.of(), Map.of(YEW, 10L)));
+	}
+
+	private void emptyForestryBasket(Map<Integer, Long> inventory)
+	{
+		click("Empty basket", "");
+		storages.onMessage("You empty your basket.");
+		// Tömningen kan förklara förluster i några tick (StorageFills).
+		for (int i = 0; i < 3; i++)
+		{
+			tick(inventory);
+		}
+	}
+
+	private void carryOnly(int itemId)
+	{
+		carried.clear();
+		carried.add(itemId);
+		storages.onGameTick(carried);
 	}
 
 	private void gather(Skill skill, int xp, String message)

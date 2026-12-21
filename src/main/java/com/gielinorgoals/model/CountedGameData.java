@@ -69,6 +69,12 @@ public final class CountedGameData implements GameData
 		return data.getKnownStorages();
 	}
 
+	@Override
+	public Set<String> getStoragesWithoutCheck()
+	{
+		return data.getStoragesWithoutCheck();
+	}
+
 	@Nullable
 	@Override
 	public QuestState getQuestState(int questId)

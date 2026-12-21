@@ -30,6 +30,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Skill;
 
@@ -60,16 +61,45 @@ class StorageFills
 
 	private final Map<StorageType, Integer> waiting = new EnumMap<>(StorageType.class);
 	private int otherClickTicks;
+	// Förvaringen vars Fill kan ha öppnat en dialog, t.ex. vilka stockar som ska fyllas på (D46); null = ingen.
+	@Nullable
+	private StorageType dialogFill;
 
 	/**
 	 * Spelaren valde Fill på förvaringen eller använde ett föremål på den.
 	 */
 	void onFillClicked(StorageType type)
 	{
+		dialogFill = type;
 		if (otherClickTicks == 0)
 		{
 			waiting.put(type, FILL_TICKS);
 		}
+	}
+
+	/**
+	 * Ett val i en alternativdialog. Kommer det efter en Fill, utan andra klick emellan, är det dialogen som
+	 * Fill öppnade, och flytten väntas från valet (D46).
+	 *
+	 * @return true om valet hörde till en Fill
+	 */
+	boolean onDialogOption()
+	{
+		if (dialogFill == null)
+		{
+			return false;
+		}
+		StorageType type = dialogFill;
+		onFillClicked(type);
+		return true;
+	}
+
+	/**
+	 * Ett klick som inte är en Fill eller ett val i en dialog: en dialog som Fill öppnade är stängd.
+	 */
+	void onOtherDialogEnded()
+	{
+		dialogFill = null;
 	}
 
 	/**
@@ -116,6 +146,7 @@ class StorageFills
 	void reset()
 	{
 		waiting.clear();
+		dialogFill = null;
 		otherClickTicks = 0;
 	}
 

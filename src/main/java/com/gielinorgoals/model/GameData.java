@@ -76,6 +76,15 @@ public interface GameData
 	}
 
 	/**
+	 * @return namnen ({@code StorageType}) på förvaringarna som bärs i en variant utan Check, t.ex. forestry
+	 *     basket, där innehållet i stället blir känt när den töms (D46)
+	 */
+	default Set<String> getStoragesWithoutCheck()
+	{
+		return Collections.emptySet();
+	}
+
+	/**
 	 * @return questens status, eller null om den inte är läst (t.ex. inte bevakad än)
 	 */
 	@Nullable
