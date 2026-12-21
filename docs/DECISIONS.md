@@ -381,3 +381,14 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Ligger forestry basket i banken visas det vanliga tipset om Check.
   - Blir något kvar efter Empty containers (t.ex. full bank, eller om en buren förvaring inte töms) räknas det inte förrän förvaringen töms eller kontrolleras igen.
   - Bärs både en vanlig log basket och en forestry basket räknas de som en förvaring, som tidigare.
+
+### D47. Dölj klara gäller också rötter på kartan (issue #25)
+- **Beslut:**
+  1. Med kartans **Hide completed** döljs en rot som är klar och där allt under den, oavsett utfällning, också är klart. Det gäller både kartan med **All goals** och rullgardinen **Show**. En klar rot med något oklart mål under sig visas, så att vägen dit finns kvar. Regeln finns på ett ställe, `map/MapRoots`, och används av både `MapGraph` och `GoalMapWindow`, så att kartan och Show alltid är överens.
+  2. Vyns rot (`MapView.rootId`) styr vad som är valt i Show. Döljs den valda roten väljs nästa rot som visas efter den i trädets ordning, annars **All goals**. En rot som tagits bort ger första rot som visas, som tidigare. Byter kartan rot på det sättet anpassas den till fönstret, som vid ett eget val.
+  3. **Show on map** på ett klart mål stänger av Hide completed som tidigare (D11), så att målet och dess rot syns.
+  4. Är allt dolt visar kartan texten *All goals completed* i stället för en tom yta.
+  5. Panelens träd ändras inte. `MapLayoutCache` behövde ingen ändring: vyn (med Hide completed) och revisionen, som räknas upp när ett mål klaras, ingår redan i cachenyckeln.
+- **Datum:** 2026-12-21
+- **Varför:** Rötter visades alltid, så att kartan aldrig skulle bli tom. Egna mål ligger oftast på toppnivå, så klara mål låg kvar på kartan och i Show och gjorde det svårt att hitta de som inte är klara.
+- **Konsekvens:** Kartan kan vara tom; då visas en text. Show kan innehålla bara **All goals**.

@@ -535,6 +535,31 @@ undervalens värden; skriv av dem för Fill › Log basket och View › Empty ba
 - [ ] **Check**, **Fill** och öppen insamling fungerar som i §19.
 - [ ] **Empty** → korgen glöms (tipset om Check kommer tillbaka), eftersom den har Check.
 
+## 21. Hide completed på kartan (issue #25)
+
+Öppna kartan med **Map** i panelen. Skapa tre egna mål på toppnivå: *A*, *B* och *C*, i den ordningen.
+
+**Klara mål på toppnivå**
+- [ ] Bocka av *B*. Utan **Hide completed** syns *B* på kartan (**All goals**) och i **Show**.
+- [ ] Kryssa i **Hide completed** → *B* försvinner från kartan och ur **Show**. Kryssa ur → *B* är tillbaka.
+- [ ] Ge *B* ett oklart delmål och kryssa i **Hide completed** → *B* syns, med delmålet under sig.
+
+**Den valda roten blir klar**
+- [ ] **Hide completed** ikryssad, välj *A* i **Show** och bocka av *A* → kartan byter till *C* (nästa som visas) och
+      anpassas till fönstret.
+- [ ] Välj *C* (sista) och bocka av den → kartan byter till **All goals**.
+- [ ] Bocka av alla mål → kartan visar *All goals completed* och **Show** har bara **All goals**.
+- [ ] Bocka ur ett mål igen → det syns på kartan och i **Show** igen, utan att man behöver stänga fönstret.
+
+**Show on map**
+- [ ] **Hide completed** ikryssad: högerklicka på ett klart mål i panelen → **Show on map** → kryssrutan avmarkeras,
+      målet syns, är markerat och centrerat, och dess rot är vald i **Show**.
+
+**Regression**
+- [ ] Panelens träd ser ut som förut, med och utan **Hide completed** på kartan.
+- [ ] Klara delmål under ett oklart mål döljs som förut, och ett klart delmål med oklara delmål under sig syns.
+- [ ] Sökfältet och **Fit to window** fungerar som förut.
+
 ---
 
 ## Feedback
