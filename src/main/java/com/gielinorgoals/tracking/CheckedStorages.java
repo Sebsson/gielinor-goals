@@ -127,8 +127,10 @@ class CheckedStorages
 	private Map<Integer, Long> previousCarried = Collections.emptyMap();
 	// Förvaringar vars innehåll lästs sedan förra summeringen. Svaret kan redan innehålla det som fylldes på.
 	private final Set<StorageType> justRead = EnumSet.noneOf(StorageType.class);
-	// Ticks kvar då en ökning i inventory kan komma från en förvaring, efter ett okänt klick.
+	// Ticks kvar då en ökning i inventory kan komma från en förvaring, efter ett okänt klick. Räknas ner vid
+	// varje tick, även när ingen summering görs; unknownClickWindow säger om det här ticket omfattas.
 	private int unknownClickTicks;
+	private boolean unknownClickWindow;
 
 	// Fångster, XP och meddelanden som kommit sedan förra ticket; flyttas till tick-fälten vid varje tick, så
 	// att inget hänger kvar till ett senare tick om summeringen uteblir.
@@ -171,6 +173,7 @@ class CheckedStorages
 		fills.reset();
 		justRead.clear();
 		unknownClickTicks = 0;
+		unknownClickWindow = false;
 		gatheredNow.clear();
 		xpNow.clear();
 		messagesNow.clear();
@@ -506,6 +509,8 @@ class CheckedStorages
 	void onGameTick(Set<Integer> carried)
 	{
 		fills.onGameTick();
+		unknownClickWindow = unknownClickTicks > 0;
+		unknownClickTicks = Math.max(0, unknownClickTicks - 1);
 		tickGathered = gatheredNow;
 		tickXp = xpNow;
 		tickMessages = messagesNow;
@@ -563,11 +568,10 @@ class CheckedStorages
 			Map<Integer, Long> before = sameCargo ? previousElsewhere : previousWithoutCargo;
 			Map<Integer, Long> now = sameCargo ? elsewhere : withoutCargo;
 			increases = ItemTracker.excess(now, before);
-			removeIncreases(unknownClickTicks > 0 ? increases : outsideCarried(increases, now, before, carried));
+			removeIncreases(unknownClickWindow ? increases : outsideCarried(increases, now, before, carried));
 			addFilled(carried, ItemTracker.excess(before, now));
 		}
 		addGathered(carried.keySet(), increases);
-		unknownClickTicks = Math.max(0, unknownClickTicks - 1);
 		justRead.clear();
 		previousCarried = carried;
 		coalExact = false;

@@ -52,7 +52,7 @@ class StorageFills
 	private static final Set<String> HARMLESS_OPTIONS = Set.of("walk here", "examine", "cancel", "inventory",
 		"attack", "take", "chop down", "chop", "mine", "net", "small net", "big net", "bait", "lure", "cage",
 		"harpoon", "use-rod", "fish", "bank", "open", "close", "talk-to", "follow", "enter", "exit", "climb",
-		"climb-up", "climb-down", "climb-over", "cross", "pass-through", "toggle run", "continue");
+		"climb-up", "climb-down", "climb-over", "cross", "pass-through", "toggle run");
 
 	// Skills vars XP inte betyder att något i inventory förbrukats.
 	private static final Set<Skill> HARMLESS_SKILLS = EnumSet.of(Skill.WOODCUTTING, Skill.FISHING, Skill.MINING,

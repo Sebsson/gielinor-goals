@@ -155,6 +155,36 @@ public class CheckedStoragesGatheringTest
 		assertEquals(Map.of(SHARK, 28L), tick(Map.of(SHARK, 5L)));
 	}
 
+	/**
+	 * Check på korgen kan följas av en dialog som tömmer den i inventory; svaret är ett klick på Continue.
+	 */
+	@Test
+	public void emptyingThroughADialogIsNotCountedTwice()
+	{
+		storages.onMessage("The basket contains: 28 x Yew logs");
+		tick(Map.of());
+		click("Continue", "");
+		assertEquals(Map.of(YEW, 28L), tick(Map.of(YEW, 28L)));
+	}
+
+	/**
+	 * Fönstret efter ett okänt klick gäller ticks, även när inga föremål ändras under tiden.
+	 */
+	@Test
+	public void unknownClickWindowEndsAfterThreeTicksWithoutChanges()
+	{
+		storages.onMessage("The barrel contains: 28 x Raw shark");
+		tick(Map.of());
+		click("Activate", "Quick-prayers");
+		for (int i = 0; i < 3; i++)
+		{
+			// Inget ändras, så ingen summering görs.
+			storages.onGameTick(carried);
+		}
+		storages.onXp(Skill.FISHING, 110);
+		assertEquals(Map.of(SHARK, 29L), tick(Map.of(SHARK, 1L)));
+	}
+
 	@Test
 	public void depositAndWithdrawKeepTheStorage()
 	{
