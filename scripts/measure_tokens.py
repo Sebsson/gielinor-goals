@@ -2,7 +2,8 @@
 """Uppskattar hur många tokens Plugin Hubs granskningsbot räknar för pluginets källkod.
 
 Boten räknar källkoden utan kommentarer; resurser, tester och README räknas inte.
-Gränsen för automatisk granskning är 200 000 tokens. Vårt mål är högst 180 000 (D45).
+Över 200 000 tokens granskas pluginet manuellt i stället för automatiskt (D45).
+Skriptet mäter och redovisar bara; det avbryter ingenting.
 
 Körs före varje release (se docs/PROCESS.md). Bara Pythons standardbibliotek; skriptet
 ligger utanför src/main och påverkar varken bygget eller pluginet.
@@ -10,7 +11,7 @@ ligger utanför src/main och påverkar varken bygget eller pluginet.
     python scripts/measure_tokens.py                 # arbetskatalogen
     python scripts/measure_tokens.py --ref main      # en commit, gren eller tagg
     python scripts/measure_tokens.py --base main     # jämför arbetskatalogen med main
-    python scripts/measure_tokens.py --top 40 --fail-over 180000
+    python scripts/measure_tokens.py --top 40
 
 Metod: kommentarer tas bort (strängar lämnas orörda). Resten delas i lexem: varje del av ett
 identifierarnamn (camelCase, versaler, siffror) är en token plus en per nio tecken utöver det
@@ -34,7 +35,6 @@ import sys
 SOURCE_ROOT = 'src/main/java'
 PACKAGE_ROOT = 'src/main/java/com/gielinorgoals'
 LIMIT = 200_000
-GOAL = 180_000
 
 # Lexem i dc57e97 (1.3.0) delat med botens 208 000.
 CALIBRATION = 1.2235
@@ -168,7 +168,6 @@ def main():
     parser.add_argument('--ref', help='git-ref att mäta (standard: arbetskatalogen)')
     parser.add_argument('--base', help='git-ref att jämföra med')
     parser.add_argument('--top', type=int, default=25, help='antal filer i fillistan (standard 25)')
-    parser.add_argument('--fail-over', type=int, help='avsluta med kod 1 om summan är över värdet')
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
 
@@ -187,8 +186,7 @@ def main():
                                               fmt_delta(total - base_total)))
     else:
         print('**%s** tokens' % fmt(total))
-    print('\nGräns %s, mål %s: %s till gränsen, %s till målet.' % (
-        fmt(LIMIT), fmt(GOAL), fmt_delta(LIMIT - total), fmt_delta(GOAL - total)))
+    print('\nGräns för automatisk granskning %s: %s.' % (fmt(LIMIT), fmt_delta(LIMIT - total)))
 
     packages = sorted(by_package(sizes).items(), key=lambda kv: -kv[1])
     print_table('Per paket', packages, by_package(base) if base is not None else None)
@@ -197,9 +195,6 @@ def main():
     print_table('Största filerna (topp %d)' % args.top, [(short(p), s) for p, s in files],
                 {short(p): s for p, s in base.items()} if base is not None else None)
 
-    if args.fail_over is not None and total > args.fail_over:
-        print('\nÖver %s.' % fmt(args.fail_over))
-        return 1
     return 0
 
 
