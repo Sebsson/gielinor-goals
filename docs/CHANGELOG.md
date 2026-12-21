@@ -6,6 +6,8 @@ för spelare.
 
 ## [Ej släppt]
 
+## 1.2.0 – 2026-12-21
+
 ### Nytt
 - **Lastrummet på din båt räknas** för föremålsmål medan du är ombord. Öppna lastrummet en gång efter
   inloggningen om innehållet inte syns.
