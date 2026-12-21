@@ -106,6 +106,16 @@ Plugin Hub-sidan (runelite.net) visar `README.md`, `runelite-plugin.properties` 
 commit som plugin-hub pekar på, så ändringar där syns först efter nästa release. Bilder i README.md
 länkas relativt (`docs/images/…`), se [images/README.md](images/README.md).
 
+### Hur ofta och hur stort
+Hellre små och täta releaser än stora och sällan. RuneLite har inga regler om storlek eller takt, men
+varje uppdatering granskas manuellt (D45), och en liten ändring är lättare att granska, felsöka och backa.
+- **Buggar** som ger fel räkning eller påverkar sparade mål släpps så snart de är testade i spelet, gärna
+  ensamma som en PATCH.
+- **Nya funktioner** släpps en eller två i taget, när de är testade i spelet.
+- **Mindre förbättringar** följer med nästa release och släpps inte ensamma.
+- En ändring av sparformatet släpps inte tillsammans med andra stora ändringar, om det går att undvika.
+- Allt i en release ska vara testat i spelet (Definition of Done).
+
 ### Steg
 1. Allt som ska med är mergat till `main`; build och tester gröna.
 2. Mät storleken mot förra releasen: `python scripts/measure_tokens.py --base vX.Y.Z` (förra taggen).
