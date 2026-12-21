@@ -114,6 +114,8 @@ class CheckedStorages
 	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
 	// Om en forestry basket bars eller låg i inventory vid förra ticket.
 	private boolean forestryCarried;
+	// Id på allt i inventory och utrustning vid förra ticket.
+	private Set<Integer> lastCarried = Collections.emptySet();
 	// Ticks kvar då "You empty your basket." gör korgen känd som tom, efter View › Empty basket (D46).
 	private int forestryEmptyTicks;
 
@@ -182,6 +184,7 @@ class CheckedStorages
 		coalEmptied = false;
 		coalExact = false;
 		forestryCarried = false;
+		lastCarried = Collections.emptySet();
 		forestryEmptyTicks = 0;
 		fills.reset();
 		justRead.clear();
@@ -216,6 +219,20 @@ class CheckedStorages
 		{
 			fills.onFillClicked(filled);
 			return false;
+		}
+		if (componentId == InterfaceID.Chatmenu.OPTIONS)
+		{
+			if (fills.onDialogOption())
+			{
+				// Valet i dialogen som Fill öppnade flyttar föremålen. Ökningar i inventory dras ändå av, som
+				// efter andra Continue-klick (D44).
+				unknownClickTicks = UNKNOWN_CLICK_TICKS;
+				return false;
+			}
+		}
+		else
+		{
+			fills.onOtherDialogEnded();
 		}
 
 		if (isForestrySubmenu(action, cleanTarget, itemId, FORESTRY_EMPTY))
@@ -388,7 +405,19 @@ class CheckedStorages
 		}
 		else if (text.startsWith(ALL_EMPTIED))
 		{
-			forgetAll();
+			// Bankens Empty containers: det som bärs eller ligger i inventory är tomt (D46). Blir något kvar,
+			// t.ex. vid full bank, räknas det för lågt, aldrig för högt.
+			for (StorageType type : StorageType.values())
+			{
+				if (Collections.disjoint(type.getItemIds(), lastCarried))
+				{
+					forget(type);
+				}
+				else
+				{
+					set(type, Collections.emptyMap(), text);
+				}
+			}
 		}
 		else if (list.matches())
 		{
@@ -566,6 +595,7 @@ class CheckedStorages
 	{
 		fills.onGameTick();
 		forestryCarried = !Collections.disjoint(FORESTRY_BASKET_IDS, carried);
+		lastCarried = Set.copyOf(carried);
 		forestryEmptyTicks = Math.max(0, forestryEmptyTicks - 1);
 		unknownClickWindow = unknownClickTicks > 0;
 		unknownClickTicks = Math.max(0, unknownClickTicks - 1);
