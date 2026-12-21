@@ -562,6 +562,35 @@ undervalens värden; skriv av dem för Fill › Log basket och View › Empty ba
 
 ---
 
+## 22. Rader i sidopanelens bredd (issue #26)
+
+Starta klienten med debug-loggning om det går. Raden *"… list wants N px but the viewport is M px"* betyder att en
+lista hade blivit bredare än panelen och att raderna har smalnats av. Notera N och M om den syns.
+
+**Completed med ungefärliga datum**
+- [ ] Öppna **Completed** med många collection log-mål som har ≈-datum (gärna samma dag, som *Today (28)*). Inga rader
+      sticker ut till höger, inga vita fält syns och den högra kanten är jämn på alla rader.
+- [ ] Långa titlar radbryts inom raden. Datumraden kortas med "…" om den är för lång, och hovra visar hela datumet,
+      på ≈-rader följt av *Completed before tracking / found at login*.
+- [ ] Hovra och högerklicka på olika delar av en rad (titel, *in …*, datum, *Got it at …*) → raden markeras och menyn
+      **Show in tree / Open on wiki / Mark as not done** öppnas överallt.
+- [ ] Scrolla listan upp och ner, byt flik fram och tillbaka och öppna och stäng kartfönstret → fortfarande inga
+      rader utanför panelen.
+- [ ] Gör RuneLite-fönstret litet och stort, och växla mellan fast och ändringsbart spelfönster → samma resultat.
+
+**Active och Ready**
+- [ ] **Active**: mål med lång titel på flera nivåer (rot, delmål, del-delmål) radbryts inom raden; **…**-menyn och
+      kryssrutan syns helt. Mål med föremålsikon och med torrhetsmätare (rad två) ser ut som förut.
+- [ ] Den markerade raden efter **Show in tree** från Completed syns helt och listan scrollar dit.
+- [ ] Dra och släpp en rad i Active fungerar som förut.
+- [ ] **Ready**: titel, *in …* och saknade krav radbryts inom raden; progressbaren går ända till kanten.
+
+**Vad som inte ska hända**
+- Ingen horisontell rullningslist, ingen text som klipps mitt i ett ord vid kanten och ingen rad som blir
+  oväntat hög.
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:
