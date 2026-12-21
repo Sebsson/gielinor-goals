@@ -16,7 +16,23 @@ public class UiTextHintsTest
 		Goal goal = new Goal("Yew logs");
 		goal.setRequirement(new ItemRequirement(ItemID.YEW_LOGS, "Yew logs", 100, false));
 
-		assertTrue(UiText.readHintsHtml(goal, null, Set.of()).contains("log basket"));
-		assertFalse(UiText.readHintsHtml(goal, null, Set.of("LOG_BASKET")).contains("log basket"));
+		assertTrue(UiText.readHintsHtml(goal, null, Set.of(), Set.of()).contains("Use Check on your log basket"));
+		assertFalse(UiText.readHintsHtml(goal, null, Set.of("LOG_BASKET"), Set.of()).contains("log basket"));
+	}
+
+	/**
+	 * Issue #24: forestry basket saknar Check, så tipset säger att man tömmer den en gång.
+	 */
+	@Test
+	public void forestryBasketHintSaysToEmptyIt()
+	{
+		Goal goal = new Goal("Yew logs");
+		goal.setRequirement(new ItemRequirement(ItemID.YEW_LOGS, "Yew logs", 100, false));
+
+		String hint = UiText.readHintsHtml(goal, null, Set.of(), Set.of("LOG_BASKET"));
+		assertTrue(hint.contains("Empty your forestry basket once"));
+		assertFalse(hint.contains("Check"));
+		assertFalse(UiText.readHintsHtml(goal, null, Set.of("LOG_BASKET"), Set.of("LOG_BASKET"))
+			.contains("forestry basket"));
 	}
 }

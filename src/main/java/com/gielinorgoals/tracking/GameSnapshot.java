@@ -54,17 +54,21 @@ public class GameSnapshot implements GameData
 		Long bankSeenAt;
 		// Förvaringarna vars innehåll är känt efter Check (D44).
 		Set<StorageType> knownStorages;
+		// Förvaringarna som bärs i en variant utan Check, t.ex. forestry basket (D46).
+		Set<StorageType> storagesWithoutCheck;
 
 		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt)
 		{
-			this(totals, bankSeenAt, Collections.emptySet());
+			this(totals, bankSeenAt, Collections.emptySet(), Collections.emptySet());
 		}
 
-		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt, Set<StorageType> knownStorages)
+		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt, Set<StorageType> knownStorages,
+			Set<StorageType> storagesWithoutCheck)
 		{
 			this.totals = totals;
 			this.bankSeenAt = bankSeenAt;
 			this.knownStorages = Collections.unmodifiableSet(knownStorages);
+			this.storagesWithoutCheck = Collections.unmodifiableSet(storagesWithoutCheck);
 		}
 	}
 
@@ -144,6 +148,14 @@ public class GameSnapshot implements GameData
 	{
 		Set<String> names = new HashSet<>();
 		items.getKnownStorages().forEach(type -> names.add(type.name()));
+		return names;
+	}
+
+	@Override
+	public Set<String> getStoragesWithoutCheck()
+	{
+		Set<String> names = new HashSet<>();
+		items.getStoragesWithoutCheck().forEach(type -> names.add(type.name()));
 		return names;
 	}
 

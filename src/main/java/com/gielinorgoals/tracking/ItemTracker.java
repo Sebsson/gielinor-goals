@@ -438,7 +438,7 @@ public class ItemTracker
 			seedVault == null ? Collections.emptyMap() : seedVault.getItems()));
 		Map<Integer, Long> totals = checkedStorages.addTo(carried(), withoutCargo, cargoHold, cargoHoldReadable);
 		return new GameSnapshot.Items(totals, bank == null || !bank.isSeen() ? null : bank.getSavedAt(),
-			checkedStorages.knownStorages());
+			checkedStorages.knownStorages(), checkedStorages.storagesWithoutCheck());
 	}
 
 	private void readTextBox()
