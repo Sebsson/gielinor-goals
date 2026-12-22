@@ -26,11 +26,6 @@ package com.gielinorgoals.template;
 
 import com.gielinorgoals.model.DiaryArea;
 import com.google.gson.Gson;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -102,23 +97,7 @@ public final class DiaryRewards
 	 */
 	public static DiaryRewards load(Gson gson)
 	{
-		try (InputStream in = DiaryRewards.class.getResourceAsStream(RESOURCE))
-		{
-			if (in == null)
-			{
-				log.warn("Missing {}, no diary reward template", RESOURCE);
-				return new DiaryRewards(new ArrayList<>());
-			}
-			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
-			{
-				return new DiaryRewards(parse(gson.fromJson(reader, FileSpec.class)));
-			}
-		}
-		catch (IOException | RuntimeException e)
-		{
-			log.warn("Could not read {}", RESOURCE, e);
-			return new DiaryRewards(new ArrayList<>());
-		}
+		return new DiaryRewards(parse(TemplateResources.read(gson, RESOURCE, FileSpec.class)));
 	}
 
 	private static List<Reward> parse(@Nullable FileSpec spec)

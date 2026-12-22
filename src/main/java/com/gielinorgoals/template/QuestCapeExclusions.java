@@ -25,11 +25,6 @@
 package com.gielinorgoals.template;
 
 import com.google.gson.Gson;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -75,28 +70,12 @@ public final class QuestCapeExclusions
 	}
 
 	/**
-	 * Läser listan via klassladdarens resurser.
+	 * Läser listan via klassladdarens resurser. Går den inte att läsa räknas alla quests.
 	 */
 	public static QuestCapeExclusions load(Gson gson)
 	{
-		try (InputStream in = QuestCapeExclusions.class.getResourceAsStream(RESOURCE))
-		{
-			if (in == null)
-			{
-				log.warn("Missing {}, quest cape will include miniquests", RESOURCE);
-				return new QuestCapeExclusions(new HashSet<>(), new HashSet<>());
-			}
-			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
-			{
-				Data data = gson.fromJson(reader, Data.class);
-				return new QuestCapeExclusions(toQuests(data.miniquests), toQuests(data.subquests));
-			}
-		}
-		catch (IOException e)
-		{
-			log.warn("Could not read {}", RESOURCE, e);
-			return new QuestCapeExclusions(new HashSet<>(), new HashSet<>());
-		}
+		Data data = TemplateResources.read(gson, RESOURCE, Data.class);
+		return data == null ? none() : new QuestCapeExclusions(toQuests(data.miniquests), toQuests(data.subquests));
 	}
 
 	// Namn som inte finns i enumen (t.ex. efter ett namnbyte i RuneLite) hoppas över.

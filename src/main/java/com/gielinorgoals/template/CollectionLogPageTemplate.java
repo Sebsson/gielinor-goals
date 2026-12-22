@@ -58,17 +58,20 @@ public class CollectionLogPageTemplate extends GeneratedTemplate
 	private static final TemplateParameter.Option NOT_READ = new TemplateParameter.Option("", "Log in to see the pages");
 
 	private final CollectionLogSource source;
+	private final CollectionLogActivities pageActivities;
 	private final Map<Integer, List<DropSource>> dropSources;
 
 	/**
 	 * @param dropSources kända drop rates, se {@link CollectionLogActivities#collectDropSources}
 	 */
-	CollectionLogPageTemplate(CollectionLogSource source, Map<Integer, List<DropSource>> dropSources)
+	CollectionLogPageTemplate(CollectionLogSource source, CollectionLogActivities pageActivities,
+		Map<Integer, List<DropSource>> dropSources)
 	{
 		super("collection-log-page", "Collection log page",
 			"Every item on one page of the collection log, e.g. Zulrah", TemplateCategories.COLLECTION_LOG,
 			List.of("collection log", "clog", "green log", "log page", "log slots", "uniques"));
 		this.source = source;
+		this.pageActivities = pageActivities;
 		this.dropSources = dropSources;
 	}
 
@@ -122,7 +125,7 @@ public class CollectionLogPageTemplate extends GeneratedTemplate
 
 		TemplateNode root = TemplateNode.aggregate("Collection log: " + page.getName());
 		root.setWikiPage("Collection log");
-		List<HiscoreSkill> activities = CollectionLogActivities.of(page.getName());
+		List<HiscoreSkill> activities = pageActivities.of(page.getName());
 		root.setIcon(activities.isEmpty() ? GoalIcon.item(ItemID.COLLECTION_LOG) : GoalIcon.activity(activities.get(0)));
 		int killCount = KILL_COUNT.valueIn(parameters);
 		if (activities.size() == 1 && killCount > 0)
@@ -133,7 +136,7 @@ public class CollectionLogPageTemplate extends GeneratedTemplate
 		{
 			TemplateNode item = TemplateNode.requirement(
 				new CollectionLogItemRequirement(itemId, structure.getItems().get(itemId).getName()));
-			item.setDropSource(CollectionLogActivities.dropSource(dropSources, structure, itemId, page.getName()));
+			item.setDropSource(pageActivities.dropSource(dropSources, structure, itemId, page.getName()));
 			root.add(item);
 		}
 		return root;

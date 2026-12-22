@@ -25,12 +25,6 @@
 package com.gielinorgoals.template;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -178,24 +172,8 @@ public class QuestRequirementsDb
 
 	private static FileSpec read(Gson gson)
 	{
-		try (InputStream in = QuestRequirementsDb.class.getResourceAsStream(RESOURCE))
-		{
-			if (in == null)
-			{
-				log.warn("Missing {}, quest chains are unavailable", RESOURCE);
-				return new FileSpec();
-			}
-			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
-			{
-				FileSpec spec = gson.fromJson(reader, FileSpec.class);
-				return spec == null ? new FileSpec() : spec;
-			}
-		}
-		catch (IOException | JsonParseException e)
-		{
-			log.warn("Could not read {}", RESOURCE, e);
-			return new FileSpec();
-		}
+		FileSpec spec = TemplateResources.read(gson, RESOURCE, FileSpec.class);
+		return spec == null ? new FileSpec() : spec;
 	}
 
 	/**

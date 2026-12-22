@@ -99,7 +99,8 @@ public class TemplateCatalog
 		all.add(new BarrowsTemplate());
 		// Handplockade templates från JSON-filer i resources.
 		all.addAll(JsonTemplates.load(gson));
-		all.add(new CollectionLogPageTemplate(collectionLog, CollectionLogActivities.collectDropSources(all)));
+		all.add(new CollectionLogPageTemplate(collectionLog, new CollectionLogActivities(gson),
+			CollectionLogActivities.collectDropSources(all)));
 		all.add(AccountLevelTemplate.collectionLogSlots());
 		templates = Collections.unmodifiableList(withReferences(all, loadErrors));
 	}

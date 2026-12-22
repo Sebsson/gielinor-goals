@@ -25,12 +25,6 @@
 package com.gielinorgoals.template;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -59,7 +53,7 @@ final class JsonTemplates
 	static List<GoalTemplate> load(Gson gson)
 	{
 		List<GoalTemplate> templates = new ArrayList<>();
-		Index index = read(gson, INDEX, Index.class);
+		Index index = TemplateResources.read(gson, INDEX, Index.class);
 		if (index == null || index.templates == null)
 		{
 			return templates;
@@ -67,7 +61,7 @@ final class JsonTemplates
 
 		for (String file : index.templates)
 		{
-			JsonTemplate.FileSpec spec = read(gson, DIRECTORY + file, JsonTemplate.FileSpec.class);
+			JsonTemplate.FileSpec spec = TemplateResources.read(gson, DIRECTORY + file, JsonTemplate.FileSpec.class);
 			try
 			{
 				templates.add(JsonTemplate.from(spec, file.endsWith(".json") ? file.substring(0, file.length() - 5) : file));
@@ -79,26 +73,5 @@ final class JsonTemplates
 			}
 		}
 		return templates;
-	}
-
-	private static <T> T read(Gson gson, String resource, Class<T> type)
-	{
-		try (InputStream in = JsonTemplates.class.getResourceAsStream(resource))
-		{
-			if (in == null)
-			{
-				log.warn("Missing template resource {}", resource);
-				return null;
-			}
-			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
-			{
-				return gson.fromJson(reader, type);
-			}
-		}
-		catch (IOException | JsonParseException e)
-		{
-			log.warn("Could not read template resource {}", resource, e);
-			return null;
-		}
 	}
 }
