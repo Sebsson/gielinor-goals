@@ -36,7 +36,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import lombok.*;
 import net.runelite.client.ui.*;
-import net.runelite.client.ui.components.ProgressBar;
 
 /**
  * En rad i mållistan: expandera, bocka av, titel och en meny med övriga åtgärder.
@@ -47,8 +46,6 @@ class GoalRow extends JPanel {
 	// ändå aldrig bli bredare än vyporten.
 	private static final int BASE_TEXT_WIDTH = 130;
 	private static final int MIN_TEXT_WIDTH = 50;
-	// Upplösning för progressbaren (promille).
-	private static final int PROGRESS_STEPS = 1000;
 	// Bakgrund för målet som visas från Completed-fliken.
 	private static final Color HIGHLIGHT_COLOR = new Color(74, 60, 30);
 	// Bakgrund för raden som dras ("lyft").
@@ -94,7 +91,7 @@ class GoalRow extends JPanel {
 	private final JLabel titleLabel;
 	private final JCheckBox checkBox;
 	@Nullable
-	private final ProgressBar bar;
+	private final RowProgressBar bar;
 	private final DragHandle handle;
 
 	/**
@@ -150,7 +147,10 @@ class GoalRow extends JPanel {
 		// Räknarmål visar hur många delmål som är klara i stället för kravets progress.
 		GoalProgress shown = counter != null ? counter : progress;
 		if (shown != null && !goal.isCompleted()) {
-			bar = buildProgressBar(shown, counter != null);
+			bar = new RowProgressBar();
+			// Räknarmål färgas som overlayen (vitt, gult, grönt).
+			bar.setProgress(shown, counter != null
+				? ProgressColors.forFraction(shown.fraction()) : RowProgressBar.color(shown));
 			bar.setToolTipText(tooltip);
 			center.add(bar, BorderLayout.SOUTH);
 		} else {
@@ -332,7 +332,7 @@ class GoalRow extends JPanel {
 		}
 		progress = newProgress;
 		if (bar != null) {
-			applyProgress(bar, newProgress, false);
+			bar.setProgress(newProgress, RowProgressBar.color(newProgress));
 		}
 		updateCheckBox(checkBox);
 		String tooltip = buildTooltip();
@@ -367,32 +367,6 @@ class GoalRow extends JPanel {
 			checkBox.setToolTipText("Done because a later goal is done");
 		} else {
 			checkBox.setToolTipText(goal.isCompleted() ? "Mark as not done" : "Mark as done");
-		}
-	}
-
-	/**
-	 * @param counterColors räknarmål färgas som overlayen (vitt, gult, grönt)
-	 */
-	private static ProgressBar buildProgressBar(GoalProgress progress, boolean counterColors) {
-		ProgressBar bar = new ProgressBar();
-		bar.setMaximumValue(PROGRESS_STEPS);
-		applyProgress(bar, progress, counterColors);
-		bar.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		bar.setPreferredSize(new Dimension(0, 12));
-		return bar;
-	}
-
-	private static void applyProgress(ProgressBar bar, GoalProgress progress, boolean counterColors) {
-		bar.setValue((int) Math.round(progress.fraction() * PROGRESS_STEPS));
-		bar.setCenterLabel(progress.getLabel());
-		bar.setLeftLabel("");
-		bar.setRightLabel("");
-		if (counterColors) {
-			bar.setForeground(ProgressColors.forFraction(progress.fraction()));
-		} else {
-			bar.setForeground(progress.isComplete()
-				? ColorScheme.PROGRESS_COMPLETE_COLOR
-				: ColorScheme.PROGRESS_INPROGRESS_COLOR);
 		}
 	}
 
@@ -579,6 +553,9 @@ class GoalRow extends JPanel {
 			: null;
 		if (counter != null) {
 			html.append("<br>").append(counter.getLabel()).append(" sub-goals done");
+		} else if (numbers == null && progress != null && !goal.isCompleted()) {
+			// Stapelns text kan kortas på djupt indragna rader (#28).
+			numbers = progress.getLabel();
 		}
 		if (numbers != null) {
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));

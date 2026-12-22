@@ -643,6 +643,29 @@ fel. Använd en profil som redan har mål, så att det syns att sparade mål och
 
 ---
 
+## 24. Texten i förloppsstaplarna (issue #28)
+
+Ha gärna så många mål att listan får en rullningslist, eftersom raderna då är som smalast.
+
+**Active**
+- [ ] Ett föremålsmål med stora tal (t.ex. 77.4K av 100K) visar hela `77.4K/100K`, centrerat i stapeln.
+- [ ] Fäst ett mål, t.ex. 235 av 500 → hela `235/500` syns bredvid pinnen.
+- [ ] Ett collection log-mål som delmål, även två och tre nivåer ner → hela `Not logged` syns.
+- [ ] Kill count-mål (`12,345 / 50,000 kc`), XP-mål med *gained*, diary (`3/10 tasks`) och räknarmål (`22/23`) syns helt.
+- [ ] En egen räknare med **-** och **+** visar hela texten på rotnivå. Tryck på **+** → siffran och stapeln ändras direkt.
+- [ ] Få XP eller föremål med panelen öppen → texten och stapeln uppdateras utan att raden blinkar.
+- [ ] Hovra över en stapel → hover-texten visar siffrorna. Diary, quest och combat achievement har nu också sin status
+      där. Högerklick på stapeln öppnar menyn som förut.
+
+**Ready**
+- [ ] Samma mål visar hela texten i sina staplar. Quests har fortfarande ingen stapel.
+
+**Vad som inte ska hända**
+- Inga rader bredare än panelen, ingen ny färg, höjd eller typsnitt på staplarna. Texten ligger ovanpå fyllnaden.
+- En mycket lång text på en djupt indragen rad kan fortfarande kortas med "…"; då visar hover-texten allt.
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

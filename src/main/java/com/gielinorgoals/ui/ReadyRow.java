@@ -36,7 +36,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import lombok.*;
 import net.runelite.client.ui.*;
-import net.runelite.client.ui.components.ProgressBar;
 
 /**
  * En rad i Ready-fliken: ikon, titel, vilket mål den hör till och progress. Raden byggs för ett
@@ -46,7 +45,6 @@ class ReadyRow extends JPanel {
 	// Önskad textbredd i px; raden får ändå aldrig bli bredare än vyporten.
 	private static final int TEXT_WIDTH = 140;
 	private static final int ICON_WIDTH = 24;
-	private static final int PROGRESS_STEPS = 1000;
 	// Krav som skrivs ut på raden; resten finns i hover-texten.
 	private static final int MISSING_LIMIT = 3;
 
@@ -107,7 +105,7 @@ class ReadyRow extends JPanel {
 	private final JPanel center;
 	// Torrhetsmätaren för drop-mål, eller "In progress" för quests.
 	private final JLabel extraLabel;
-	private final ProgressBar bar = new ProgressBar();
+	private final RowProgressBar bar = new RowProgressBar();
 	private final List<JComponent> tooltipTargets = new ArrayList<>();
 	// Det update() senast visade, så att en oförändrad rad inte rör Swing alls.
 	@Nullable
@@ -156,11 +154,6 @@ class ReadyRow extends JPanel {
 		extraLabel.setVisible(false);
 		text.add(extraLabel);
 
-		bar.setMaximumValue(PROGRESS_STEPS);
-		bar.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		bar.setPreferredSize(new Dimension(0, 12));
-		bar.setLeftLabel("");
-		bar.setRightLabel("");
 		bar.setVisible(false);
 		center = new JPanel(new BorderLayout(0, 3));
 		center.setOpaque(false);
@@ -257,10 +250,7 @@ class ReadyRow extends JPanel {
 		boolean quest = goal.getRequirement() instanceof QuestRequirement;
 		bar.setVisible(progress != null && !quest);
 		if (progress != null) {
-			bar.setValue((int) Math.round(progress.fraction() * PROGRESS_STEPS));
-			bar.setCenterLabel(progress.getLabel());
-			bar.setForeground(progress.isComplete() ? ColorScheme.PROGRESS_COMPLETE_COLOR
-				: ColorScheme.PROGRESS_INPROGRESS_COLOR);
+			bar.setProgress(progress, RowProgressBar.color(progress));
 		}
 		String extra = quest && progress != null && progress.getCurrent() > 0
 			? progress.getLabel() : DryMeter.rowText(goal, kc);

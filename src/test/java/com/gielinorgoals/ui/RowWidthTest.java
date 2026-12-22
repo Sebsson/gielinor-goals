@@ -3,24 +3,43 @@ package com.gielinorgoals.ui;
 import com.gielinorgoals.GoalManager;
 import com.gielinorgoals.ReadyGoalsSource;
 import com.gielinorgoals.TestGoalManagers;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
+import com.gielinorgoals.model.DiaryArea;
+import com.gielinorgoals.model.DiaryRequirement;
+import com.gielinorgoals.model.DiaryTier;
+import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.ItemRequirement;
+import com.gielinorgoals.model.KillCountRequirement;
+import com.gielinorgoals.model.Requirement;
+import com.gielinorgoals.model.SkillRequirement;
 import com.gielinorgoals.template.QuestRequirementsDb;
 import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JViewport;
+import javax.swing.LookAndFeel;
+import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
+import net.runelite.api.Skill;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.client.hiscore.HiscoreSkill;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.components.ProgressBar;
 import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
+import net.runelite.client.ui.laf.RuneLiteLAF;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -37,10 +56,21 @@ public class RowWidthTest
 	private GielinorGoalsPanel panel;
 	private MaterialTabGroup tabs;
 
+	private LookAndFeel lookAndFeel;
+
 	@Before
 	public void setUp()
 	{
+		// Klientens tema har andra marginaler än Swings eget, och raderna blir smalare med det.
+		lookAndFeel = UIManager.getLookAndFeel();
+		RuneLiteLAF.setup();
 		manager = TestGoalManagers.inMemory(PROFILE);
+	}
+
+	@After
+	public void tearDown() throws UnsupportedLookAndFeelException
+	{
+		UIManager.setLookAndFeel(lookAndFeel);
 	}
 
 	@Test
@@ -97,9 +127,133 @@ public class RowWidthTest
 		}
 	}
 
+	/**
+	 * #28: hela texten i progressbaren ska synas, även med pinne, indrag och långa siffror.
+	 */
+	@Test
+	public void progressBarTextIsNotCut()
+	{
+		add(null, "Bones", new ItemRequirement(ItemID.BONES, "Bones", 100_000, false));
+		Goal pinned = add(null, "Coal", new ItemRequirement(ItemID.COAL, "Coal", 500, false));
+		manager.pin(pinned.getId());
+		add(null, "Gain", SkillRequirement.xpGain(Skill.ATTACK, 0, 200_000_000));
+		// Den längsta texten: tusentalsavgränsare, mellanslag och "kc".
+		KillCountRequirement zulrah = KillCountRequirement.hiscore(HiscoreSkill.ZULRAH, 50_000);
+		manager.setCounter(zulrah.counterKey(), 12_345);
+		add(null, "Zulrah", zulrah);
+		// Knapparna - och + gör stapeln smalare.
+		KillCountRequirement manual = KillCountRequirement.manual("Laps", 50_000);
+		manager.setCounter(manual.counterKey(), 12_345);
+		add(null, "Laps", manual);
+		Goal root = add(null, "Root");
+		Goal child = add(root.getId(), "Child");
+		Goal grandchild = add(child.getId(), "Grandchild");
+		add(grandchild.getId(), "Fang", new CollectionLogItemRequirement(ItemID.BLOWPIPE_FANG, "Tanzanite fang"));
+		// Så många rader att rullningslisten syns och tar sin del av bredden.
+		for (int i = 0; i < 30; i++)
+		{
+			add(null, "Filler " + i);
+		}
+		manager.updateGameData(PROFILE, new GameData()
+		{
+			@Override
+			public long getXp(Skill skill)
+			{
+				return 199_900_000;
+			}
+
+			@Override
+			public long getItemCount(int itemId)
+			{
+				return itemId == ItemID.BONES ? 77_400 : 235;
+			}
+
+			@Override
+			public Boolean isCollectionLogged(int itemId)
+			{
+				return false;
+			}
+		});
+
+		for (int tab = 0; tab < 2; tab++)
+		{
+			List<JLabel> labels = new ArrayList<>();
+			JScrollPane scroll = show(tab);
+			assertTrue("tab " + tab + " has a scroll bar", scroll.getVerticalScrollBar().isVisible());
+			collectBarLabels(scroll.getViewport(), labels);
+			List<String> texts = new ArrayList<>();
+			List<String> cut = new ArrayList<>();
+			for (JLabel label : labels)
+			{
+				texts.add(label.getText());
+				if (label.getWidth() < label.getPreferredSize().width)
+				{
+					cut.add(label.getText() + " gets " + label.getWidth() + " of " + label.getPreferredSize().width + " px");
+				}
+				// Centrerad i stapeln.
+				assertTrue(Math.abs(label.getParent().getWidth() - 2 * label.getX() - label.getWidth()) <= 2);
+			}
+			assertTrue("tab " + tab + ": " + texts, texts.containsAll(Arrays.asList("77.4K/100K", "235/500", "Not logged",
+				"199M/200M gained", "12,345 / 50,000 kc", "12,345 / 50,000")));
+			assertEquals("tab " + tab, new ArrayList<>(), cut);
+		}
+	}
+
+	/**
+	 * Kortas texten ändå på en djupt indragen rad ska hover-texten visa den, även för krav utan
+	 * egen beskrivning av progressen.
+	 */
+	@Test
+	public void tooltipHasTheProgressBarText()
+	{
+		add(null, "Diary", new DiaryRequirement(DiaryArea.ARDOUGNE, DiaryTier.HARD));
+		manager.updateGameData(PROFILE, new GameData()
+		{
+			@Override
+			public long getXp(Skill skill)
+			{
+				return 0;
+			}
+
+			@Override
+			public int getVarbit(int varbitId)
+			{
+				return 0;
+			}
+		});
+
+		List<JLabel> labels = new ArrayList<>();
+		collectBarLabels(show(0).getViewport(), labels);
+		assertEquals(1, labels.size());
+		String text = labels.get(0).getText();
+		assertTrue(text, text.endsWith(" tasks"));
+		String tooltip = ((ProgressBar) labels.get(0).getParent()).getToolTipText();
+		assertTrue(tooltip, tooltip.contains(text));
+	}
+
+	private static void collectBarLabels(Container container, List<JLabel> labels)
+	{
+		for (Component child : container.getComponents())
+		{
+			if (child instanceof JLabel && container instanceof ProgressBar && !((JLabel) child).getText().isEmpty())
+			{
+				labels.add((JLabel) child);
+			}
+			else if (child instanceof Container && child.isVisible())
+			{
+				collectBarLabels((Container) child, labels);
+			}
+		}
+	}
+
 	private Goal add(String parentId, String title)
 	{
-		manager.addGoal(parentId, title, null, null);
+		return add(parentId, title, null);
+	}
+
+	private Goal add(String parentId, String title, Requirement requirement)
+	{
+		manager.addGoal(parentId, title, null, requirement);
 		for (Goal goal : manager.getTree().flatten())
 		{
 			if (goal.getTitle().equals(title))
