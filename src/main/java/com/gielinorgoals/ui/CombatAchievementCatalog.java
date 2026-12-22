@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
@@ -72,7 +74,7 @@ public class CombatAchievementCatalog implements CombatAchievementSource
 
 	private final Client client;
 	private final ClientThread clientThread;
-	private final java.util.function.Supplier<List<Task>> loader;
+	private final Supplier<List<Task>> loader;
 
 	// Byggs och läses bara på klienttråden. Null tills uppgifterna har gått att läsa.
 	private List<Task> tasks;
@@ -86,7 +88,7 @@ public class CombatAchievementCatalog implements CombatAchievementSource
 	}
 
 	// För tester: en egen källa i stället för spelets cache.
-	CombatAchievementCatalog(java.util.function.Supplier<List<Task>> loader)
+	CombatAchievementCatalog(Supplier<List<Task>> loader)
 	{
 		this.client = null;
 		this.clientThread = null;
@@ -129,7 +131,7 @@ public class CombatAchievementCatalog implements CombatAchievementSource
 	 * templaten då inte kan visa vilka som redan är klara. Klienttråden.
 	 */
 	@Override
-	@javax.annotation.Nullable
+	@Nullable
 	public List<CombatAchievementRequirement> tasksIfLoggedIn()
 	{
 		if (client != null && client.getGameState() != GameState.LOGGED_IN)

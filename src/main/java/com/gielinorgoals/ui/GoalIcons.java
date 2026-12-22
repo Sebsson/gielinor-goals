@@ -55,11 +55,13 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import net.runelite.api.Constants;
+import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
+import net.runelite.client.hiscore.HiscoreSkill;
 import net.runelite.client.util.AsyncBufferedImage;
 import net.runelite.client.util.ImageUtil;
 
@@ -234,7 +236,7 @@ public class GoalIcons
 		}
 		else if (requirement instanceof PointsRequirement)
 		{
-			net.runelite.api.Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
+			Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
 			if (skill != null)
 			{
 				label.setIcon(new ImageIcon(skillIconManager.getSkillImage(skill, true)));
@@ -298,7 +300,7 @@ public class GoalIcons
 		}
 		else if (requirement instanceof PointsRequirement)
 		{
-			net.runelite.api.Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
+			Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
 			if (skill != null)
 			{
 				consumer.accept(skillIconManager.getSkillImage(skill, true));
@@ -314,7 +316,7 @@ public class GoalIcons
 	 * Ikonen för en hiscore-aktivitet, t.ex. i sökningen i redigeringsdialogen. Kan
 	 * anropas senare från en annan tråd när bilden har laddats.
 	 */
-	public void loadActivityImage(net.runelite.client.hiscore.HiscoreSkill skill, Consumer<BufferedImage> consumer)
+	public void loadActivityImage(HiscoreSkill skill, Consumer<BufferedImage> consumer)
 	{
 		loadSprite(KillCountIcons.spriteFor(skill), consumer);
 	}

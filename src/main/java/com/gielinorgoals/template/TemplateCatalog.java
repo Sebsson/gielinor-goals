@@ -27,17 +27,23 @@ package com.gielinorgoals.template;
 import com.gielinorgoals.tracking.CollectionLogCatalog;
 import com.gielinorgoals.ui.CombatAchievementCatalog;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Alla templates som går att lägga till. Resursfilerna läses en gång när katalogen skapas.
  */
 @Singleton
-@lombok.extern.slf4j.Slf4j
+@Slf4j
 public class TemplateCatalog
 {
 	private final List<GoalTemplate> templates;
@@ -45,7 +51,7 @@ public class TemplateCatalog
 	private final List<String> loadErrors = new ArrayList<>();
 
 	// Användarens egna templates; null i tester med en egen lista.
-	@javax.annotation.Nullable
+	@Nullable
 	private final CustomTemplates custom;
 
 	@Inject
@@ -120,7 +126,7 @@ public class TemplateCatalog
 	 */
 	private static List<GoalTemplate> withReferences(List<GoalTemplate> all, List<String> errors)
 	{
-		java.util.Map<String, GoalTemplate> byId = new java.util.LinkedHashMap<>();
+		Map<String, GoalTemplate> byId = new LinkedHashMap<>();
 		for (GoalTemplate template : all)
 		{
 			byId.putIfAbsent(template.getId(), template);
@@ -148,7 +154,7 @@ public class TemplateCatalog
 					// Bygg en gång, så att fel längre ner i en refererad template också syns nu.
 					try
 					{
-						template.build(java.util.Map.of());
+						template.build(Map.of());
 					}
 					catch (IllegalArgumentException e)
 					{
@@ -176,15 +182,15 @@ public class TemplateCatalog
 	}
 
 	// Följer referenserna: okända id, cykler och parametrar som inte finns.
-	@javax.annotation.Nullable
-	private static String checkReferences(JsonTemplate template, java.util.Map<String, GoalTemplate> byId,
+	@Nullable
+	private static String checkReferences(JsonTemplate template, Map<String, GoalTemplate> byId,
 		List<String> path)
 	{
 		path.add(template.getId());
 		try
 		{
 			List<String> ids = template.referencedIds();
-			List<java.util.Map<String, com.google.gson.JsonElement>> params = template.referencedParams();
+			List<Map<String, JsonElement>> params = template.referencedParams();
 			for (int i = 0; i < ids.size(); i++)
 			{
 				String id = ids.get(i);
@@ -201,7 +207,7 @@ public class TemplateCatalog
 				}
 				try
 				{
-					JsonTemplate.parameterValues(target, params.get(i), new java.util.TreeMap<>(), new java.util.TreeMap<>());
+					JsonTemplate.parameterValues(target, params.get(i), new TreeMap<>(), new TreeMap<>());
 				}
 				catch (IllegalArgumentException e)
 				{
@@ -242,8 +248,8 @@ public class TemplateCatalog
 	/**
 	 * @return templaten med id:t, eller null om den inte finns (t.ex. borttagen i en senare version)
 	 */
-	@javax.annotation.Nullable
-	public GoalTemplate find(@javax.annotation.Nullable String id)
+	@Nullable
+	public GoalTemplate find(@Nullable String id)
 	{
 		if (CustomTemplates.isCustomId(id))
 		{

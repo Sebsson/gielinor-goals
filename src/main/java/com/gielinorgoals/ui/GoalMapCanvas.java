@@ -61,7 +61,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -155,7 +157,7 @@ final class GoalMapCanvas extends JComponent
 	private Consumer<String> onOpen = id ->
 	{
 	};
-	private java.util.function.BiConsumer<String, Point> onMenu = (id, point) ->
+	private BiConsumer<String, Point> onMenu = (id, point) ->
 	{
 	};
 
@@ -275,7 +277,7 @@ final class GoalMapCanvas extends JComponent
 		this.onOpen = onOpen;
 	}
 
-	void setOnMenu(java.util.function.BiConsumer<String, Point> onMenu)
+	void setOnMenu(BiConsumer<String, Point> onMenu)
 	{
 		this.onMenu = onMenu;
 	}
@@ -360,7 +362,7 @@ final class GoalMapCanvas extends JComponent
 			iconSource.keySet().removeIf(id ->
 			{
 				Goal goal = goals.get(id);
-				boolean stale = goal == null || !java.util.Objects.equals(iconSource.get(id), iconSourceOf(goal));
+				boolean stale = goal == null || !Objects.equals(iconSource.get(id), iconSourceOf(goal));
 				if (stale)
 				{
 					iconCache.remove(id);
@@ -504,7 +506,7 @@ final class GoalMapCanvas extends JComponent
 
 	private void setHover(@Nullable String id)
 	{
-		if (java.util.Objects.equals(id, hoverId))
+		if (Objects.equals(id, hoverId))
 		{
 			return;
 		}
@@ -603,7 +605,7 @@ final class GoalMapCanvas extends JComponent
 	 */
 	void setEmptyText(@Nullable String text)
 	{
-		if (!java.util.Objects.equals(emptyText, text))
+		if (!Objects.equals(emptyText, text))
 		{
 			emptyText = text;
 			repaint();

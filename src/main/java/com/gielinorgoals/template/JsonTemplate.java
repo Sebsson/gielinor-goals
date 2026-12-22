@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.CollectionLogCountRequirement;
 import com.gielinorgoals.model.CollectionLogItemRequirement;
@@ -31,17 +32,32 @@ import com.gielinorgoals.model.DiaryArea;
 import com.gielinorgoals.model.DiaryRequirement;
 import com.gielinorgoals.model.DiaryTier;
 import com.gielinorgoals.model.DropSource;
+import com.gielinorgoals.model.DryMeter;
 import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
 import com.gielinorgoals.model.PointsActivity;
+import com.gielinorgoals.model.PointsRequirement;
 import com.gielinorgoals.model.QuestPointsRequirement;
 import com.gielinorgoals.model.QuestRequirement;
 import com.gielinorgoals.model.Requirement;
 import com.gielinorgoals.model.SkillRequirement;
 import com.gielinorgoals.model.TotalLevelRequirement;
+import com.google.gson.JsonElement;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.runelite.api.Quest;
 import net.runelite.api.Skill;
@@ -129,7 +145,7 @@ public class JsonTemplate implements GoalTemplate
 		String ref;
 		// En annan template som delmål; "params" ger dess parametrar (tal eller val som text).
 		String template;
-		Map<String, com.google.gson.JsonElement> params;
+		Map<String, JsonElement> params;
 		String title;
 		Boolean aggregate;
 		// Egen sida på OSRS Wiki för "Open on wiki"; går före den som härleds ur kravet.
@@ -236,30 +252,30 @@ public class JsonTemplate implements GoalTemplate
 	private final String name;
 	private final String description;
 	private String category = TemplateCategories.OTHER;
-	private List<String> tags = java.util.Collections.emptyList();
+	private List<String> tags = Collections.emptyList();
 	private final NodeSpec root;
 	private boolean verified;
 	private boolean expandQuestChains = true;
 	private int version = 1;
 	// Slår upp refererade templates; sätts av katalogen. Null betyder att referenser inte byggs.
 	@Nullable
-	private java.util.function.Function<String, GoalTemplate> resolver;
+	private Function<String, GoalTemplate> resolver;
 
 	// Templates som byggs just nu på den här tråden, för att hitta cykler mellan templates.
-	private static final ThreadLocal<java.util.Deque<String>> BUILDING =
-		ThreadLocal.withInitial(java.util.ArrayDeque::new);
+	private static final ThreadLocal<Deque<String>> BUILDING =
+		ThreadLocal.withInitial(ArrayDeque::new);
 
 	// Allt som hör till ett bygge av trädet.
 	private static final class Build
 	{
-		final Map<String, TemplateNode> defined = new java.util.HashMap<>();
-		final java.util.Set<String> open = new java.util.HashSet<>();
+		final Map<String, TemplateNode> defined = new HashMap<>();
+		final Set<String> open = new HashSet<>();
 		// Referens (id och värden) → noden den gav, så att en dubbel referens blir en delad nod.
-		final Map<String, TemplateNode> references = new java.util.HashMap<>();
+		final Map<String, TemplateNode> references = new HashMap<>();
 		@Nullable
-		final java.util.function.Function<String, GoalTemplate> resolver;
+		final Function<String, GoalTemplate> resolver;
 
-		Build(@Nullable java.util.function.Function<String, GoalTemplate> resolver)
+		Build(@Nullable Function<String, GoalTemplate> resolver)
 		{
 			this.resolver = resolver;
 		}
@@ -303,7 +319,7 @@ public class JsonTemplate implements GoalTemplate
 		}
 		String id = spec.id != null ? spec.id
 			: fallbackId != null ? fallbackId
-			: spec.name.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+			: spec.name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
 		JsonTemplate template = new JsonTemplate(id, spec.name, spec.description == null ? "" : spec.description,
 			spec.root);
 		if (spec.category != null)
@@ -312,7 +328,7 @@ public class JsonTemplate implements GoalTemplate
 		}
 		if (spec.tags != null)
 		{
-			template.tags = java.util.List.copyOf(spec.tags);
+			template.tags = List.copyOf(spec.tags);
 		}
 		template.verified = notBlank(spec.verifiedBy) && notBlank(spec.verifiedAt);
 		template.expandQuestChains = !Boolean.FALSE.equals(spec.expandQuestChains);
@@ -396,7 +412,7 @@ public class JsonTemplate implements GoalTemplate
 		int total = version;
 		if (resolver != null)
 		{
-			for (String id : new java.util.LinkedHashSet<>(referencedIds()))
+			for (String id : new LinkedHashSet<>(referencedIds()))
 			{
 				GoalTemplate target = resolver.apply(id);
 				if (target != null && !BUILDING.get().contains(id))
@@ -416,7 +432,7 @@ public class JsonTemplate implements GoalTemplate
 		return total;
 	}
 
-	void setResolver(java.util.function.Function<String, GoalTemplate> resolver)
+	void setResolver(Function<String, GoalTemplate> resolver)
 	{
 		this.resolver = resolver;
 	}
@@ -426,7 +442,7 @@ public class JsonTemplate implements GoalTemplate
 	 */
 	List<String> referencedIds()
 	{
-		List<String> ids = new java.util.ArrayList<>();
+		List<String> ids = new ArrayList<>();
 		collectReferences(root, ids);
 		return ids;
 	}
@@ -434,9 +450,9 @@ public class JsonTemplate implements GoalTemplate
 	/**
 	 * Parametrarna för varje referens, i samma ordning som {@link #referencedIds()}.
 	 */
-	List<Map<String, com.google.gson.JsonElement>> referencedParams()
+	List<Map<String, JsonElement>> referencedParams()
 	{
-		List<Map<String, com.google.gson.JsonElement>> params = new java.util.ArrayList<>();
+		List<Map<String, JsonElement>> params = new ArrayList<>();
 		collectReferenceParams(root, params);
 		return params;
 	}
@@ -457,7 +473,7 @@ public class JsonTemplate implements GoalTemplate
 		}
 	}
 
-	private static void collectReferenceParams(@Nullable NodeSpec spec, List<Map<String, com.google.gson.JsonElement>> out)
+	private static void collectReferenceParams(@Nullable NodeSpec spec, List<Map<String, JsonElement>> out)
 	{
 		if (spec == null)
 		{
@@ -512,11 +528,11 @@ public class JsonTemplate implements GoalTemplate
 	@Override
 	public TemplateNode build(Map<String, Integer> parameters)
 	{
-		java.util.Deque<String> building = BUILDING.get();
+		Deque<String> building = BUILDING.get();
 		if (building.contains(getId()))
 		{
-			List<String> chain = new java.util.ArrayList<>(building);
-			java.util.Collections.reverse(chain);
+			List<String> chain = new ArrayList<>(building);
+			Collections.reverse(chain);
 			chain.add(getId());
 			throw new IllegalArgumentException("Templates refer to each other in a cycle: " + String.join(" -> ", chain));
 		}
@@ -612,7 +628,7 @@ public class JsonTemplate implements GoalTemplate
 	private static TemplateNode toCheckedNode(NodeSpec spec, Build build)
 	{
 		Map<String, TemplateNode> defined = build.defined;
-		java.util.Set<String> open = build.open;
+		Set<String> open = build.open;
 		if (spec.template != null)
 		{
 			return toTemplateReference(spec, build);
@@ -642,7 +658,7 @@ public class JsonTemplate implements GoalTemplate
 	private static TemplateNode toRef(NodeSpec spec, Build build)
 	{
 		Map<String, TemplateNode> defined = build.defined;
-		java.util.Set<String> open = build.open;
+		Set<String> open = build.open;
 		if (spec.id != null || spec.title != null || spec.aggregate != null || spec.children != null
 			|| spec.note != null || spec.wikiPage != null || spec.icon != null || spec.doneWhen != null
 			|| spec.dropSource != null || spec.expandChain != null || spec.replaces != null || spec.template != null
@@ -691,8 +707,8 @@ public class JsonTemplate implements GoalTemplate
 		{
 			throw new IllegalArgumentException("Unknown template \"" + abbreviate(spec.template) + "\"");
 		}
-		Map<String, Integer> numbers = new java.util.TreeMap<>();
-		Map<String, String> choices = new java.util.TreeMap<>();
+		Map<String, Integer> numbers = new TreeMap<>();
+		Map<String, String> choices = new TreeMap<>();
 		parameterValues(target, spec.params, numbers, choices);
 
 		String key = target.getId() + numbers + choices;
@@ -719,10 +735,10 @@ public class JsonTemplate implements GoalTemplate
 			node.setNote(spec.note.trim());
 		}
 		node.setTemplateId(target.getId());
-		Map<String, Integer> params = new java.util.LinkedHashMap<>(numbers);
+		Map<String, Integer> params = new LinkedHashMap<>(numbers);
 		params.put(TemplateUpdates.QUEST_CHAINS_PARAM, 0);
 		node.setTemplateParams(params);
-		node.setTemplateChoices(choices.isEmpty() ? null : new java.util.LinkedHashMap<>(choices));
+		node.setTemplateChoices(choices.isEmpty() ? null : new LinkedHashMap<>(choices));
 		node.setTemplateVersion(target.getVersion() > 1 ? target.getVersion() : null);
 		build.references.put(key, node);
 		return node;
@@ -732,14 +748,14 @@ public class JsonTemplate implements GoalTemplate
 	 * Varje parameters värde: det som referensen anger, annars standardvärdet. Värdena sparas
 	 * fullständigt, så att samma template insatt via dialogen och via ett paket jämförs lika.
 	 */
-	static void parameterValues(GoalTemplate target, @Nullable Map<String, com.google.gson.JsonElement> given,
+	static void parameterValues(GoalTemplate target, @Nullable Map<String, JsonElement> given,
 		Map<String, Integer> numbers, Map<String, String> choices)
 	{
-		Map<String, Integer> givenNumbers = new java.util.HashMap<>();
-		Map<String, String> givenChoices = new java.util.HashMap<>();
+		Map<String, Integer> givenNumbers = new HashMap<>();
+		Map<String, String> givenChoices = new HashMap<>();
 		if (given != null)
 		{
-			for (Map.Entry<String, com.google.gson.JsonElement> entry : given.entrySet())
+			for (Map.Entry<String, JsonElement> entry : given.entrySet())
 			{
 				TemplateParameter parameter = null;
 				for (TemplateParameter candidate : target.getParameters())
@@ -754,7 +770,7 @@ public class JsonTemplate implements GoalTemplate
 					throw new IllegalArgumentException("Template \"" + target.getId() + "\" has no parameter \""
 						+ abbreviate(entry.getKey()) + "\"");
 				}
-				com.google.gson.JsonElement value = entry.getValue();
+				JsonElement value = entry.getValue();
 				boolean number = value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber();
 				boolean text = value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
 				if (parameter.getKind() == TemplateParameter.Kind.NUMBER && number)
@@ -833,7 +849,7 @@ public class JsonTemplate implements GoalTemplate
 		}
 		if (spec.dropSource != null)
 		{
-			if (!com.gielinorgoals.model.DryMeter.canHaveSource(requirement))
+			if (!DryMeter.canHaveSource(requirement))
 			{
 				throw new IllegalArgumentException("dropSource is only for item nodes");
 			}
@@ -894,7 +910,7 @@ public class JsonTemplate implements GoalTemplate
 			{
 				throw new IllegalArgumentException("points needs a count");
 			}
-			return new com.gielinorgoals.model.PointsRequirement(
+			return new PointsRequirement(
 				enumOf(PointsActivity.class, spec.points.activity, "points activity"), spec.points.count);
 		}
 		if (spec.combatAchievement != null)
@@ -904,7 +920,7 @@ public class JsonTemplate implements GoalTemplate
 			{
 				throw new IllegalArgumentException("combatAchievement needs a task id");
 			}
-			return new com.gielinorgoals.model.CombatAchievementRequirement(ca.id, ca.name, ca.tier);
+			return new CombatAchievementRequirement(ca.id, ca.name, ca.tier);
 		}
 		if (spec.collectionLogItem != null)
 		{
@@ -956,7 +972,7 @@ public class JsonTemplate implements GoalTemplate
 
 	private static List<ItemRequirement.CountsAlso> countsAlso(List<CountsAlsoSpec> specs)
 	{
-		List<ItemRequirement.CountsAlso> list = new java.util.ArrayList<>();
+		List<ItemRequirement.CountsAlso> list = new ArrayList<>();
 		for (CountsAlsoSpec spec : specs)
 		{
 			if (spec == null || spec.item == null || spec.each == null)

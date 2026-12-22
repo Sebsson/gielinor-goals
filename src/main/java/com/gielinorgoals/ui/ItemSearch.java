@@ -31,6 +31,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
@@ -123,7 +125,7 @@ public class ItemSearch
 	}
 
 	// Ett föremål som det ser ut i indexet, eller null om det inte ska vara med.
-	@javax.annotation.Nullable
+	@Nullable
 	private String entry(int id)
 	{
 		ItemComposition composition = itemManager.getItemComposition(id);
@@ -144,7 +146,7 @@ public class ItemSearch
 	static final class IndexBuilder
 	{
 		private final int count;
-		private final java.util.function.IntFunction<String> names;
+		private final IntFunction<String> names;
 		private final List<ItemOption> options = new ArrayList<>();
 		private final Set<String> seenNames = new HashSet<>();
 		private int next;
@@ -152,7 +154,7 @@ public class ItemSearch
 		/**
 		 * @param names föremålets namn, eller null om det inte ska vara med
 		 */
-		IndexBuilder(int count, java.util.function.IntFunction<String> names)
+		IndexBuilder(int count, IntFunction<String> names)
 		{
 			this.count = count;
 			this.names = names;

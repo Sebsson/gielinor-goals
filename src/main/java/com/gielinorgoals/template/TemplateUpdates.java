@@ -26,6 +26,7 @@ package com.gielinorgoals.template;
 
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
+import com.gielinorgoals.model.ItemRequirement;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -34,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -61,7 +63,7 @@ public class TemplateUpdates
 		TemplateNode node;
 		String parentGoalId;
 		// Målet som noden ersätter (templatens "replaces"), eller null för ett rent tillägg.
-		@javax.annotation.Nullable
+		@Nullable
 		Goal replaces;
 
 		public Addition(TemplateNode node, String parentGoalId)
@@ -69,7 +71,7 @@ public class TemplateUpdates
 			this(node, parentGoalId, null);
 		}
 
-		public Addition(TemplateNode node, String parentGoalId, @javax.annotation.Nullable Goal replaces)
+		public Addition(TemplateNode node, String parentGoalId, @Nullable Goal replaces)
 		{
 			this.node = node;
 			this.parentGoalId = parentGoalId;
@@ -286,7 +288,7 @@ public class TemplateUpdates
 	 * Som {@link #rebuild} men för alla templates: de som behöver spelets data byggs på
 	 * klienttråden. {@code callback} körs på EDT; null om templaten inte finns längre.
 	 */
-	public void rebuildAsync(Goal root, TemplateBuilder builder, java.util.function.Consumer<TemplateBuilder.Result> callback)
+	public void rebuildAsync(Goal root, TemplateBuilder builder, Consumer<TemplateBuilder.Result> callback)
 	{
 		GoalTemplate template = catalog.find(root.getTemplateId());
 		if (template == null)
@@ -373,11 +375,11 @@ public class TemplateUpdates
 	 */
 	static boolean isChanged(Goal goal, TemplateNode node)
 	{
-		if (goal.getRequirement() instanceof com.gielinorgoals.model.ItemRequirement
-			&& node.getRequirement() instanceof com.gielinorgoals.model.ItemRequirement)
+		if (goal.getRequirement() instanceof ItemRequirement
+			&& node.getRequirement() instanceof ItemRequirement)
 		{
-			com.gielinorgoals.model.ItemRequirement have = (com.gielinorgoals.model.ItemRequirement) goal.getRequirement();
-			com.gielinorgoals.model.ItemRequirement want = (com.gielinorgoals.model.ItemRequirement) node.getRequirement();
+			ItemRequirement have = (ItemRequirement) goal.getRequirement();
+			ItemRequirement want = (ItemRequirement) node.getRequirement();
 			if (have.isSameGoal(want) && !have.getCountsAlso().equals(want.getCountsAlso()))
 			{
 				return true;
@@ -389,7 +391,7 @@ public class TemplateUpdates
 	}
 
 	// Ett befintligt mål med en av nodens "replaces"-nycklar, som noden ersätter.
-	@javax.annotation.Nullable
+	@Nullable
 	private static Goal replacedGoal(TemplateNode node, Map<String, Goal> present)
 	{
 		if (node.getReplaces() == null)

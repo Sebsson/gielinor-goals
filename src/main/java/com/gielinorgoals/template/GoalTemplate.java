@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.Requirement;
 import java.util.Collections;
 import java.util.List;
@@ -71,7 +72,7 @@ public interface GoalTemplate
 	 * Egen ikon för templaten i listan när den saknar ett ikonkrav.
 	 */
 	@Nullable
-	default com.gielinorgoals.model.GoalIcon getIcon()
+	default GoalIcon getIcon()
 	{
 		return null;
 	}

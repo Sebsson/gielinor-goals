@@ -24,10 +24,13 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.model.DropSource;
+import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.Requirement;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
@@ -57,11 +60,11 @@ public class TemplateNode
 	private String templateId;
 	@Setter
 	@Nullable
-	private java.util.Map<String, Integer> templateParams;
+	private Map<String, Integer> templateParams;
 	// Valparametrarna (t.ex. vilken skill), som text.
 	@Setter
 	@Nullable
-	private java.util.Map<String, String> templateChoices;
+	private Map<String, String> templateChoices;
 
 	// Egen wikisida från en handplockad template, t.ex. "Barrows gloves".
 	@Setter
@@ -76,12 +79,12 @@ public class TemplateNode
 	// Var föremålet droppar; bara på item-noder.
 	@Setter
 	@Nullable
-	private com.gielinorgoals.model.DropSource dropSource;
+	private DropSource dropSource;
 
 	// Egen ikon för noder utan krav, t.ex. grupperna "Unlock" och "Obtain".
 	@Setter
 	@Nullable
-	private com.gielinorgoals.model.GoalIcon icon;
+	private GoalIcon icon;
 
 	// Nycklar till mål som gör den här noden klar, t.ex. "item:12954" (dragon defender).
 	@Setter

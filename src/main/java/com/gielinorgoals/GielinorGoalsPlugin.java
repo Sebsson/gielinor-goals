@@ -72,6 +72,7 @@ import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -611,7 +612,7 @@ public class GielinorGoalsPlugin extends Plugin
 		goalManager.setUnpinCompleted(config.unpinCompleted());
 		pinnedDisplay = new PinnedGoalsDisplay(System::currentTimeMillis, delay ->
 		{
-			javax.swing.Timer timer = new javax.swing.Timer(delay + 50, e ->
+			Timer timer = new Timer(delay + 50, e ->
 			{
 				if (pinnedDisplay != null)
 				{

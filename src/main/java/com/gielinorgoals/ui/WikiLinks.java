@@ -32,6 +32,7 @@ import com.gielinorgoals.model.DiaryRequirement;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
+import com.gielinorgoals.model.PointsRequirement;
 import com.gielinorgoals.model.QuestPointsRequirement;
 import com.gielinorgoals.model.QuestRequirement;
 import com.gielinorgoals.model.Requirement;
@@ -126,9 +127,9 @@ final class WikiLinks
 		{
 			return killCount((KillCountRequirement) requirement);
 		}
-		if (requirement instanceof com.gielinorgoals.model.PointsRequirement)
+		if (requirement instanceof PointsRequirement)
 		{
-			return page(((com.gielinorgoals.model.PointsRequirement) requirement).getActivity().getWikiPage());
+			return page(((PointsRequirement) requirement).getActivity().getWikiPage());
 		}
 		return null;
 	}

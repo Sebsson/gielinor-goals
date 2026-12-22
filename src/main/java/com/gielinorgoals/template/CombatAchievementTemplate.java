@@ -29,6 +29,7 @@ import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.Requirement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -90,7 +91,7 @@ public class CombatAchievementTemplate implements GoalTemplate
 		List<String> tags = new ArrayList<>(List.of("ca", "combat achievements", "combat achievement", "cas", "tasks"));
 		for (String tier : TIERS)
 		{
-			tags.add(tier.toLowerCase(java.util.Locale.ROOT));
+			tags.add(tier.toLowerCase(Locale.ROOT));
 		}
 		tags.add("gm");
 		return tags;

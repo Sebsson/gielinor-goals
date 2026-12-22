@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.ui;
 
+import com.gielinorgoals.model.CompletionOverlay;
 import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.Requirement;
@@ -38,18 +39,36 @@ import com.gielinorgoals.template.ShareCodec;
 import com.gielinorgoals.template.TemplateBuilder;
 import com.gielinorgoals.template.TemplateParameter;
 import com.gielinorgoals.template.TemplatePlanner;
+import com.gielinorgoals.tracking.CompletionLookup;
+import com.gielinorgoals.tracking.CompletionStatus;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Image;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import javax.swing.JSplitPane;
 import javax.swing.JTextField;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
@@ -64,7 +83,11 @@ import javax.swing.ListSelectionModel;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.DynamicGridLayout;
@@ -86,11 +109,11 @@ final class TemplateDialog
 	private static final int UNREAD_REFRESH_MS = 1000;
 	// Textbredd i listan: dialogens bredd minus ikon, marginaler och skrollist.
 	private static final int LIST_TEXT_WIDTH = 290;
-	private static final Icon NO_ICON = new ImageIcon(new java.awt.image.BufferedImage(1, 1,
-		java.awt.image.BufferedImage.TYPE_INT_ARGB));
+	private static final Icon NO_ICON = new ImageIcon(new BufferedImage(1, 1,
+		BufferedImage.TYPE_INT_ARGB));
 
 	// Egna templates kan ändras medan dialogen är öppen, så listan hämtas på nytt.
-	private final java.util.function.Supplier<List<GoalTemplate>> templates;
+	private final Supplier<List<GoalTemplate>> templates;
 	@Nullable
 	private final CustomTemplates custom;
 	@Nullable
@@ -99,15 +122,15 @@ final class TemplateDialog
 	private boolean importMode;
 	private boolean merge;
 	private final GoalIcons icons;
-	private final java.util.Set<GoalTemplate> iconsRequested = java.util.Collections.newSetFromMap(
+	private final Set<GoalTemplate> iconsRequested = Collections.newSetFromMap(
 		new IdentityHashMap<>());
 	private final GoalTree tree;
 	// Spelet går vidare medan dialogen är öppen, t.ex. när spelaren öppnar en sida i collection
 	// loggen, så läget hämtas på nytt.
-	private final java.util.function.Supplier<GameData> liveData;
+	private final Supplier<GameData> liveData;
 	// Full quest-, diary- och CA-status, när den har lästs in.
 	@Nullable
-	private com.gielinorgoals.tracking.CompletionStatus completionStatus;
+	private CompletionStatus completionStatus;
 	// Om något i förhandsvisningen inte är läst än.
 	private boolean waitingForData;
 
@@ -119,7 +142,7 @@ final class TemplateDialog
 	private final Map<GoalTemplate, Icon> templateIcons = new HashMap<>();
 	private final JPanel parameterPanel = new JPanel(new DynamicGridLayout(0, 2, 6, 4));
 	private final Map<String, JSpinner> spinners = new HashMap<>();
-	private final Map<String, javax.swing.JComboBox<TemplateParameter.Option>> combos = new HashMap<>();
+	private final Map<String, JComboBox<TemplateParameter.Option>> combos = new HashMap<>();
 	private final TemplateBuilder builder;
 	// Räknas upp vid varje nytt bygge, så att ett sent svar från klienttråden för ett gammalt
 	// val inte skriver över förhandsvisningen.
@@ -136,9 +159,9 @@ final class TemplateDialog
 	// Varje nods rad i förhandsvisningen och dess förälder i förslaget.
 	private final Map<TemplateNode, PreviewRow> rows = new IdentityHashMap<>();
 
-	private TemplateDialog(java.util.function.Supplier<List<GoalTemplate>> templates, @Nullable CustomTemplates custom,
+	private TemplateDialog(Supplier<List<GoalTemplate>> templates, @Nullable CustomTemplates custom,
 		@Nullable ShareCodec shareCodec, GoalTree tree,
-		java.util.function.Supplier<GameData> liveData, GoalIcons icons,
+		Supplier<GameData> liveData, GoalIcons icons,
 		QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder)
 	{
 		this.questRequirements = questRequirements;
@@ -158,7 +181,7 @@ final class TemplateDialog
 		if (iconsRequested.add(template))
 		{
 			Requirement iconRequirement = template.getIconRequirement();
-			Consumer<java.awt.image.BufferedImage> show = image -> SwingUtilities.invokeLater(() ->
+			Consumer<BufferedImage> show = image -> SwingUtilities.invokeLater(() ->
 			{
 				templateIcons.put(template, new ImageIcon(image));
 				templateList.repaint();
@@ -179,11 +202,11 @@ final class TemplateDialog
 	 * @return förslaget med användarens urbockningar, eller null om användaren avbröt
 	 */
 	@Nullable
-	static TemplateNode show(Component parent, java.util.function.Supplier<List<GoalTemplate>> templates,
+	static TemplateNode show(Component parent, Supplier<List<GoalTemplate>> templates,
 		@Nullable CustomTemplates custom, @Nullable ShareCodec shareCodec, GoalTree tree,
-		java.util.function.Supplier<GameData> liveData,
+		Supplier<GameData> liveData,
 		GoalIcons icons, QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder,
-		@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
+		@Nullable CompletionLookup completion)
 	{
 		if (templates.get().isEmpty())
 		{
@@ -202,7 +225,7 @@ final class TemplateDialog
 	 * Vad användaren valde för en import: förslaget med urbockningar, och om det ska läggas
 	 * till som mål, sparas som egen template eller båda.
 	 */
-	@lombok.Value
+	@Value
 	static class ImportChoice
 	{
 		TemplateNode node;
@@ -217,9 +240,9 @@ final class TemplateDialog
 	 */
 	@Nullable
 	static ImportChoice showImport(Component parent, ShareCodec.Payload payload, GoalTree tree,
-		java.util.function.Supplier<GameData> liveData,
+		Supplier<GameData> liveData,
 		GoalIcons icons, QuestRequirementsDb questRequirements, TemplateBuilder builder,
-		@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
+		@Nullable CompletionLookup completion)
 	{
 		TemplateDialog dialog = new TemplateDialog(() -> List.of(payload.getTemplate()), null, null, tree, liveData, icons,
 			questRequirements, false, builder);
@@ -245,7 +268,7 @@ final class TemplateDialog
 
 	private int showRefreshing(Component parent, JPanel content, String title, Object[] options)
 	{
-		javax.swing.Timer refresh = new javax.swing.Timer(UNREAD_REFRESH_MS, e ->
+		Timer refresh = new Timer(UNREAD_REFRESH_MS, e ->
 		{
 			if (waitingForData)
 			{
@@ -267,7 +290,7 @@ final class TemplateDialog
 	{
 		GameData live = liveData.get();
 		return completionStatus == null ? live
-			: new com.gielinorgoals.model.CompletionOverlay(live, completionStatus);
+			: new CompletionOverlay(live, completionStatus);
 	}
 
 	// Som JOptionPane.showOptionDialog, men dialogen går att ändra storlek på och får inte bli
@@ -276,10 +299,10 @@ final class TemplateDialog
 	{
 		JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null, options,
 			options[0]);
-		javax.swing.JDialog window = pane.createDialog(parent, title);
+		JDialog window = pane.createDialog(parent, title);
 		window.setResizable(true);
-		java.awt.Rectangle screen = window.getGraphicsConfiguration().getBounds();
-		java.awt.Insets insets = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(window.getGraphicsConfiguration());
+		Rectangle screen = window.getGraphicsConfiguration().getBounds();
+		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(window.getGraphicsConfiguration());
 		int maxHeight = screen.height - insets.top - insets.bottom;
 		if (window.getHeight() > maxHeight)
 		{
@@ -301,7 +324,7 @@ final class TemplateDialog
 
 	// Quests och diaries bevakas bara när de är mål, så förhandsvisningen läser in full status
 	// när dialogen öppnas (som redigeringsdialogen gör) och visar sedan "✓" även för dem.
-	private void loadCompletion(@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
+	private void loadCompletion(@Nullable CompletionLookup completion)
 	{
 		if (completion == null)
 		{
@@ -332,7 +355,7 @@ final class TemplateDialog
 				{
 					// Kategorirubrik; går inte att välja.
 					JLabel header = (JLabel) super.getListCellRendererComponent(list, value, index, false, false);
-					header.setFont(header.getFont().deriveFont(java.awt.Font.BOLD));
+					header.setFont(header.getFont().deriveFont(Font.BOLD));
 					header.setForeground(ColorScheme.BRAND_ORANGE);
 					header.setIcon(null);
 					header.setBorder(new EmptyBorder(6, 4, 2, 4));
@@ -371,37 +394,37 @@ final class TemplateDialog
 				selectTemplate((GoalTemplate) value);
 			}
 		});
-		templateList.addMouseListener(new java.awt.event.MouseAdapter()
+		templateList.addMouseListener(new MouseAdapter()
 		{
 			@Override
-			public void mousePressed(java.awt.event.MouseEvent e)
+			public void mousePressed(MouseEvent e)
 			{
 				showCustomMenu(e);
 			}
 
 			@Override
-			public void mouseReleased(java.awt.event.MouseEvent e)
+			public void mouseReleased(MouseEvent e)
 			{
 				showCustomMenu(e);
 			}
 		});
 		searchField.putClientProperty("JTextField.placeholderText", "Search templates and tags");
-		searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener()
+		searchField.getDocument().addDocumentListener(new DocumentListener()
 		{
 			@Override
-			public void insertUpdate(javax.swing.event.DocumentEvent e)
+			public void insertUpdate(DocumentEvent e)
 			{
 				fillList();
 			}
 
 			@Override
-			public void removeUpdate(javax.swing.event.DocumentEvent e)
+			public void removeUpdate(DocumentEvent e)
 			{
 				fillList();
 			}
 
 			@Override
-			public void changedUpdate(javax.swing.event.DocumentEvent e)
+			public void changedUpdate(DocumentEvent e)
 			{
 				fillList();
 			}
@@ -445,7 +468,7 @@ final class TemplateDialog
 		{
 			// Avdelaren kan dras för att ge listan eller förhandsvisningen mer plats; när dialogen
 			// görs större delas den nya höjden lika.
-			javax.swing.JSplitPane split = new javax.swing.JSplitPane(javax.swing.JSplitPane.VERTICAL_SPLIT, top,
+			JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, top,
 				previewScroll);
 			split.setResizeWeight(0.5);
 			split.setContinuousLayout(true);
@@ -499,7 +522,7 @@ final class TemplateDialog
 	}
 
 	// Högerklick på en egen template: ändra uppgifter, duplicera eller ta bort.
-	private void showCustomMenu(java.awt.event.MouseEvent e)
+	private void showCustomMenu(MouseEvent e)
 	{
 		if (!e.isPopupTrigger() || custom == null)
 		{
@@ -517,15 +540,15 @@ final class TemplateDialog
 		}
 		GoalTemplate template = (GoalTemplate) value;
 		templateList.setSelectedIndex(index);
-		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-		javax.swing.JMenuItem edit = new javax.swing.JMenuItem("Edit name, description and tags...");
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem edit = new JMenuItem("Edit name, description and tags...");
 		edit.addActionListener(event -> editDetails(template));
-		javax.swing.JMenuItem share = new javax.swing.JMenuItem("Copy share string");
+		JMenuItem share = new JMenuItem("Copy share string");
 		share.addActionListener(event -> copyShareString(template));
 		share.setEnabled(shareCodec != null);
-		javax.swing.JMenuItem duplicate = new javax.swing.JMenuItem("Duplicate");
+		JMenuItem duplicate = new JMenuItem("Duplicate");
 		duplicate.addActionListener(event -> changeCustom(() -> custom.duplicate(template.getId())));
-		javax.swing.JMenuItem delete = new javax.swing.JMenuItem("Delete...");
+		JMenuItem delete = new JMenuItem("Delete...");
 		delete.addActionListener(event -> deleteCustom(template));
 		menu.add(edit);
 		menu.add(share);
@@ -603,7 +626,7 @@ final class TemplateDialog
 			{
 				if (parameter.getKind() == TemplateParameter.Kind.CHOICE)
 				{
-					javax.swing.JComboBox<TemplateParameter.Option> combo = new javax.swing.JComboBox<>(
+					JComboBox<TemplateParameter.Option> combo = new JComboBox<>(
 						parameter.getOptions().toArray(new TemplateParameter.Option[0]));
 					for (TemplateParameter.Option option : parameter.getOptions())
 					{
@@ -810,9 +833,9 @@ final class TemplateDialog
 				// En del-template i ett paket: dess ikon, och hela delen bockas ur med rutan.
 				JLabel icon = new JLabel();
 				checkBox.setToolTipText("Untick to leave out the whole template");
-				Consumer<java.awt.image.BufferedImage> show = image -> SwingUtilities.invokeLater(() ->
+				Consumer<BufferedImage> show = image -> SwingUtilities.invokeLater(() ->
 				{
-					icon.setIcon(new ImageIcon(image.getScaledInstance(-1, 16, java.awt.Image.SCALE_SMOOTH)));
+					icon.setIcon(new ImageIcon(image.getScaledInstance(-1, 16, Image.SCALE_SMOOTH)));
 					panel.revalidate();
 				});
 				if (node.getIcon() != null)

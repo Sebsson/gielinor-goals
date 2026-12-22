@@ -47,9 +47,12 @@ import com.gielinorgoals.template.TemplateNode;
 import com.gielinorgoals.template.TemplateUpdates;
 import com.gielinorgoals.tracking.InitialSync;
 import com.google.gson.Gson;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -701,7 +704,7 @@ public class GoalManager
 				return false;
 			}
 			root.setTemplateId(templateId);
-			root.setTemplateParams(new java.util.LinkedHashMap<>(Map.of(TemplateUpdates.QUEST_CHAINS_PARAM, 0)));
+			root.setTemplateParams(new LinkedHashMap<>(Map.of(TemplateUpdates.QUEST_CHAINS_PARAM, 0)));
 			root.setTemplateChoices(null);
 			root.setTemplateIgnoredKeys(null);
 			for (Map.Entry<String, String> entry : keys.entrySet())
@@ -1067,7 +1070,7 @@ public class GoalManager
 	{
 		List<Goal> out = new ArrayList<>();
 		Set<String> visited = new HashSet<>();
-		java.util.Deque<Goal> stack = new java.util.ArrayDeque<>(tree.getChildren(root));
+		Deque<Goal> stack = new ArrayDeque<>(tree.getChildren(root));
 		while (!stack.isEmpty())
 		{
 			Goal goal = stack.pop();

@@ -26,6 +26,7 @@ package com.gielinorgoals.template;
 
 import com.gielinorgoals.model.GameData;
 import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.GoalEvaluator;
 import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.Requirement;
@@ -286,12 +287,12 @@ public final class TemplatePlanner
 		if (requirement != null)
 		{
 			return met(requirement, data)
-				|| com.gielinorgoals.model.GoalEvaluator.metInGame(node.getDoneWhen(), node.isDoneWhenAll(), data);
+				|| GoalEvaluator.metInGame(node.getDoneWhen(), node.isDoneWhenAll(), data);
 		}
 		if (!node.isAggregate())
 		{
 			// Ett manuellt mål med doneWhen, t.ex. Fairytale II-steget när questen redan är klar.
-			return com.gielinorgoals.model.GoalEvaluator.metInGame(node.getDoneWhen(), node.isDoneWhenAll(), data);
+			return GoalEvaluator.metInGame(node.getDoneWhen(), node.isDoneWhenAll(), data);
 		}
 		int counted = 0;
 		for (TemplateNode child : node.getChildren())

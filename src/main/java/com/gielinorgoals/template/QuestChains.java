@@ -24,6 +24,8 @@
  */
 package com.gielinorgoals.template;
 
+import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.QuestPointsRequirement;
 import com.gielinorgoals.model.QuestRequirement;
@@ -38,6 +40,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 
@@ -76,13 +79,13 @@ public final class QuestChains
 	/**
 	 * @param existing målen som redan finns, eller null; quests som redan är mål fälls inte ut
 	 */
-	public static TemplateNode expand(TemplateNode root, QuestRequirementsDb db, @javax.annotation.Nullable GoalTree existing)
+	public static TemplateNode expand(TemplateNode root, QuestRequirementsDb db, @Nullable GoalTree existing)
 	{
 		return expand(root, db, existing, null);
 	}
 
 	private static TemplateNode expand(TemplateNode root, QuestRequirementsDb db,
-		@javax.annotation.Nullable GoalTree existing, @javax.annotation.Nullable TemplateNode alwaysExpand)
+		@Nullable GoalTree existing, @Nullable TemplateNode alwaysExpand)
 	{
 		// Del-templates i ett paket fälls ut var för sig, som när de sätts in ensamma, så att en
 		// del ser likadan ut i paketet som när den byggs om för sin egen uppdatering.
@@ -137,7 +140,7 @@ public final class QuestChains
 		expansion.alwaysExpand = alwaysExpand;
 		if (existing != null)
 		{
-			for (com.gielinorgoals.model.Goal goal : existing.flatten())
+			for (Goal goal : existing.flatten())
 			{
 				if (goal.getRequirement() instanceof QuestRequirement)
 				{
@@ -154,7 +157,7 @@ public final class QuestChains
 	 * skapas med "Add the quest's requirements as sub-goals".
 	 */
 	public static TemplateNode forQuest(String title, QuestRequirement requirement, boolean aggregate,
-		QuestRequirementsDb db, @javax.annotation.Nullable GoalTree existing)
+		QuestRequirementsDb db, @Nullable GoalTree existing)
 	{
 		TemplateNode root = new TemplateNode(title, requirement, aggregate);
 		// Roten är det nya målet självt och fälls alltid ut.
@@ -251,7 +254,7 @@ public final class QuestChains
 		return closure;
 	}
 
-	@javax.annotation.Nullable
+	@Nullable
 	static Skill skill(String name)
 	{
 		try
@@ -272,7 +275,7 @@ public final class QuestChains
 		private final Map<Skill, Boolean> boostableAtMax;
 		private final int maxQuestPoints;
 		// Roten i forQuest fälls ut även om samma quest redan finns som mål.
-		@javax.annotation.Nullable
+		@Nullable
 		private TemplateNode alwaysExpand;
 		private final Set<Integer> expanded = new HashSet<>();
 		private final Set<Integer> existingQuests = new HashSet<>();
@@ -335,7 +338,7 @@ public final class QuestChains
 				if (!closure.contains(partial.getId()) && partialsAdded.add(partial.getId()))
 				{
 					TemplateNode partialNode = new TemplateNode(partial.getText() + " (partial requirement)", null, false);
-					partialNode.setIcon(com.gielinorgoals.model.GoalIcon.side(com.gielinorgoals.model.GoalIcon.SideIcon.QUEST));
+					partialNode.setIcon(GoalIcon.side(GoalIcon.SideIcon.QUEST));
 					node.add(partialNode);
 				}
 			}

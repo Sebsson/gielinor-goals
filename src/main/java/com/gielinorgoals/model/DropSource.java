@@ -29,6 +29,7 @@ import javax.annotation.Nullable;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import net.runelite.client.hiscore.HiscoreSkill;
+import net.runelite.client.util.QuantityFormatter;
 
 /**
  * Var ett föremål droppar och hur ofta: en KC-aktivitet (samma tre slag som
@@ -266,7 +267,7 @@ public class DropSource
 	 */
 	public String describe()
 	{
-		return (isApproximate() ? "\u2248" : "") + "1/" + net.runelite.client.util.QuantityFormatter.formatNumber(rate) + " from " + activityName
+		return (isApproximate() ? "\u2248" : "") + "1/" + QuantityFormatter.formatNumber(rate) + " from " + activityName
 			+ (getPerDrop() > 1 ? ", " + getPerDrop() + " per drop" : "");
 	}
 }

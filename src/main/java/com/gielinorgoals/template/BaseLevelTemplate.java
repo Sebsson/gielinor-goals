@@ -54,9 +54,9 @@ public class BaseLevelTemplate implements GoalTemplate
 	}
 
 	@Override
-	public java.util.List<String> getTags()
+	public List<String> getTags()
 	{
-		return java.util.List.of("base", "level", "skills", "stats");
+		return List.of("base", "level", "skills", "stats");
 	}
 
 	@Override

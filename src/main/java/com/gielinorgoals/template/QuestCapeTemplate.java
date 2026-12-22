@@ -60,9 +60,9 @@ public class QuestCapeTemplate implements GoalTemplate
 	}
 
 	@Override
-	public java.util.List<String> getTags()
+	public List<String> getTags()
 	{
-		return java.util.List.of("quest", "qpc", "cape");
+		return List.of("quest", "qpc", "cape");
 	}
 
 	@Override

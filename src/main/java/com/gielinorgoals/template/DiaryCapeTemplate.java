@@ -29,6 +29,7 @@ import com.gielinorgoals.model.DiaryRequirement;
 import com.gielinorgoals.model.DiaryTier;
 import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.Requirement;
+import java.util.List;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
 
@@ -51,9 +52,9 @@ public class DiaryCapeTemplate implements GoalTemplate
 	}
 
 	@Override
-	public java.util.List<String> getTags()
+	public List<String> getTags()
 	{
-		return java.util.List.of("diary", "achievement", "cape");
+		return List.of("diary", "achievement", "cape");
 	}
 
 	@Override

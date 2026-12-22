@@ -29,7 +29,14 @@ import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.Requirement;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.Getter;
 
@@ -53,7 +60,7 @@ public final class TemplateInserter
 		private final List<Goal> created = new ArrayList<>();
 		private final List<Goal> linked = new ArrayList<>();
 		// Målet för varje nod med localId, så att en ref-nod kopplar in samma mål.
-		private final java.util.Map<String, Goal> byLocalId = new java.util.HashMap<>();
+		private final Map<String, Goal> byLocalId = new HashMap<>();
 
 		private Result(@Nullable Goal root)
 		{
@@ -115,7 +122,7 @@ public final class TemplateInserter
 
 		// Bara mål som fanns före insättningen räknas som inkopplade befintliga mål, även
 		// template-rötter utan eget krav (från en referens i ett paket).
-		java.util.Set<String> before = new java.util.HashSet<>();
+		Set<String> before = new HashSet<>();
 		for (Goal goal : tree.flatten())
 		{
 			before.add(goal.getId());
@@ -143,9 +150,9 @@ public final class TemplateInserter
 			// Så att templaten kan byggas om och jämföras med målen senare.
 			root.setTemplateId(template.getTemplateId());
 			root.setTemplateParams(template.getTemplateParams() == null ? null
-				: new java.util.LinkedHashMap<>(template.getTemplateParams()));
+				: new LinkedHashMap<>(template.getTemplateParams()));
 			root.setTemplateChoices(template.getTemplateChoices() == null || template.getTemplateChoices().isEmpty()
-				? null : new java.util.LinkedHashMap<>(template.getTemplateChoices()));
+				? null : new LinkedHashMap<>(template.getTemplateChoices()));
 			root.setTemplateVersion(template.getTemplateVersion());
 			List<String> ignored = new ArrayList<>();
 			collectExcludedKeys(template, ignored);
@@ -171,7 +178,7 @@ public final class TemplateInserter
 	public static Result insertUnder(GoalTree tree, Goal parent, List<TemplateNode> nodes)
 	{
 		List<Goal> withRequirement = new ArrayList<>();
-		java.util.Set<String> before = new java.util.HashSet<>();
+		Set<String> before = new HashSet<>();
 		for (Goal goal : tree.flatten())
 		{
 			before.add(goal.getId());
@@ -199,7 +206,7 @@ public final class TemplateInserter
 	public static Result merge(GoalTree tree, TemplateNode container)
 	{
 		List<Goal> withRequirement = new ArrayList<>();
-		java.util.Set<String> before = new java.util.HashSet<>();
+		Set<String> before = new HashSet<>();
 		for (Goal goal : tree.flatten())
 		{
 			before.add(goal.getId());
@@ -215,7 +222,7 @@ public final class TemplateInserter
 	}
 
 	private static void mergeChildren(GoalTree tree, TemplateNode node, @Nullable Goal parent, boolean atRoot,
-		List<Goal> withRequirement, java.util.Set<String> before, Result result)
+		List<Goal> withRequirement, Set<String> before, Result result)
 	{
 		for (TemplateNode child : node.getChildren())
 		{
@@ -298,7 +305,7 @@ public final class TemplateInserter
 	private static String mergeKey(Goal goal)
 	{
 		String key = TemplateKeys.of(goal);
-		return key != null ? key : "group:" + goal.getTitle().trim().toLowerCase(java.util.Locale.ROOT);
+		return key != null ? key : "group:" + goal.getTitle().trim().toLowerCase(Locale.ROOT);
 	}
 
 	// tree.add fäller ut föräldern; räknarmål ska vara ihopfällda som standard.
@@ -330,7 +337,7 @@ public final class TemplateInserter
 	}
 
 	private static void insertChildren(GoalTree tree, TemplateNode node, Goal parent, List<Goal> withRequirement,
-		java.util.Set<String> before, Result result)
+		Set<String> before, Result result)
 	{
 		for (TemplateNode child : node.getChildren())
 		{
@@ -422,7 +429,7 @@ public final class TemplateInserter
 		{
 			if (node.getTemplateId().equals(goal.getTemplateId())
 				&& sameValues(goal.getTemplateParams(), node.getTemplateParams())
-				&& java.util.Objects.equals(emptyToNull(goal.getTemplateChoices()), emptyToNull(node.getTemplateChoices())))
+				&& Objects.equals(emptyToNull(goal.getTemplateChoices()), emptyToNull(node.getTemplateChoices())))
 			{
 				return goal;
 			}
@@ -431,17 +438,17 @@ public final class TemplateInserter
 	}
 
 	// Samma parametrar; valet av quest-kedjor räknas inte, det gäller bara utfällningen.
-	private static boolean sameValues(@Nullable java.util.Map<String, Integer> a, @Nullable java.util.Map<String, Integer> b)
+	private static boolean sameValues(@Nullable Map<String, Integer> a, @Nullable Map<String, Integer> b)
 	{
-		java.util.Map<String, Integer> left = a == null ? new java.util.HashMap<>() : new java.util.HashMap<>(a);
-		java.util.Map<String, Integer> right = b == null ? new java.util.HashMap<>() : new java.util.HashMap<>(b);
+		Map<String, Integer> left = a == null ? new HashMap<>() : new HashMap<>(a);
+		Map<String, Integer> right = b == null ? new HashMap<>() : new HashMap<>(b);
 		left.remove(TemplateUpdates.QUEST_CHAINS_PARAM);
 		right.remove(TemplateUpdates.QUEST_CHAINS_PARAM);
 		return left.equals(right);
 	}
 
 	@Nullable
-	private static java.util.Map<String, String> emptyToNull(@Nullable java.util.Map<String, String> map)
+	private static Map<String, String> emptyToNull(@Nullable Map<String, String> map)
 	{
 		return map == null || map.isEmpty() ? null : map;
 	}
@@ -463,9 +470,9 @@ public final class TemplateInserter
 			// Roten från en refererad template blir en egen template-rot, med egen uppdatering.
 			goal.setTemplateId(node.getTemplateId());
 			goal.setTemplateParams(node.getTemplateParams() == null ? null
-				: new java.util.LinkedHashMap<>(node.getTemplateParams()));
+				: new LinkedHashMap<>(node.getTemplateParams()));
 			goal.setTemplateChoices(emptyToNull(node.getTemplateChoices()) == null ? null
-				: new java.util.LinkedHashMap<>(node.getTemplateChoices()));
+				: new LinkedHashMap<>(node.getTemplateChoices()));
 			goal.setTemplateVersion(node.getTemplateVersion());
 		}
 		return goal;

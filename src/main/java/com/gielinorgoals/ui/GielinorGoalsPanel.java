@@ -32,13 +32,16 @@ import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.persistence.LoadResult;
+import com.gielinorgoals.template.ShareCodec;
 import com.gielinorgoals.template.TemplateCatalog;
+import com.gielinorgoals.template.TemplateExport;
 import com.gielinorgoals.template.TemplateInserter;
 import com.gielinorgoals.template.TemplateNode;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Graphics;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -50,8 +53,10 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
@@ -104,7 +109,7 @@ public class GielinorGoalsPanel extends PluginPanel
 	private final JPanel listPanel = new JPanel(new DynamicGridLayout(0, 1, 0, 2))
 	{
 		@Override
-		protected void paintChildren(java.awt.Graphics g)
+		protected void paintChildren(Graphics g)
 		{
 			super.paintChildren(g);
 			// Linjen för var en dragen rad hamnar ritas ovanpå raderna.
@@ -256,15 +261,15 @@ public class GielinorGoalsPanel extends PluginPanel
 	private void showMoreMenu()
 	{
 		boolean editable = goalManager.isEditable();
-		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-		javax.swing.JMenuItem importItem = new javax.swing.JMenuItem("Import...");
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem importItem = new JMenuItem("Import...");
 		importItem.setEnabled(editable);
 		importItem.addActionListener(e -> ImportDialog.show(this, goalManager, services));
-		javax.swing.JMenuItem exportItem = new javax.swing.JMenuItem("Export all goals...");
+		JMenuItem exportItem = new JMenuItem("Export all goals...");
 		exportItem.setEnabled(editable && !goalManager.getTree().getRoots().isEmpty());
 		exportItem.addActionListener(e -> ShareDialog.show(this, "Export all goals", "all your goals",
-			services.getShareCodec().encode(com.gielinorgoals.template.TemplateExport.exportAll(goalManager.getTree()),
-				com.gielinorgoals.template.ShareCodec.Kind.GOALS), "all goals"));
+			services.getShareCodec().encode(TemplateExport.exportAll(goalManager.getTree()),
+				ShareCodec.Kind.GOALS), "all goals"));
 		menu.add(importItem);
 		menu.add(exportItem);
 		menu.show(moreButton, 0, moreButton.getHeight());

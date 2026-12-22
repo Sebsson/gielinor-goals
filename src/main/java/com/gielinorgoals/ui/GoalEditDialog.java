@@ -80,8 +80,11 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.event.AncestorEvent;
 import javax.swing.event.AncestorListener;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import lombok.Value;
 import net.runelite.api.Experience;
+import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.client.hiscore.HiscoreSkill;
@@ -360,22 +363,22 @@ final class GoalEditDialog
 			this::activityIcon, 0);
 		kcPanel.setOnSelect(option -> updateKillCountFields());
 		kcPanel.refresh();
-		kcNameField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener()
+		kcNameField.getDocument().addDocumentListener(new DocumentListener()
 		{
 			@Override
-			public void insertUpdate(javax.swing.event.DocumentEvent e)
+			public void insertUpdate(DocumentEvent e)
 			{
 				prefillCurrentCount();
 			}
 
 			@Override
-			public void removeUpdate(javax.swing.event.DocumentEvent e)
+			public void removeUpdate(DocumentEvent e)
 			{
 				prefillCurrentCount();
 			}
 
 			@Override
-			public void changedUpdate(javax.swing.event.DocumentEvent e)
+			public void changedUpdate(DocumentEvent e)
 			{
 				prefillCurrentCount();
 			}
@@ -648,7 +651,7 @@ final class GoalEditDialog
 				activities.add(new KcOption(KillCountRequirement.ActivityType.HISCORE, skill, skill.getName()));
 			}
 		}
-		activities.sort(java.util.Comparator.comparing(KcOption::getLabel, String.CASE_INSENSITIVE_ORDER));
+		activities.sort(Comparator.comparing(KcOption::getLabel, String.CASE_INSENSITIVE_ORDER));
 		options.addAll(activities);
 		callback.accept(options);
 	}
@@ -1265,7 +1268,7 @@ final class GoalEditDialog
 	{
 		List<QuestOption> all = new ArrayList<>();
 		AchievementTracker.questsById().values().stream()
-			.sorted(Comparator.comparing(net.runelite.api.Quest::getName))
+			.sorted(Comparator.comparing(Quest::getName))
 			.forEach(quest ->
 			{
 				QuestState state = status.getQuestState(quest.getId());

@@ -37,6 +37,7 @@ import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -52,7 +53,7 @@ public class GoalSerializer
 	static final String ROOT_IDS_FIELD = "rootIds";
 	static final String COUNTERS_FIELD = "counters";
 	static final String PINNED_IDS_FIELD = "pinnedIds";
-	private static final Type COUNTERS_TYPE = new TypeToken<java.util.LinkedHashMap<String, ActivityCounters.Counter>>()
+	private static final Type COUNTERS_TYPE = new TypeToken<LinkedHashMap<String, ActivityCounters.Counter>>()
 	{
 	}.getType();
 	private static final Type ROOT_IDS_TYPE = new TypeToken<List<String>>()
@@ -93,7 +94,7 @@ public class GoalSerializer
 		root.add(GOALS_FIELD, gson.toJsonTree(tree.flatten(), GOAL_LIST_TYPE));
 		if (!counters.asMap().isEmpty())
 		{
-			root.add(COUNTERS_FIELD, gson.toJsonTree(new java.util.LinkedHashMap<>(counters.asMap()), COUNTERS_TYPE));
+			root.add(COUNTERS_FIELD, gson.toJsonTree(new LinkedHashMap<>(counters.asMap()), COUNTERS_TYPE));
 		}
 		if (!pinned.isEmpty())
 		{
@@ -141,7 +142,7 @@ public class GoalSerializer
 			}
 			List<String> rootIds = gson.fromJson(root.get(ROOT_IDS_FIELD), ROOT_IDS_TYPE);
 			sanitize(goals);
-			java.util.LinkedHashMap<String, ActivityCounters.Counter> counters =
+			LinkedHashMap<String, ActivityCounters.Counter> counters =
 				gson.fromJson(root.get(COUNTERS_FIELD), COUNTERS_TYPE);
 			// load() lagar trasiga kopplingar och gör mål utan förälder till rötter.
 			GoalTree tree = GoalTree.load(rootIds, goals);
@@ -149,7 +150,7 @@ public class GoalSerializer
 			// Fästningar på mål som inte finns (t.ex. handredigerad fil) släpps direkt.
 			pinned.retainOnly(id -> tree.find(id) != null);
 			return new LoadResult(status, tree, migrated,
-				new ActivityCounters(counters == null ? new java.util.LinkedHashMap<>() : counters), pinned);
+				new ActivityCounters(counters == null ? new LinkedHashMap<>() : counters), pinned);
 		}
 		catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
 		{

@@ -30,11 +30,13 @@ import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.CombatLevelRequirement;
 import com.gielinorgoals.model.DiaryRequirement;
 import com.gielinorgoals.model.DropSource;
+import com.gielinorgoals.model.DryMeter;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
+import com.gielinorgoals.model.PointsRequirement;
 import com.gielinorgoals.model.QuestPointsRequirement;
 import com.gielinorgoals.model.QuestRequirement;
 import com.gielinorgoals.model.Requirement;
@@ -219,7 +221,7 @@ public final class TemplateExport
 		spec.note = goal.getNote();
 		spec.wikiPage = goal.getWikiPage();
 		spec.icon = icon(goal.getIcon());
-		if (goal.getDropSource() != null && com.gielinorgoals.model.DryMeter.canHaveSource(goal.getRequirement()))
+		if (goal.getDropSource() != null && DryMeter.canHaveSource(goal.getRequirement()))
 		{
 			spec.dropSource = dropSource(goal.getDropSource());
 		}
@@ -381,9 +383,9 @@ public final class TemplateExport
 			spec.killCount.count = kc.getTarget();
 			return true;
 		}
-		if (requirement instanceof com.gielinorgoals.model.PointsRequirement)
+		if (requirement instanceof PointsRequirement)
 		{
-			com.gielinorgoals.model.PointsRequirement points = (com.gielinorgoals.model.PointsRequirement) requirement;
+			PointsRequirement points = (PointsRequirement) requirement;
 			spec.points = new JsonTemplate.PointsSpec();
 			spec.points.activity = points.getActivity().name();
 			spec.points.count = points.getTarget();

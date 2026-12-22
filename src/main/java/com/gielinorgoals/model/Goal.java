@@ -26,6 +26,7 @@ package com.gielinorgoals.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
@@ -56,9 +57,9 @@ public class Goal
 	// Templaten målet är rot för (t.ex. "quest-cape"); null för vanliga mål.
 	private String templateId;
 	// Parametrarna templaten byggdes med (t.ex. N i Base N); bara på template-roten.
-	private java.util.Map<String, Integer> templateParams;
+	private Map<String, Integer> templateParams;
 	// Valen templaten byggdes med (t.ex. "skill" → "ATTACK"); bara på template-roten.
-	private java.util.Map<String, String> templateChoices;
+	private Map<String, String> templateChoices;
 	// Templatens version när målet sattes in eller senast uppdaterades; null = 1.
 	private Integer templateVersion;
 	// Nycklar för noder användaren valt bort; de föreslås inte vid uppdatering. Bara på roten.

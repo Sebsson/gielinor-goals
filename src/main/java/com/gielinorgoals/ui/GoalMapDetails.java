@@ -34,9 +34,11 @@ import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.KillCountRequirement;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.ZoneId;
@@ -44,6 +46,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -51,9 +54,11 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
+import net.runelite.client.util.LinkBrowser;
 
 /**
  * Panelen till höger i kartfönstret med allt om det valda målet: krav, progress,
@@ -140,7 +145,7 @@ final class GoalMapDetails extends JPanel
 		}
 		shownText = text;
 		content.removeAll();
-		for (java.awt.Component component : target.getComponents())
+		for (Component component : target.getComponents())
 		{
 			content.add(component);
 		}
@@ -242,13 +247,13 @@ final class GoalMapDetails extends JPanel
 		JButton wikiButton = new JButton("Open on wiki");
 		wikiButton.setFocusPainted(false);
 		wikiButton.setEnabled(wiki != null);
-		wikiButton.addActionListener(e -> net.runelite.client.util.LinkBrowser.browse(wiki));
+		wikiButton.addActionListener(e -> LinkBrowser.browse(wiki));
 		JButton editButton = new JButton("Edit");
 		editButton.setFocusPainted(false);
 		editButton.setEnabled(goalManager.isEditable());
 		editButton.addActionListener(e -> edit.accept(goal));
 		buttons.add(wikiButton);
-		buttons.add(javax.swing.Box.createHorizontalStrut(6));
+		buttons.add(Box.createHorizontalStrut(6));
 		buttons.add(editButton);
 		target.add(buttons);
 	}
@@ -285,7 +290,7 @@ final class GoalMapDetails extends JPanel
 			@Override
 			public void mousePressed(MouseEvent e)
 			{
-				if (javax.swing.SwingUtilities.isLeftMouseButton(e))
+				if (SwingUtilities.isLeftMouseButton(e))
 				{
 					action.run();
 				}
@@ -295,7 +300,7 @@ final class GoalMapDetails extends JPanel
 	}
 
 	// Radbryts inom panelens bredd; användarens text tolkas inte som HTML.
-	private static JLabel text(String value, java.awt.Font font, Color color)
+	private static JLabel text(String value, Font font, Color color)
 	{
 		JLabel label = new JLabel("<html><body style='width:" + TEXT_WIDTH + "px'>"
 			+ UiText.escapeHtml(value).replace("\n", "<br>") + "</body></html>");
@@ -306,7 +311,7 @@ final class GoalMapDetails extends JPanel
 	}
 
 	// För tester: det som visas just nu.
-	java.awt.Component[] componentsForTest()
+	Component[] componentsForTest()
 	{
 		return content.getComponents();
 	}
@@ -320,7 +325,7 @@ final class GoalMapDetails extends JPanel
 	private static String textOf(JPanel panel)
 	{
 		StringBuilder all = new StringBuilder();
-		for (java.awt.Component component : panel.getComponents())
+		for (Component component : panel.getComponents())
 		{
 			if (component instanceof JLabel)
 			{
