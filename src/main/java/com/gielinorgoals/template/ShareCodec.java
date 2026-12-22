@@ -42,7 +42,9 @@ import java.util.zip.ZipException;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Delningssträngar: {@code GG1:} följt av base64 av gzippad JSON i template-formatet. Används för
@@ -93,25 +95,15 @@ public class ShareCodec
 	/**
 	 * En tolkad och kontrollerad sträng.
 	 */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Payload
 	{
 		@Getter
 		private final Kind kind;
+		@Getter(AccessLevel.PACKAGE)
 		private final JsonTemplate.FileSpec spec;
 		@Getter
 		private final JsonTemplate template;
-
-		private Payload(Kind kind, JsonTemplate.FileSpec spec, JsonTemplate template)
-		{
-			this.kind = kind;
-			this.spec = spec;
-			this.template = template;
-		}
-
-		JsonTemplate.FileSpec getSpec()
-		{
-			return spec;
-		}
 
 		public String getName()
 		{

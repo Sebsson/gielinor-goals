@@ -29,6 +29,7 @@ import com.google.gson.Gson;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 
@@ -37,6 +38,7 @@ import net.runelite.client.config.ConfigManager;
  */
 @Slf4j
 @Singleton
+@RequiredArgsConstructor
 public class JournalStore
 {
 	static final String KEY = "adventureJournal";
@@ -73,12 +75,6 @@ public class JournalStore
 				configManager.setConfiguration(GielinorGoalsConfig.GROUP, profileKey, key, value);
 			}
 		}, gson);
-	}
-
-	public JournalStore(Storage storage, Gson gson)
-	{
-		this.storage = storage;
-		this.gson = gson;
 	}
 
 	/**

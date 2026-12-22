@@ -41,12 +41,15 @@ import com.gielinorgoals.template.TemplateExport;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPopupMenu;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.client.util.LinkBrowser;
 
 /**
  * Menyn och åtgärderna för ett mål, delade mellan panelens rader och kartan. Dialogerna
  * öppnas över {@code owner}, så att de hamnar vid raden eller kartfönstret.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class GoalActions
 {
 	private final Component owner;
@@ -55,19 +58,11 @@ final class GoalActions
 	private final GoalManager goalManager;
 	private final DialogServices services;
 
-	GoalActions(Component owner, Goal goal, GoalTree tree, GoalManager goalManager, DialogServices services)
-	{
-		this.owner = owner;
-		this.goal = goal;
-		this.tree = tree;
-		this.goalManager = goalManager;
-		this.services = services;
-	}
-
 	/**
 	 * Var menyn visas. I panelen finns en förälder (raden ligger under en av dem) och
 	 * sorteringsval; på kartan finns ingen ordning att ändra, men alla föräldrar syns.
 	 */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Context
 	{
 		@Nullable
@@ -76,14 +71,6 @@ final class GoalActions
 		final String grandparentId;
 		final boolean ordering;
 		final boolean showOnMap;
-
-		private Context(@Nullable String parentId, @Nullable String grandparentId, boolean ordering, boolean showOnMap)
-		{
-			this.parentId = parentId;
-			this.grandparentId = grandparentId;
-			this.ordering = ordering;
-			this.showOnMap = showOnMap;
-		}
 
 		static Context panel(@Nullable String parentId, @Nullable String grandparentId)
 		{

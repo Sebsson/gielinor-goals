@@ -32,6 +32,8 @@ import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Quest;
@@ -43,17 +45,11 @@ import net.runelite.client.callback.ClientThread;
  * dialog öppnas, så att ~200 quest-script per tick aldrig behövs.
  */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
 public class CompletionLookup
 {
 	private final Client client;
 	private final ClientThread clientThread;
-
-	@Inject
-	CompletionLookup(Client client, ClientThread clientThread)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-	}
 
 	/**
 	 * Läser asynkront; resultatet levereras på EDT.

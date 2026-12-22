@@ -30,6 +30,8 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import net.runelite.client.callback.ClientThread;
 
@@ -40,6 +42,7 @@ import net.runelite.client.callback.ClientThread;
  * ger ett meddelande i stället för ett förslag.
  */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class TemplateBuilder
 {
 	/**
@@ -59,6 +62,7 @@ public class TemplateBuilder
 		}
 	}
 
+	// Tester skickar in egna "trådar".
 	private final Consumer<Runnable> onClientThread;
 	private final Consumer<Runnable> onEdt;
 
@@ -66,13 +70,6 @@ public class TemplateBuilder
 	TemplateBuilder(ClientThread clientThread)
 	{
 		this(clientThread::invokeLater, SwingUtilities::invokeLater);
-	}
-
-	// För tester: egna "trådar".
-	TemplateBuilder(Consumer<Runnable> onClientThread, Consumer<Runnable> onEdt)
-	{
-		this.onClientThread = onClientThread;
-		this.onEdt = onEdt;
 	}
 
 	/**

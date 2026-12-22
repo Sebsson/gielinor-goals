@@ -39,6 +39,7 @@ import java.awt.image.BufferedImage;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
@@ -77,6 +78,7 @@ public class GoalCompletedOverlay extends Overlay
 	private final ClientThread clientThread;
 	private final NotificationQueue queue;
 	// Målet i notisen som visas just nu; läses när "Show on map" väljs i menyn.
+	@Getter
 	@Nullable
 	private volatile String shownGoalId;
 
@@ -89,12 +91,6 @@ public class GoalCompletedOverlay extends Overlay
 		setPosition(OverlayPosition.TOP_CENTER);
 		// Högerklick på popupen; menyvalet hanteras i pluginet och skickar inget till servern.
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY, SHOW_ON_MAP, "Gielinor Goals");
-	}
-
-	@Nullable
-	public String getShownGoalId()
-	{
-		return shownGoalId;
 	}
 
 	@Override

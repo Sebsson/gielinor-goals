@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 
 /**
@@ -40,6 +41,7 @@ import lombok.Setter;
  * förslag; riktiga mål skapas först när användaren bekräftar insättningen.
  */
 @Getter
+@RequiredArgsConstructor
 public class TemplateNode
 {
 	private final String title;
@@ -118,13 +120,6 @@ public class TemplateNode
 	@Setter
 	@Nullable
 	private Integer templateVersion;
-
-	public TemplateNode(String title, @Nullable Requirement requirement, boolean aggregate)
-	{
-		this.title = title;
-		this.requirement = requirement;
-		this.aggregate = aggregate;
-	}
 
 	public static TemplateNode aggregate(String title)
 	{

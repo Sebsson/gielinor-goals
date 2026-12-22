@@ -49,6 +49,9 @@ import java.util.function.LongSupplier;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
@@ -68,6 +71,7 @@ import net.runelite.api.gameval.VarbitID;
  */
 @Slf4j
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class MilestoneTracker
 {
 	// 10 sekunder, lika länge som InitialSync.
@@ -130,6 +134,7 @@ public class MilestoneTracker
 	private final Game game;
 	private final JournalStore store;
 	private final LongSupplier clock;
+	// Delar av andra quests, som inte är egna milstolpar.
 	private final Set<Quest> ignoredQuests;
 
 	// Profilen som dagboken gäller, eller null innan den är laddad.
@@ -138,7 +143,11 @@ public class MilestoneTracker
 	private Journal journal = Journal.empty();
 	private KnownProgress known = journal.getKnown();
 	private boolean dirty;
-	// Får en oföränderlig kopia när profilen laddats och när en milstolpe tillkommit.
+	/**
+	 * Får en oföränderlig kopia när profilen laddats och när en milstolpe tillkommit.
+	 * Lyssnaren anropas på klienttråden.
+	 */
+	@Setter
 	private volatile Consumer<JournalView> listener = view ->
 	{
 	};
@@ -212,25 +221,6 @@ public class MilestoneTracker
 				return structure == null ? Collections.emptyMap() : structure.getItems();
 			}
 		}, store, System::currentTimeMillis, QuestCapeExclusions.load(gson).getSubquests());
-	}
-
-	/**
-	 * @param ignoredQuests delar av andra quests, som inte är egna milstolpar
-	 */
-	MilestoneTracker(Game game, JournalStore store, LongSupplier clock, Set<Quest> ignoredQuests)
-	{
-		this.game = game;
-		this.store = store;
-		this.clock = clock;
-		this.ignoredQuests = ignoredQuests;
-	}
-
-	/**
-	 * Lyssnaren anropas på klienttråden.
-	 */
-	public void setListener(Consumer<JournalView> listener)
-	{
-		this.listener = listener;
 	}
 
 	private void publish()

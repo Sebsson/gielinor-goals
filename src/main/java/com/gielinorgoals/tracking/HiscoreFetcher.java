@@ -34,6 +34,8 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Player;
@@ -53,6 +55,7 @@ import net.runelite.client.hiscore.Skill;
  */
 @Slf4j
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
 public class HiscoreFetcher
 {
 	// Efter inloggning räcker det med en hämtning då och då; hiscores uppdateras inte ofta.
@@ -74,15 +77,6 @@ public class HiscoreFetcher
 	private long lastFetchAt;
 	@Nullable
 	private String lastProfile;
-
-	@Inject
-	HiscoreFetcher(Client client, HiscoreClient hiscoreClient, GielinorGoalsConfig config, GoalManager goalManager)
-	{
-		this.client = client;
-		this.hiscoreClient = hiscoreClient;
-		this.config = config;
-		this.goalManager = goalManager;
-	}
 
 	/**
 	 * Begär en hämtning om config tillåter och cooldownen har gått ut. Körs på klienttråden.

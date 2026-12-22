@@ -63,6 +63,7 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 
@@ -124,9 +125,14 @@ public class GoalManager
 	private String gameDataProfileKey;
 	private Map<String, GoalProgress> progress = Collections.emptyMap();
 
+	@Setter
 	private Runnable listener = () ->
 	{
 	};
+	/**
+	 * Anropas med mål som bockats av automatiskt när spelläget ändrats.
+	 */
+	@Setter
 	private Consumer<List<Goal>> completionListener = goals ->
 	{
 	};
@@ -155,19 +161,6 @@ public class GoalManager
 		this.storage = storage;
 		this.serializer = new GoalSerializer(gson, new SchemaMigrator());
 		this.initialSync = initialSync;
-	}
-
-	public void setListener(Runnable listener)
-	{
-		this.listener = listener;
-	}
-
-	/**
-	 * Anropas med mål som bockats av automatiskt när spelläget ändrats.
-	 */
-	public void setCompletionListener(Consumer<List<Goal>> completionListener)
-	{
-		this.completionListener = completionListener;
 	}
 
 	public boolean hasProfile()

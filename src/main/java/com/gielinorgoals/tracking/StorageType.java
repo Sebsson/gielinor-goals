@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 
@@ -40,6 +41,7 @@ import net.runelite.api.gameval.ItemID;
  * Förvaringar vars innehåll varken finns i en container eller i varbits. Det enda säkra sättet att
  * veta vad de innehåller är spelarens egen "Check", se {@link CheckedStorages}.
  */
+@RequiredArgsConstructor
 public enum StorageType
 {
 	FISH_BARREL("fish barrel", "barrel", 28, 28, List.of("fish barrel", "fish sack barrel"),
@@ -117,21 +119,6 @@ public enum StorageType
 	@Getter
 	@Nullable
 	private final Skill gatheringSkill;
-
-	StorageType(String label, String messageName, int maxPerItem, int maxTotal, List<String> itemNames, Set<Integer> itemIds,
-		Set<Integer> contentIds, Set<Skill> consumingSkills, Set<Integer> openIds, @Nullable Skill gatheringSkill)
-	{
-		this.label = label;
-		this.messageName = messageName;
-		this.maxPerItem = maxPerItem;
-		this.maxTotal = maxTotal;
-		this.itemNames = itemNames;
-		this.itemIds = itemIds;
-		this.contentIds = contentIds;
-		this.consumingSkills = consumingSkills;
-		this.openIds = openIds;
-		this.gatheringSkill = gatheringSkill;
-	}
 
 	/**
 	 * @param carried id på allt i inventory och utrustning; avgör vilken variant av förvaringen som bärs

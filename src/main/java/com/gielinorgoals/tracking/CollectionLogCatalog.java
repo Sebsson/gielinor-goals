@@ -35,6 +35,8 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
 import net.runelite.api.StructComposition;
@@ -47,6 +49,7 @@ import net.runelite.client.callback.ClientThread;
  * med sidor (struct); param 689 är sidans namn och 690 en enum med dess föremål.
  */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
 public class CollectionLogCatalog implements CollectionLogSource
 {
 	private static final int TABS_ENUM = 2102;
@@ -65,13 +68,6 @@ public class CollectionLogCatalog implements CollectionLogSource
 	// Byggs bara på klienttråden men läses även på EDT; ändras inte efteråt. Null tills den har
 	// gått att läsa.
 	private volatile CollectionLogStructure structure;
-
-	@Inject
-	CollectionLogCatalog(Client client, ClientThread clientThread)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-	}
 
 	/**
 	 * Uppbyggnaden, läst en gång. Går den inte att läsa än försöker nästa anrop igen. Klienttråden.

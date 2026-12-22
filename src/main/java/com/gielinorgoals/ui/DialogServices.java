@@ -41,6 +41,7 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Samlar tjänster som dialogerna och raderna behöver, så att de inte måste skickas en och en.
@@ -76,6 +77,7 @@ public class DialogServices
 	private final ShareCodec shareCodec;
 	private final GoalManager goalManager;
 	// Sätts av pluginet, som äger kartfönstret.
+	@Setter
 	private Consumer<String> mapOpener = id ->
 	{
 	};
@@ -115,11 +117,6 @@ public class DialogServices
 	public ActivityCounters counters()
 	{
 		return goalManager.getCounters();
-	}
-
-	public void setMapOpener(Consumer<String> mapOpener)
-	{
-		this.mapOpener = mapOpener;
 	}
 
 	/**

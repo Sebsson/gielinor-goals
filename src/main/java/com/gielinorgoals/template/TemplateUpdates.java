@@ -40,6 +40,7 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
 
 /**
@@ -49,6 +50,7 @@ import lombok.Value;
  * Ingenting ändras här; det gör {@code GoalManager} när användaren har valt.
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor = @__(@Inject))
 public class TemplateUpdates
 {
 	// Parameter på roten: 1 om templaten sattes in med hela quest-kedjor.
@@ -132,13 +134,6 @@ public class TemplateUpdates
 	private final QuestRequirementsDb questRequirements;
 	// Rotens id → (målens revision, om det finns en uppdatering). Räknas om bara när målen ändrats.
 	private final Map<String, long[]> cache = new HashMap<>();
-
-	@Inject
-	public TemplateUpdates(TemplateCatalog catalog, QuestRequirementsDb questRequirements)
-	{
-		this.catalog = catalog;
-		this.questRequirements = questRequirements;
-	}
 
 	/**
 	 * Billig fråga för rotraden: cachas per rot och revision, så att templaten bara byggs om

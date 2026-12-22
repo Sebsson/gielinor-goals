@@ -82,6 +82,7 @@ import javax.swing.event.AncestorEvent;
 import javax.swing.event.AncestorListener;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import net.runelite.api.Experience;
 import net.runelite.api.Quest;
@@ -105,6 +106,7 @@ import net.runelite.client.util.QuantityFormatter;
  */
 final class GoalEditDialog
 {
+	@RequiredArgsConstructor
 	enum GoalKind
 	{
 		MANUAL("Manual"),
@@ -130,11 +132,6 @@ final class GoalEditDialog
 		}
 
 		private final String label;
-
-		GoalKind(String label)
-		{
-			this.label = label;
-		}
 
 		@Override
 		public String toString()

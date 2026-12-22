@@ -30,6 +30,7 @@ import com.gielinorgoals.model.GoalProgress;
 import java.util.Collections;
 import java.util.Map;
 import javax.annotation.Nullable;
+import lombok.Getter;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 
@@ -44,6 +45,10 @@ public final class CompletionStatus implements GameData
 	public static final CompletionStatus UNKNOWN = new CompletionStatus(false,
 		Collections.emptyMap(), Collections.emptyMap(), new int[0]);
 
+	/**
+	 * @return false före inloggning; då döljs ingenting
+	 */
+	@Getter
 	private final boolean known;
 	private final Map<Integer, QuestState> quests;
 	private final Map<Integer, Integer> varbits;
@@ -56,14 +61,6 @@ public final class CompletionStatus implements GameData
 		this.quests = Collections.unmodifiableMap(quests);
 		this.varbits = Collections.unmodifiableMap(varbits);
 		this.caVarps = caVarps.clone();
-	}
-
-	/**
-	 * @return false före inloggning; då döljs ingenting
-	 */
-	public boolean isKnown()
-	{
-		return known;
 	}
 
 	/**

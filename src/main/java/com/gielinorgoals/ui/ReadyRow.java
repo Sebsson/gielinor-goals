@@ -58,6 +58,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -126,6 +128,7 @@ class ReadyRow extends JPanel
 		}
 	}
 
+	@Getter(AccessLevel.PACKAGE)
 	private final Model model;
 	private final Goal goal;
 	private final GoalManager goalManager;
@@ -282,11 +285,6 @@ class ReadyRow extends JPanel
 		// Raden återanvänds när fliken visas igen, och då har musen lämnat den utan mouseExited.
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		super.removeNotify();
-	}
-
-	Model getModel()
-	{
-		return model;
 	}
 
 	/**

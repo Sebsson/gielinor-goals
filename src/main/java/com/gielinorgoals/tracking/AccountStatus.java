@@ -25,6 +25,7 @@
 package com.gielinorgoals.tracking;
 
 import javax.inject.Singleton;
+import lombok.Getter;
 
 /**
  * Kontotyp för den inloggade spelaren, läst från {@code VarbitID.IRONMAN} på klienttråden
@@ -33,12 +34,8 @@ import javax.inject.Singleton;
 @Singleton
 public class AccountStatus
 {
+	@Getter
 	private volatile boolean ironman;
-
-	public boolean isIronman()
-	{
-		return ironman;
-	}
 
 	/**
 	 * @param ironmanVarbit värdet av VarbitID.IRONMAN; 0 betyder vanligt konto, allt annat

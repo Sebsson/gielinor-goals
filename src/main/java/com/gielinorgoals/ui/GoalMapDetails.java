@@ -56,6 +56,8 @@ import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import lombok.AccessLevel;
+import lombok.Getter;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.LinkBrowser;
@@ -76,6 +78,7 @@ final class GoalMapDetails extends JPanel
 	private final Consumer<String> showGoal;
 	private final Consumer<Goal> edit;
 
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private String goalId;
 	// Texten som visas just nu; panelen byggs bara om när den ändras. Annars skulle en länk
@@ -111,12 +114,6 @@ final class GoalMapDetails extends JPanel
 		scroll.getViewport().setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		add(scroll, BorderLayout.CENTER);
 		setVisible(false);
-	}
-
-	@Nullable
-	String getGoalId()
-	{
-		return goalId;
 	}
 
 	/**

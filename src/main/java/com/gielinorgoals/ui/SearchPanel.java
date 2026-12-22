@@ -44,6 +44,9 @@ import javax.swing.ListSelectionModel;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
@@ -66,10 +69,12 @@ class SearchPanel<T> extends JPanel
 	private final JList<T> resultList = new JList<>(resultModel);
 	private final JLabel hintLabel = new JLabel(" ");
 	private final Timer searchTimer;
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private T selected;
 	private String baseHint = " ";
 	private boolean lastSearchEmpty;
+	@Setter(AccessLevel.PACKAGE)
 	private Consumer<T> onSelect = value ->
 	{
 	};
@@ -151,12 +156,6 @@ class SearchPanel<T> extends JPanel
 		add(hintLabel, BorderLayout.SOUTH);
 	}
 
-	@Nullable
-	T getSelected()
-	{
-		return selected;
-	}
-
 	/**
 	 * Förval vid redigering. Objektet läggs överst och markeras, även om det inte
 	 * skulle matcha en sökning (t.ex. en quest som redan är klar).
@@ -168,11 +167,6 @@ class SearchPanel<T> extends JPanel
 		resultModel.addElement(value);
 		resultList.setSelectedIndex(0);
 		updateHint();
-	}
-
-	void setOnSelect(Consumer<T> onSelect)
-	{
-		this.onSelect = onSelect;
 	}
 
 	/**

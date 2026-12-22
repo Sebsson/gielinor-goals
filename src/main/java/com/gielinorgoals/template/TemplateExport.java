@@ -52,6 +52,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import lombok.AccessLevel;
 import lombok.Getter;
 import net.runelite.api.Quest;
 
@@ -69,6 +70,7 @@ public final class TemplateExport
 	 */
 	public static final class Result
 	{
+		@Getter(AccessLevel.PACKAGE)
 		private final JsonTemplate.FileSpec spec;
 		// Mål-id → nyckeln för målets nod i templaten.
 		@Getter
@@ -78,11 +80,6 @@ public final class TemplateExport
 		// XP-mål räknade från spelarens XP när de skapades; de sparas som manuella mål.
 		@Getter
 		private final int convertedXpGains;
-
-		JsonTemplate.FileSpec getSpec()
-		{
-			return spec;
-		}
 
 		public String getName()
 		{

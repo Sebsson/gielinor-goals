@@ -34,6 +34,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Quest;
 
@@ -54,7 +55,9 @@ public final class QuestCapeExclusions
 		List<String> subquests;
 	}
 
+	@Getter
 	private final Set<Quest> miniquests;
+	@Getter
 	private final Set<Quest> subquests;
 
 	private QuestCapeExclusions(Set<Quest> miniquests, Set<Quest> subquests)
@@ -116,16 +119,6 @@ public final class QuestCapeExclusions
 			}
 		}
 		return quests;
-	}
-
-	public Set<Quest> getMiniquests()
-	{
-		return miniquests;
-	}
-
-	public Set<Quest> getSubquests()
-	{
-		return subquests;
 	}
 
 	public boolean countsForCape(Quest quest)

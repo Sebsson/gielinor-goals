@@ -53,6 +53,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.border.EmptyBorder;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 
@@ -90,6 +92,7 @@ class JournalPanel extends JPanel
 	private final Supplier<JournalView> views;
 	private final JournalDays.Names names;
 
+	@Getter(AccessLevel.PACKAGE)
 	private final JComboBox<Page> pageBox = new JComboBox<>();
 	private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
 	private final JTextArea notice = new JTextArea()
@@ -105,6 +108,7 @@ class JournalPanel extends JPanel
 			return super.getPreferredSize();
 		}
 	};
+	@Getter(AccessLevel.PACKAGE)
 	private final JournalList list = new JournalList();
 
 	private boolean updatingPages;
@@ -255,16 +259,6 @@ class JournalPanel extends JPanel
 			.map(day -> new JournalList.Entry(String.valueOf(day.getDate()), JournalWriter.title(day),
 				JournalWriter.write(day), JournalWriter.list(day, zone)))
 			.collect(Collectors.toList()));
-	}
-
-	JComboBox<Page> getPageBox()
-	{
-		return pageBox;
-	}
-
-	JournalList getList()
-	{
-		return list;
 	}
 
 	JTextArea getNoticeArea()

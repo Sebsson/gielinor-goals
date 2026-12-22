@@ -38,6 +38,9 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 /**
  * Ikoner för fästa mål, hämtade en gång när raderna ändras och lästa från klienttråden när
@@ -51,6 +54,7 @@ public class PinnedIcons
 	private final Map<String, Object> sources = new ConcurrentHashMap<>();
 	private final Map<String, BufferedImage> images = new ConcurrentHashMap<>();
 	// Anropas på EDT när en bild laddats, t.ex. för att byta bild på en infobox.
+	@Setter
 	private BiConsumer<String, BufferedImage> onLoaded = (id, image) ->
 	{
 	};
@@ -59,11 +63,6 @@ public class PinnedIcons
 	PinnedIcons(GoalIcons icons)
 	{
 		this.icons = icons;
-	}
-
-	public void setOnLoaded(BiConsumer<String, BufferedImage> onLoaded)
-	{
-		this.onLoaded = onLoaded;
 	}
 
 	/**
@@ -116,16 +115,11 @@ public class PinnedIcons
 	}
 
 	// Bilden sparas bara om målet fortfarande har samma ikonkälla när den kommer.
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private final class BiConsumerOnce
 	{
 		private final String id;
 		private final Object source;
-
-		BiConsumerOnce(String id, Object source)
-		{
-			this.id = id;
-			this.source = source;
-		}
 
 		void accept(BufferedImage image)
 		{

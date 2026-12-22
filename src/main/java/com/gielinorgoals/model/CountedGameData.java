@@ -26,6 +26,7 @@ package com.gielinorgoals.model;
 
 import java.util.Set;
 import javax.annotation.Nullable;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 
@@ -33,16 +34,11 @@ import net.runelite.api.Skill;
  * Spelläget kompletterat med profilens räknare, så att KC-mål kan utvärderas tillsammans
  * med allt annat. Räknarna finns även utan spelläge, t.ex. för egna räknare när man är utloggad.
  */
+@RequiredArgsConstructor
 public final class CountedGameData implements GameData
 {
 	private final GameData data;
 	private final ActivityCounters counters;
-
-	public CountedGameData(GameData data, ActivityCounters counters)
-	{
-		this.data = data;
-		this.counters = counters;
-	}
 
 	@Override
 	public long getXp(Skill skill)

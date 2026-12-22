@@ -45,6 +45,7 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
+import lombok.Setter;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
@@ -90,7 +91,12 @@ public class PinnedGoalsOverlay extends Overlay
 	private final GoalManager goalManager;
 	private final PinnedIcons icons;
 
+	/**
+	 * Nya rader från EDT.
+	 */
+	@Setter
 	private volatile List<PinnedRow> rows = Collections.emptyList();
+	@Setter
 	private volatile boolean enabled;
 
 	// Layouten för senaste raderna; görs om bara när raderna byts. Klienttråden.
@@ -126,19 +132,6 @@ public class PinnedGoalsOverlay extends Overlay
 		setMovable(true);
 		setSnappable(true);
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, OverlayManager.OPTION_CONFIGURE, "Gielinor Goals pinned goals");
-	}
-
-	/**
-	 * Nya rader från EDT.
-	 */
-	public void setRows(List<PinnedRow> rows)
-	{
-		this.rows = rows;
-	}
-
-	public void setEnabled(boolean enabled)
-	{
-		this.enabled = enabled;
 	}
 
 	@Override

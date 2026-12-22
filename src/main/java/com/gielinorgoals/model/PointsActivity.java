@@ -26,6 +26,7 @@ package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
@@ -39,6 +40,7 @@ import net.runelite.api.gameval.VarbitID;
  * Namnen sparas i JSON och får aldrig bytas utan migrering.
  */
 @Getter
+@RequiredArgsConstructor
 public enum PointsActivity
 {
 	SLAYER("Slayer points", Source.VARBIT, VarbitID.SLAYER_POINTS, "Slayer reward point", Skill.SLAYER),
@@ -67,15 +69,6 @@ public enum PointsActivity
 	// Skill-ikonen som visas för målet; null ger minigame-ikonen.
 	@Nullable
 	private final Skill iconSkill;
-
-	PointsActivity(String displayName, Source source, int id, String wikiPage, @Nullable Skill iconSkill)
-	{
-		this.displayName = displayName;
-		this.source = source;
-		this.id = id;
-		this.wikiPage = wikiPage;
-		this.iconSkill = iconSkill;
-	}
 
 	/**
 	 * @return poängen, eller -1 om värdet inte är läst

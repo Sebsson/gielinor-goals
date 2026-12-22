@@ -31,12 +31,14 @@ import com.gielinorgoals.template.QuestRequirementsDb;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Det gemensamma urvalet av mål som går att göra nu, för fliken Ready, overlayn och kartan.
  * Räknas om högst en gång per ändring i målen eller spelläget. Används på EDT.
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor = @__(@Inject))
 public class ReadyGoalsSource
 {
 	private final GoalManager goalManager;
@@ -47,13 +49,6 @@ public class ReadyGoalsSource
 	@Nullable
 	private GameData data;
 	private ReadyGoals current = ReadyGoals.EMPTY;
-
-	@Inject
-	public ReadyGoalsSource(GoalManager goalManager, QuestRequirementsDb questRequirements)
-	{
-		this.goalManager = goalManager;
-		this.questRequirements = questRequirements;
-	}
 
 	public ReadyGoals get()
 	{

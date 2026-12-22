@@ -35,6 +35,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.IntFunction;
 import javax.annotation.Nullable;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.Value;
 
 /**
@@ -70,8 +72,14 @@ public final class CollectionLogStructure
 		}
 	}
 
+	@Getter
 	private final List<Page> pages;
+	/**
+	 * Alla föremål per id, i loggens ordning.
+	 */
+	@Getter
 	private final Map<Integer, LogItem> items;
+	@Getter(AccessLevel.PACKAGE)
 	private final Map<Integer, Integer> aliases;
 	private final Map<String, Page> pagesByName = new HashMap<>();
 	private final Map<String, Integer> itemsByName = new HashMap<>();
@@ -143,24 +151,6 @@ public final class CollectionLogStructure
 	private static String nameKey(String name)
 	{
 		return name.trim().toLowerCase(Locale.ROOT);
-	}
-
-	public List<Page> getPages()
-	{
-		return pages;
-	}
-
-	/**
-	 * Alla föremål per id, i loggens ordning.
-	 */
-	public Map<Integer, LogItem> getItems()
-	{
-		return items;
-	}
-
-	Map<Integer, Integer> getAliases()
-	{
-		return aliases;
 	}
 
 	/**

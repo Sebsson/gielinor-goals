@@ -33,7 +33,9 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.MenuAction;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.ui.JagexColors;
@@ -47,6 +49,7 @@ import net.runelite.client.util.ColorUtil;
  * om bara när raderna ändras. Används på EDT; InfoBoxManager är trådsäker.
  */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
 public class PinnedGoalInfoBoxes
 {
 	public static final String UNPIN = "Unpin";
@@ -112,13 +115,6 @@ public class PinnedGoalInfoBoxes
 			}
 			return ProgressColors.forFraction(current.getFraction());
 		}
-	}
-
-	@Inject
-	PinnedGoalInfoBoxes(InfoBoxManager infoBoxManager, PinnedIcons icons)
-	{
-		this.infoBoxManager = infoBoxManager;
-		this.icons = icons;
 	}
 
 	/**

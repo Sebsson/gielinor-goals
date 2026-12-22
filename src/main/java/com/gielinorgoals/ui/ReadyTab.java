@@ -52,6 +52,8 @@ import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.DynamicGridLayout;
@@ -73,6 +75,7 @@ class ReadyTab extends JPanel
 	private final Consumer<String> showInActive;
 
 	private final JLabel statusLabel = new JLabel();
+	@Getter(AccessLevel.PACKAGE)
 	private final JPanel listPanel = new JPanel(new DynamicGridLayout(0, 1, 0, 2));
 	// Ihopfällda grupper, efter rubrik. Gäller tills klienten stängs; blockerade quests börjar ihopfällda.
 	private final Set<String> collapsed = new HashSet<>(Set.of(BLOCKED));
@@ -260,10 +263,5 @@ class ReadyTab extends JPanel
 	String getStatusText()
 	{
 		return statusLabel.isVisible() ? statusLabel.getText() : null;
-	}
-
-	JPanel getListPanel()
-	{
-		return listPanel;
 	}
 }

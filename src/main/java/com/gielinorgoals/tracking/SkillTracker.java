@@ -32,6 +32,8 @@ import java.util.function.ToIntFunction;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Skill;
@@ -42,6 +44,7 @@ import net.runelite.api.Skill;
  * ~24 StatChanged-eventen vid inloggning bara ger en utvärdering.
  */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class SkillTracker
 {
 	// Klientens läge och XP; utbytbart i tester.
@@ -55,12 +58,6 @@ public class SkillTracker
 	SkillTracker(Client client)
 	{
 		this(client::getGameState, client::getSkillExperience);
-	}
-
-	SkillTracker(Supplier<GameState> gameState, ToIntFunction<Skill> experience)
-	{
-		this.gameState = gameState;
-		this.experience = experience;
 	}
 
 	public void reset(boolean loggedIn)

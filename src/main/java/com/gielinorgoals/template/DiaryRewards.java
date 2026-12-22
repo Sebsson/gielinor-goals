@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
+import lombok.Getter;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 
@@ -74,16 +75,12 @@ public final class DiaryRewards
 		List<Integer> items;
 	}
 
+	@Getter
 	private final List<Reward> rewards;
 
 	private DiaryRewards(List<Reward> rewards)
 	{
 		this.rewards = Collections.unmodifiableList(rewards);
-	}
-
-	public List<Reward> getRewards()
-	{
-		return rewards;
 	}
 
 	@Nullable

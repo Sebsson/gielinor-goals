@@ -30,6 +30,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.Setter;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
@@ -52,6 +53,7 @@ public class NextGoalOverlay extends OverlayPanel
 	private final Client client;
 	private final GielinorGoalsConfig config;
 
+	@Setter
 	private volatile NextGoals.View view = NextGoals.View.EMPTY;
 
 	@Inject
@@ -61,11 +63,6 @@ public class NextGoalOverlay extends OverlayPanel
 		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, OverlayManager.OPTION_CONFIGURE, "Gielinor Goals overlay");
-	}
-
-	public void setView(NextGoals.View view)
-	{
-		this.view = view;
 	}
 
 	@Override

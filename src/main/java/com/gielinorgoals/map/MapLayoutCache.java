@@ -27,6 +27,8 @@ package com.gielinorgoals.map;
 import com.gielinorgoals.model.GoalTree;
 import java.util.Objects;
 import javax.annotation.Nullable;
+import lombok.AccessLevel;
+import lombok.Getter;
 
 /**
  * Håller senaste layouten och räknar om den bara när målen eller vyn har ändrats.
@@ -40,10 +42,16 @@ public final class MapLayoutCache
 	private long revision = Long.MIN_VALUE;
 	@Nullable
 	private MapView view;
+	/**
+	 * Grafen som hör till senaste layouten, t.ex. för ihopfällda noder och grannar vid hovring.
+	 */
+	@Getter
 	@Nullable
 	private MapGraph graph;
 	@Nullable
 	private MapLayout layout;
+	// För tester: hur många gånger layouten har räknats fram.
+	@Getter(AccessLevel.PACKAGE)
 	private int computations;
 
 	public MapLayout get(GoalTree tree, long revision, MapView view)
@@ -58,20 +66,5 @@ public final class MapLayoutCache
 			computations++;
 		}
 		return layout;
-	}
-
-	/**
-	 * Grafen som hör till senaste layouten, t.ex. för ihopfällda noder och grannar vid hovring.
-	 */
-	@Nullable
-	public MapGraph getGraph()
-	{
-		return graph;
-	}
-
-	// För tester: hur många gånger layouten har räknats fram.
-	int getComputations()
-	{
-		return computations;
 	}
 }

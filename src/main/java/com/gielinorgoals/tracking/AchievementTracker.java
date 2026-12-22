@@ -31,6 +31,7 @@ import java.util.function.IntUnaryOperator;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.Setter;
 import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -91,6 +92,7 @@ public class AchievementTracker
 	private final Client client;
 
 	// Sätts från EDT, läses på klienttråden.
+	@Setter
 	private volatile WatchedAchievements watched = WatchedAchievements.NONE;
 
 	private WatchedAchievements lastWatched;
@@ -103,11 +105,6 @@ public class AchievementTracker
 	AchievementTracker(Client client)
 	{
 		this.client = client;
-	}
-
-	public void setWatched(WatchedAchievements watched)
-	{
-		this.watched = watched;
 	}
 
 	public void reset()

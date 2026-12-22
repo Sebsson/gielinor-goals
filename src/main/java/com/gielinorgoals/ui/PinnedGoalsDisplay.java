@@ -38,7 +38,9 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import javax.annotation.Nullable;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Det som visas för fästa mål (D20): raderna från {@link PinnedRows} plus visningsläget, dvs.
@@ -46,6 +48,7 @@ import lombok.Getter;
  * under pulsen. Raderna lämnas vidare bara när de faktiskt ändrats, så att overlayen och
  * infoboxarna inte görs om vid varje uppdatering. Används bara på EDT.
  */
+@RequiredArgsConstructor
 public final class PinnedGoalsDisplay
 {
 	// Hur länge ett klart mål pulsar, och ligger kvar om det lossats.
@@ -72,22 +75,11 @@ public final class PinnedGoalsDisplay
 	// Klara mål som just lossats → raden och platsen de stod på.
 	private final Map<String, Leaving> leaving = new LinkedHashMap<>();
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Leaving
 	{
 		final PinnedRow row;
 		final int index;
-
-		Leaving(PinnedRow row, int index)
-		{
-			this.row = row;
-			this.index = index;
-		}
-	}
-
-	public PinnedGoalsDisplay(LongSupplier clock, IntConsumer scheduleExpiry)
-	{
-		this.clock = clock;
-		this.scheduleExpiry = scheduleExpiry;
 	}
 
 	public void addListener(Consumer<List<PinnedRow>> listener)

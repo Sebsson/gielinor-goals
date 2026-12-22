@@ -56,6 +56,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
+import lombok.AccessLevel;
+import lombok.Getter;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.components.ProgressBar;
@@ -82,6 +84,7 @@ class GoalRow extends JPanel
 
 	private final Goal goal;
 	// Föräldern raden visas under och dess förälder; null betyder rotnivå.
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private final String parentId;
 	@Nullable
@@ -89,8 +92,10 @@ class GoalRow extends JPanel
 	// Raden för föräldern den här raden visas under (förälder-instansen); null på rotnivå.
 	// Ett delat mål kan visas under flera rader för samma förälder; bara syskonen under
 	// samma rad är giltiga platser när man drar.
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private final GoalRow parentRow;
+	@Getter(AccessLevel.PACKAGE)
 	private final int depth;
 	// Null när listan inte går att ändra; då finns inget grepp att dra i.
 	@Nullable
@@ -321,23 +326,6 @@ class GoalRow extends JPanel
 			drag.cancel();
 		}
 		super.removeNotify();
-	}
-
-	@Nullable
-	String getParentId()
-	{
-		return parentId;
-	}
-
-	@Nullable
-	GoalRow getParentRow()
-	{
-		return parentRow;
-	}
-
-	int getDepth()
-	{
-		return depth;
 	}
 
 	// Var linjen för en släppt rad börjar, i höjd med radens indrag.

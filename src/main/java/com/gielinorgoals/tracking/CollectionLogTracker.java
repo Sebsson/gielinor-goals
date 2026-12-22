@@ -31,6 +31,8 @@ import java.util.HashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -60,6 +62,7 @@ import net.runelite.client.util.Text;
  * <li>chattraden och popupen om nya föremål, om spelaren har dem på.</li>
  * </ul>
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
 public class CollectionLogTracker
 {
 	static final String CACHE_KEY = "collectionLogCache";
@@ -88,15 +91,6 @@ public class CollectionLogTracker
 	private boolean pageChanged;
 	private boolean popupStarted;
 	private boolean dirty;
-
-	@Inject
-	CollectionLogTracker(Client client, ConfigManager configManager, Gson gson, CollectionLogCatalog catalog)
-	{
-		this.client = client;
-		this.configManager = configManager;
-		this.gson = gson;
-		this.catalog = catalog;
-	}
 
 	public void reset()
 	{

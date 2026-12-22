@@ -28,8 +28,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
 
 /**
@@ -39,6 +41,7 @@ import lombok.Value;
  */
 @Getter
 @EqualsAndHashCode
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class TemplateParameter
 {
 	public enum Kind
@@ -75,20 +78,6 @@ public final class TemplateParameter
 	// Kort förklaring som visas under fältet.
 	@Nullable
 	private final String hint;
-
-	private TemplateParameter(Kind kind, String key, String label, int min, int max, int defaultValue,
-		List<Option> options, @Nullable String defaultChoice, @Nullable String hint)
-	{
-		this.kind = kind;
-		this.key = key;
-		this.label = label;
-		this.min = min;
-		this.max = max;
-		this.defaultValue = defaultValue;
-		this.options = options;
-		this.defaultChoice = defaultChoice;
-		this.hint = hint;
-	}
 
 	public TemplateParameter withHint(String hint)
 	{

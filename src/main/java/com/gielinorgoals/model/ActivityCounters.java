@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Nuvarande värden för aktiviteter (kill count, clues, NPC-kills, egna räknare) per
@@ -46,6 +47,7 @@ import lombok.Getter;
  */
 public class ActivityCounters
 {
+	@RequiredArgsConstructor
 	public enum Source
 	{
 		CHAT("chat"),
@@ -55,11 +57,6 @@ public class ActivityCounters
 
 		@Getter
 		private final String label;
-
-		Source(String label)
-		{
-			this.label = label;
-		}
 	}
 
 	/**

@@ -62,6 +62,7 @@ import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import lombok.Setter;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.DynamicGridLayout;
@@ -94,9 +95,11 @@ public class GielinorGoalsPanel extends PluginPanel
 	private final JButton moreButton = new JButton("...");
 	private final JButton mapButton = new JButton("Map");
 	// Sätts av pluginet, som äger kartfönstret.
+	@Setter
 	private Runnable openMap = () ->
 	{
 	};
+	@Setter
 	private Runnable openJournal = () ->
 	{
 	};
@@ -395,16 +398,6 @@ public class GielinorGoalsPanel extends PluginPanel
 			// Den nya roten markeras och scrollas fram i trädet.
 			showInTree(result.getRoot().getId());
 		}
-	}
-
-	public void setOpenMap(Runnable openMap)
-	{
-		this.openMap = openMap;
-	}
-
-	public void setOpenJournal(Runnable openJournal)
-	{
-		this.openJournal = openJournal;
 	}
 
 	/**

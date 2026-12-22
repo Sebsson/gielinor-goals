@@ -31,6 +31,8 @@ import com.gielinorgoals.model.QuestRequirement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.hiscore.HiscoreSkill;
@@ -50,20 +52,13 @@ public class BarrowsTemplate implements GoalTemplate
 	// Chans för en viss del per kista med alla sex bröder, enligt wikin.
 	static final int RATE_PER_PIECE = 350;
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Brother
 	{
 		final String key;
 		final String name;
 		final int[] items;
 		final String[] names;
-
-		Brother(String key, String name, int[] items, String[] names)
-		{
-			this.key = key;
-			this.name = name;
-			this.items = items;
-			this.names = names;
-		}
 	}
 
 	private static final List<Brother> BROTHERS = List.of(

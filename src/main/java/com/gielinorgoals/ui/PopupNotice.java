@@ -27,12 +27,15 @@ package com.gielinorgoals.ui;
 import java.awt.image.BufferedImage;
 import javax.annotation.Nullable;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 /**
  * En färdig notis: all text är förberedd när den skapas, så att overlayens render()
  * bara behöver rita. Ikonen kan laddas asynkront och sätts då i efterhand.
  */
 @Getter
+@RequiredArgsConstructor
 public class PopupNotice
 {
 	public static final int NO_SOUND = -1;
@@ -48,9 +51,12 @@ public class PopupNotice
 	private final int soundId;
 	private final long holdMs;
 
+	@Setter
 	@Nullable
 	private volatile BufferedImage icon;
 	// Målet notisen gäller, för "Show on map" i popupens meny.
+	@Getter
+	@Setter
 	@Nullable
 	private volatile String goalId;
 
@@ -61,34 +67,6 @@ public class PopupNotice
 	// Storlek räknas ut av overlayen vid första framen och sparas här.
 	int width = -1;
 	int height;
-
-	public PopupNotice(String title, String name, @Nullable String detail, boolean hasIcon, boolean root,
-		int soundId, long holdMs)
-	{
-		this.title = title;
-		this.name = name;
-		this.detail = detail;
-		this.hasIcon = hasIcon;
-		this.root = root;
-		this.soundId = soundId;
-		this.holdMs = holdMs;
-	}
-
-	public void setIcon(@Nullable BufferedImage icon)
-	{
-		this.icon = icon;
-	}
-
-	public void setGoalId(@Nullable String goalId)
-	{
-		this.goalId = goalId;
-	}
-
-	@Nullable
-	public String getGoalId()
-	{
-		return goalId;
-	}
 
 	/**
 	 * Håller notisen helt synlig: flyttar starttiden så att den ligger kvar i början av

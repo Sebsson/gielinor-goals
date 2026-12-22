@@ -26,6 +26,7 @@ package com.gielinorgoals.model;
 
 import java.util.Set;
 import javax.annotation.Nullable;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 
@@ -33,20 +34,12 @@ import net.runelite.api.Skill;
  * Spelläget med fullständig quest-, diary- och CA-status ovanpå, t.ex. för förhandsvisningen
  * av en template: där finns quests som ännu inte är mål, och som därför inte bevakas.
  */
+@RequiredArgsConstructor
 public final class CompletionOverlay implements GameData
 {
 	private final GameData base;
+	// Fullständig status, t.ex. från CompletionLookup; värden den inte känner till tas från base.
 	private final GameData status;
-
-	/**
-	 * @param status fullständig status, t.ex. från CompletionLookup; värden den inte känner till
-	 *               tas från {@code base}
-	 */
-	public CompletionOverlay(GameData base, GameData status)
-	{
-		this.base = base;
-		this.status = status;
-	}
 
 	@Override
 	public long getXp(Skill skill)

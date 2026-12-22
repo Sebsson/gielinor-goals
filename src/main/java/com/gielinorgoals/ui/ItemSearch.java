@@ -36,6 +36,8 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.ItemComposition;
@@ -50,6 +52,7 @@ import net.runelite.client.util.AsyncBufferedImage;
  * spelet inte hackar medan alla föremål gås igenom.
  */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
 public class ItemSearch
 {
 	static final int MAX_RESULTS = 50;
@@ -76,14 +79,6 @@ public class ItemSearch
 	// Byggs och läses bara på klienttråden.
 	private List<ItemOption> index;
 	private IndexBuilder builder;
-
-	@Inject
-	ItemSearch(Client client, ClientThread clientThread, ItemManager itemManager)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-		this.itemManager = itemManager;
-	}
 
 	/**
 	 * Söker asynkront; resultatet levereras på EDT.
@@ -143,22 +138,15 @@ public class ItemSearch
 	 * Bygger namnindexet en portion i taget. Samma namn finns ofta på många id:n (t.ex.
 	 * quest-versioner); lägsta id vinner.
 	 */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class IndexBuilder
 	{
 		private final int count;
+		// Föremålets namn, eller null om det inte ska vara med.
 		private final IntFunction<String> names;
 		private final List<ItemOption> options = new ArrayList<>();
 		private final Set<String> seenNames = new HashSet<>();
 		private int next;
-
-		/**
-		 * @param names föremålets namn, eller null om det inte ska vara med
-		 */
-		IndexBuilder(int count, IntFunction<String> names)
-		{
-			this.count = count;
-			this.names = names;
-		}
 
 		/**
 		 * @return true när alla föremål är genomgångna

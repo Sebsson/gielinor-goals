@@ -27,6 +27,7 @@ package com.gielinorgoals.model;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.gameval.VarbitID;
 
 /**
@@ -35,6 +36,7 @@ import net.runelite.api.gameval.VarbitID;
  *   där värdet 2 betyder klar; övriga nivåer använder 1.
  * - antal klara uppgifter och totalt antal per nivå: [proc,diary_completion_info].
  */
+@RequiredArgsConstructor
 public enum DiaryArea
 {
 	ARDOUGNE("Ardougne", 1,
@@ -117,16 +119,6 @@ public enum DiaryArea
 	private final int[] completeVarbits;
 	private final int[] countVarbits;
 	private final int[] taskTotals;
-
-	DiaryArea(String displayName, int lowTierCompleteValue, int[] completeVarbits, int[] countVarbits,
-		int[] taskTotals)
-	{
-		this.displayName = displayName;
-		this.lowTierCompleteValue = lowTierCompleteValue;
-		this.completeVarbits = completeVarbits;
-		this.countVarbits = countVarbits;
-		this.taskTotals = taskTotals;
-	}
 
 	public int varbitFor(DiaryTier tier)
 	{

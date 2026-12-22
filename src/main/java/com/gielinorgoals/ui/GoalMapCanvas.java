@@ -71,6 +71,9 @@ import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.ToolTipManager;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.QuantityFormatter;
@@ -120,10 +123,13 @@ final class GoalMapCanvas extends JComponent
 	// Mål med flera föräldrar (i hela grafen, inte bara på kartan); räknas när datan byts.
 	private final Map<String, Integer> parentCounts = new HashMap<>();
 	// Text mitt på en tom karta, t.ex. när "Dölj klara" döljer allt (D47).
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private String emptyText;
 
 	// Kartkoordinat → skärm: skärm = karta * scale + translate.
+	// Hämtas av tester.
+	@Getter(AccessLevel.PACKAGE)
 	private double scale = 1;
 	private double translateX;
 	private double translateY;
@@ -131,7 +137,9 @@ final class GoalMapCanvas extends JComponent
 
 	@Nullable
 	private String hoverId;
+	@Getter(AccessLevel.PACKAGE)
 	private Set<String> related = Collections.emptySet();
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private String selectedId;
 	// Målet som ska stå i mitten tills användaren själv panorerar eller zoomar; centreras igen
@@ -147,16 +155,20 @@ final class GoalMapCanvas extends JComponent
 	private final Font titleFont = FontManager.getRunescapeFont();
 	private final Font smallFont = FontManager.getRunescapeSmallFont();
 
+	@Setter(AccessLevel.PACKAGE)
 	private Consumer<String> onToggle = id ->
 	{
 	};
 	// Klick väljer (null = klick utanför noderna), dubbelklick öppnar, högerklick ger menyn.
+	@Setter(AccessLevel.PACKAGE)
 	private Consumer<String> onSelect = id ->
 	{
 	};
+	@Setter(AccessLevel.PACKAGE)
 	private Consumer<String> onOpen = id ->
 	{
 	};
+	@Setter(AccessLevel.PACKAGE)
 	private BiConsumer<String, Point> onMenu = (id, point) ->
 	{
 	};
@@ -262,26 +274,6 @@ final class GoalMapCanvas extends JComponent
 		addMouseWheelListener(mouse);
 	}
 
-	void setOnToggle(Consumer<String> onToggle)
-	{
-		this.onToggle = onToggle;
-	}
-
-	void setOnSelect(Consumer<String> onSelect)
-	{
-		this.onSelect = onSelect;
-	}
-
-	void setOnOpen(Consumer<String> onOpen)
-	{
-		this.onOpen = onOpen;
-	}
-
-	void setOnMenu(BiConsumer<String, Point> onMenu)
-	{
-		this.onMenu = onMenu;
-	}
-
 	private void maybeMenu(MouseEvent e)
 	{
 		if (!e.isPopupTrigger())
@@ -385,12 +377,6 @@ final class GoalMapCanvas extends JComponent
 			fitToWindow();
 		}
 		repaint();
-	}
-
-	@Nullable
-	String getSelectedId()
-	{
-		return selectedId;
 	}
 
 	void setSelected(@Nullable String id)
@@ -610,12 +596,6 @@ final class GoalMapCanvas extends JComponent
 			emptyText = text;
 			repaint();
 		}
-	}
-
-	@Nullable
-	String getEmptyText()
-	{
-		return emptyText;
 	}
 
 	private void paintEmptyText(Graphics2D g)
@@ -979,17 +959,6 @@ final class GoalMapCanvas extends JComponent
 	private static double clamp(double value, double min, double max)
 	{
 		return Math.max(min, Math.min(max, value));
-	}
-
-	// För tester.
-	double getScale()
-	{
-		return scale;
-	}
-
-	Set<String> getRelated()
-	{
-		return related;
 	}
 
 	void hoverForTest(@Nullable String id)
