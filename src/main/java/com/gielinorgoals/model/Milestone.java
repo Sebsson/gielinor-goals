@@ -34,8 +34,7 @@ import net.runelite.api.Skill;
  * {@code TemplateKeys}, så att ett mål och en milstolpe för samma sak går att para ihop.
  */
 @Value
-public class Milestone
-{
+public class Milestone {
 	public static final int MAX_NAME_LENGTH = 80;
 	private static final String KEY_PATTERN =
 		"quest:\\d{1,9}|clog:\\d{1,9}|skill:[A-Z_]{1,20}:\\d{1,2}|diary:[A-Z_]{1,20}:[A-Z]{1,12}|catier:[A-Z]{1,12}";
@@ -49,33 +48,27 @@ public class Milestone
 	@Nullable
 	String name;
 
-	public static String questKey(int questId)
-	{
+	public static String questKey(int questId) {
 		return "quest:" + questId;
 	}
 
-	public static String diaryKey(DiaryArea area, DiaryTier tier)
-	{
+	public static String diaryKey(DiaryArea area, DiaryTier tier) {
 		return "diary:" + area.name() + ":" + tier.name();
 	}
 
-	public static String combatTierKey(CombatAchievementTier tier)
-	{
+	public static String combatTierKey(CombatAchievementTier tier) {
 		return "catier:" + tier.name();
 	}
 
-	public static String skillKey(Skill skill, int level)
-	{
+	public static String skillKey(Skill skill, int level) {
 		return "skill:" + skill.name() + ":" + level;
 	}
 
-	public static String collectionLogKey(int itemId)
-	{
+	public static String collectionLogKey(int itemId) {
 		return "clog:" + itemId;
 	}
 
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return key != null && key.matches(KEY_PATTERN) && time > 0
 			&& (name == null || name.length() <= MAX_NAME_LENGTH);
 	}

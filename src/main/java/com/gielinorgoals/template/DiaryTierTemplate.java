@@ -24,90 +24,35 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.DiaryTier;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 
 /**
  * Alla achievement diaries på en nivå, ett mål per område.
  */
-public class DiaryTierTemplate implements GoalTemplate
-{
-	static final TemplateParameter TIER = TemplateParameter.choice("tier", "Tier", options(), DiaryTier.EASY.name());
+public class DiaryTierTemplate extends GeneratedTemplate {
+	static final TemplateParameter TIER = TemplateParameter.choice("tier", "Tier",
+		TemplateParameter.options(List.of(DiaryTier.values()), DiaryTier::name, DiaryTier::getDisplayName),
+		DiaryTier.EASY.name());
 
-	private static List<TemplateParameter.Option> options()
-	{
-		List<TemplateParameter.Option> options = new ArrayList<>();
-		for (DiaryTier tier : DiaryTier.values())
-		{
-			options.add(new TemplateParameter.Option(tier.name(), tier.getDisplayName()));
-		}
-		return options;
+	public DiaryTierTemplate() {
+		super("diary-tier", "All diaries in a tier", "Every area's achievement diary at one tier, e.g. all Hard diaries",
+			TemplateCategories.DIARIES, List.of("diary", "diaries", "achievement diary", "achievement diaries",
+				"all diaries", "easy", "medium", "hard", "elite"), TIER);
 	}
 
 	@Override
-	public String getId()
-	{
-		return "diary-tier";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "All diaries in a tier";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every area's achievement diary at one tier, e.g. all Hard diaries";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.DIARIES;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("diary", "diaries", "achievement diary", "achievement diaries", "all diaries", "easy", "medium",
-			"hard", "elite");
-	}
-
-	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return new DiaryRequirement(DiaryArea.values()[0], DiaryTier.EASY);
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(TIER);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		DiaryTier tier = DiaryTier.valueOf(TIER.choiceIn(choices));
-		TemplateNode root = TemplateNode.aggregate("All " + tier.getDisplayName() + " diaries");
-		root.setIcon(GoalIcon.side(GoalIcon.SideIcon.ACHIEVEMENT_DIARIES));
+		TemplateNode root = TemplateNode.aggregate("All " + tier.getDisplayName() + " diaries",
+			GoalIcon.side(GoalIcon.SideIcon.ACHIEVEMENT_DIARIES));
 		root.setWikiPage("Achievement Diary");
-		for (DiaryArea area : DiaryArea.values())
-		{
+		for (DiaryArea area : DiaryArea.values()) {
 			root.add(TemplateNode.requirement(new DiaryRequirement(area, tier)));
 		}
 		return root;

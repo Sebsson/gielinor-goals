@@ -30,8 +30,7 @@ import lombok.Value;
  * Oföränderlig ögonblicksbild av hur långt ett automatiskt mål har kommit.
  */
 @Value
-public class GoalProgress
-{
+public class GoalProgress {
 	long current;
 	long target;
 	boolean complete;
@@ -41,10 +40,8 @@ public class GoalProgress
 	/**
 	 * Andel klar mellan 0 och 1.
 	 */
-	public double fraction()
-	{
-		if (complete || target <= 0)
-		{
+	public double fraction() {
+		if (complete || target <= 0) {
 			return complete ? 1.0 : 0.0;
 		}
 		return Math.max(0.0, Math.min(1.0, (double) current / target));

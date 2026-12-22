@@ -25,50 +25,24 @@
 package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.DryMeter;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.ReadyGoals;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.RequirementCheck;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
-import java.util.Arrays;
+import com.gielinorgoals.model.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.swing.BoxLayout;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JMenuItem;
-import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
-import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-import javax.swing.border.CompoundBorder;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.MatteBorder;
-import lombok.Value;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import javax.swing.*;
+import javax.swing.border.*;
+import lombok.*;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.ProgressBar;
 
 /**
  * En rad i Ready-fliken: ikon, titel, vilket mål den hör till och progress. Raden byggs för ett
  * {@link Model}; så länge det är oförändrat räcker {@link #update()} när spelläget ändras.
  */
-class ReadyRow extends JPanel
-{
+class ReadyRow extends JPanel {
 	// Önskad textbredd i px; raden får ändå aldrig bli bredare än vyporten.
 	private static final int TEXT_WIDTH = 140;
 	private static final int ICON_WIDTH = 24;
@@ -81,8 +55,7 @@ class ReadyRow extends JPanel
 	 * en ändring ska synas i jämförelsen.
 	 */
 	@Value
-	static class Model
-	{
+	static class Model {
 		Goal goal;
 		String title;
 		@Nullable
@@ -107,8 +80,7 @@ class ReadyRow extends JPanel
 		boolean pinned;
 		boolean editable;
 
-		static Model of(ReadyGoals.Item item, GoalManager goalManager)
-		{
+		static Model of(ReadyGoals.Item item, GoalManager goalManager) {
 			Goal goal = item.getGoal();
 			List<String> others = new ArrayList<>();
 			item.getOtherParents().forEach(parent -> others.add(parent.getDisplayTitle()));
@@ -120,12 +92,12 @@ class ReadyRow extends JPanel
 		}
 
 		@Nullable
-		private static String idOf(@Nullable Goal goal)
-		{
+		private static String idOf(@Nullable Goal goal) {
 			return goal == null ? null : goal.getId();
 		}
 	}
 
+	@Getter(AccessLevel.PACKAGE)
 	private final Model model;
 	private final Goal goal;
 	private final GoalManager goalManager;
@@ -146,8 +118,7 @@ class ReadyRow extends JPanel
 	 * @param showInActive hoppar till målet i Active-fliken
 	 */
 	ReadyRow(Model model, GoalManager goalManager, DialogServices services, BiConsumer<Goal, JLabel> icons,
-		Consumer<String> showInActive)
-	{
+		Consumer<String> showInActive) {
 		this.model = model;
 		this.goal = model.getGoal();
 		this.goalManager = goalManager;
@@ -170,19 +141,15 @@ class ReadyRow extends JPanel
 		text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
 		text.setOpaque(false);
 		text.add(label(model.getTitle(), blocked ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE));
-		if (model.getParentTitle() != null)
-		{
+		if (model.getParentTitle() != null) {
 			int others = model.getOtherParentTitles().size();
 			text.add(label("in " + model.getParentTitle() + (others == 0 ? "" : " (+" + others + " more)"),
 				ColorScheme.MEDIUM_GRAY_COLOR.brighter()));
 		}
 		String missing = model.getCheck().missingText(MISSING_LIMIT);
-		if (missing != null)
-		{
+		if (missing != null) {
 			text.add(label(missing, ColorScheme.PROGRESS_INPROGRESS_COLOR));
-		}
-		else if (model.isShowUnverified())
-		{
+		} else if (model.isShowUnverified()) {
 			text.add(label("Requirements not checked", ColorScheme.LIGHT_GRAY_COLOR));
 		}
 		extraLabel = label("", ColorScheme.LIGHT_GRAY_COLOR);
@@ -202,19 +169,16 @@ class ReadyRow extends JPanel
 
 		JPanel right = new JPanel(new BorderLayout(3, 0));
 		right.setOpaque(false);
-		if (model.isPinned())
-		{
+		if (model.isPinned()) {
 			right.add(new JLabel(GoalRow.PIN_ICON), BorderLayout.WEST);
 		}
 		JLabel menuButton = new JLabel("...");
 		menuButton.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		menuButton.setToolTipText("More options");
 		menuButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		menuButton.addMouseListener(new MouseAdapter()
-		{
+		menuButton.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mouseClicked(MouseEvent e)
-			{
+			public void mouseClicked(MouseEvent e) {
 				menu().show(menuButton, 0, menuButton.getHeight());
 			}
 		});
@@ -234,42 +198,33 @@ class ReadyRow extends JPanel
 		update();
 	}
 
-	private MouseAdapter rowMouse()
-	{
-		return new MouseAdapter()
-		{
+	private MouseAdapter rowMouse() {
+		return new MouseAdapter() {
 			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2)
-				{
+			public void mouseClicked(MouseEvent e) {
+				if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2) {
 					showInActive.accept(goal.getId());
 				}
 			}
 
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				maybeShowMenu(e);
 			}
 
 			@Override
-			public void mouseReleased(MouseEvent e)
-			{
+			public void mouseReleased(MouseEvent e) {
 				maybeShowMenu(e);
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
+			public void mouseEntered(MouseEvent e) {
 				setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				if (getMousePosition(true) == null)
-				{
+			public void mouseExited(MouseEvent e) {
+				if (getMousePosition(true) == null) {
 					setBackground(ColorScheme.DARKER_GRAY_COLOR);
 				}
 			}
@@ -277,31 +232,23 @@ class ReadyRow extends JPanel
 	}
 
 	@Override
-	public void removeNotify()
-	{
+	public void removeNotify() {
 		// Raden återanvänds när fliken visas igen, och då har musen lämnat den utan mouseExited.
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		super.removeNotify();
 	}
 
-	Model getModel()
-	{
-		return model;
-	}
-
 	/**
 	 * Visar den senaste progressen. Byter bara det som ändrats.
 	 */
-	void update()
-	{
+	void update() {
 		GoalProgress progress = goalManager.getProgress(goal.getId());
 		DropSource source = DryMeter.visibleSource(goal, progress);
 		long kc = source == null ? -1 : goalManager.getCounters().value(source.counterKey());
 		// Tipset om Check beror på vilka förvaringar som är kända (D44) och om de saknar Check (D46).
 		List<Object> now = Arrays.asList(progress, kc, goalManager.getKnownStorages(),
 			goalManager.getStoragesWithoutCheck());
-		if (Objects.equals(now, shown))
-		{
+		if (Objects.equals(now, shown)) {
 			return;
 		}
 		shown = now;
@@ -309,8 +256,7 @@ class ReadyRow extends JPanel
 		// Ett quest har bara tre lägen; "Not started" är självklart här, så bara påbörjade visas.
 		boolean quest = goal.getRequirement() instanceof QuestRequirement;
 		bar.setVisible(progress != null && !quest);
-		if (progress != null)
-		{
+		if (progress != null) {
 			bar.setValue((int) Math.round(progress.fraction() * PROGRESS_STEPS));
 			bar.setCenterLabel(progress.getLabel());
 			bar.setForeground(progress.isComplete() ? ColorScheme.PROGRESS_COMPLETE_COLOR
@@ -324,47 +270,38 @@ class ReadyRow extends JPanel
 		tooltipTargets.forEach(target -> target.setToolTipText(tooltip));
 	}
 
-	private String tooltip(@Nullable GoalProgress progress)
-	{
+	private String tooltip(@Nullable GoalProgress progress) {
 		StringBuilder html = new StringBuilder("<html><b>").append(UiText.escapeHtml(model.getTitle())).append("</b>");
 		String numbers = progress != null && goal.getRequirement() != null
 			? goal.getRequirement().describeProgress(progress) : null;
-		if (numbers != null)
-		{
+		if (numbers != null) {
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));
 		}
 		html.append(UiText.readHintsHtml(goal, progress, goalManager.getKnownStorages(),
 			goalManager.getStoragesWithoutCheck()));
 		RequirementCheck check = model.getCheck();
-		if (check.getStatus() == RequirementCheck.Status.MET)
-		{
+		if (check.getStatus() == RequirementCheck.Status.MET) {
 			// Bara det databasen täcker; föremål och strid kontrolleras inte.
 			html.append("<br>Required skills, quest points and quests are met");
 		}
-		if (!check.getMissing().isEmpty())
-		{
+		if (!check.getMissing().isEmpty()) {
 			html.append("<br>Needs:");
-			for (RequirementCheck.Missing missing : check.getMissing())
-			{
+			for (RequirementCheck.Missing missing : check.getMissing()) {
 				html.append("<br>- ").append(UiText.escapeHtml(missing.getText()));
-				if (missing.getDetail() != null)
-				{
+				if (missing.getDetail() != null) {
 					html.append(", ").append(UiText.escapeHtml(missing.getDetail()));
 				}
 			}
 		}
-		if (!check.getUnknown().isEmpty())
-		{
+		if (!check.getUnknown().isEmpty()) {
 			html.append("<br><i>Not checked:</i>");
 			check.getUnknown().forEach(unknown -> html.append("<br><i>- ").append(UiText.escapeHtml(unknown)).append("</i>"));
 		}
-		if (!model.getOtherParentTitles().isEmpty())
-		{
+		if (!model.getOtherParentTitles().isEmpty()) {
 			html.append("<br><i>Also under: ")
 				.append(UiText.escapeHtml(String.join(", ", model.getOtherParentTitles()))).append("</i>");
 		}
-		if (model.getNote() != null)
-		{
+		if (model.getNote() != null) {
 			html.append("<br><br>").append(UiText.escapeHtml(model.getNote()).replace("\n", "<br>"));
 		}
 		return html.append("</html>").toString();
@@ -373,8 +310,7 @@ class ReadyRow extends JPanel
 	/**
 	 * Samma meny som raden har i Active, med ett val för att hoppa dit överst.
 	 */
-	JPopupMenu menu()
-	{
+	JPopupMenu menu() {
 		JPopupMenu menu = model.isEditable()
 			? new GoalActions(this, goal, goalManager.getTree(), goalManager, services)
 				.menu(GoalActions.Context.panel(model.getParentId(), model.getGrandparentId()))
@@ -382,23 +318,19 @@ class ReadyRow extends JPanel
 		JMenuItem show = new JMenuItem("Show in Active");
 		show.addActionListener(e -> showInActive.accept(goal.getId()));
 		menu.insert(show, 0);
-		if (model.isEditable())
-		{
+		if (model.isEditable()) {
 			menu.insert(new JPopupMenu.Separator(), 1);
 		}
 		return menu;
 	}
 
-	private void maybeShowMenu(MouseEvent e)
-	{
-		if (e.isPopupTrigger())
-		{
+	private void maybeShowMenu(MouseEvent e) {
+		if (e.isPopupTrigger()) {
 			menu().show(e.getComponent(), e.getX(), e.getY());
 		}
 	}
 
-	private static JLabel label(String text, Color color)
-	{
+	private static JLabel label(String text, Color color) {
 		// Radbryts efter den bredd raden faktiskt får, inte efter en fast CSS-bredd (#26).
 		JLabel label = new WrappingLabel(TEXT_WIDTH);
 		label.setFont(FontManager.getRunescapeSmallFont());
@@ -408,8 +340,7 @@ class ReadyRow extends JPanel
 		return label;
 	}
 
-	private static String html(String text)
-	{
+	private static String html(String text) {
 		return "<html>" + UiText.escapeHtml(text) + "</html>";
 	}
 }

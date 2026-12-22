@@ -24,69 +24,30 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.SkillRequirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.Experience;
-import net.runelite.api.Skill;
+import com.gielinorgoals.model.*;
+import java.util.*;
+import net.runelite.api.*;
 
 /**
  * Base N: samma nivå i alla skills, genererat från {@link Skill} utan OVERALL.
  */
-public class BaseLevelTemplate implements GoalTemplate
-{
+public class BaseLevelTemplate extends GeneratedTemplate {
 	static final TemplateParameter LEVEL = TemplateParameter.number("level", "Level in every skill",
 		SkillRequirement.MIN_LEVEL, Experience.MAX_REAL_LEVEL, 70);
 
-	@Override
-	public String getId()
-	{
-		return "base-level";
+	public BaseLevelTemplate() {
+		super("base-level", "Base N", "The same level in every skill, e.g. base 70", TemplateCategories.SKILLS,
+			List.of("base", "level", "skills", "stats"), LEVEL);
 	}
 
 	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.SKILLS;
-	}
-
-	@Override
-	public java.util.List<String> getTags()
-	{
-		return java.util.List.of("base", "level", "skills", "stats");
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Base N";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "The same level in every skill, e.g. base 70";
-	}
-
-	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		// Stats-ikonen, samma som för total level.
 		return new TotalLevelRequirement(TotalLevelRequirement.MIN);
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(LEVEL);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		int level = LEVEL.valueIn(parameters);
 		return build(level, "Base " + level, GoalIcon.side(GoalIcon.SideIcon.STATS));
 	}
@@ -97,14 +58,10 @@ public class BaseLevelTemplate implements GoalTemplate
 	 */
 	// Skill.OVERALL är markerad som deprecated men måste ändå uteslutas här.
 	@SuppressWarnings("deprecation")
-	static TemplateNode build(int level, String title, GoalIcon icon)
-	{
-		TemplateNode root = TemplateNode.aggregate(title);
-		root.setIcon(icon);
-		for (Skill skill : Skill.values())
-		{
-			if (skill != Skill.OVERALL)
-			{
+	static TemplateNode build(int level, String title, GoalIcon icon) {
+		TemplateNode root = TemplateNode.aggregate(title, icon);
+		for (Skill skill : Skill.values()) {
+			if (skill != Skill.OVERALL) {
 				root.add(TemplateNode.requirement(SkillRequirement.level(skill, level)));
 			}
 		}

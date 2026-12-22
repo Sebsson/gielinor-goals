@@ -26,8 +26,7 @@ package com.gielinorgoals.ui;
 
 import java.util.List;
 import javax.annotation.Nullable;
-import lombok.Builder;
-import lombok.Value;
+import lombok.*;
 
 /**
  * En förberedd rad för ett fäst mål (D20). Oföränderlig, så att overlayen och infoboxarna
@@ -35,8 +34,7 @@ import lombok.Value;
  */
 @Value
 @Builder(toBuilder = true)
-public class PinnedRow
-{
+public class PinnedRow {
 	String goalId;
 	String title;
 	// T.ex. "1,240 / 5,000"; null för manuella mål och när spelets data inte är känd.

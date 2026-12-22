@@ -24,8 +24,7 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.Collections;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 
@@ -37,8 +36,7 @@ import javax.annotation.Nullable;
  * Jämförelsen görs per tick på inventory och utrustning tillsammans, så att ett föremål som
  * flyttas mellan dem i samma tick inte räknas som inlämnat. Klienttråden.
  */
-class DepositBox
-{
+class DepositBox {
 	// Så länge det kan ta innan ett klick på Fill märks i inventory, i ticks.
 	private static final int FILL_TICKS = 3;
 
@@ -55,10 +53,8 @@ class DepositBox
 	 *
 	 * @param carried ger inventory + utrustning före ändringen; anropas bara när det behövs
 	 */
-	void beforeCarriedChange(Supplier<Map<Integer, Long>> carried, boolean open)
-	{
-		if (carriedBefore == null && (open || openLastTick))
-		{
+	void beforeCarriedChange(Supplier<Map<Integer, Long>> carried, boolean open) {
+		if (carriedBefore == null && (open || openLastTick)) {
 			carriedBefore = carried.get();
 		}
 	}
@@ -67,8 +63,7 @@ class DepositBox
 	 * Föremål är på väg från inventory till en förvaring. De närmaste tickens minskningar räknas inte som
 	 * inlämnade: hellre för lågt tills banken öppnas än samma föremål två gånger.
 	 */
-	void ignoreNextTicks()
-	{
+	void ignoreNextTicks() {
 		ignoredTicks = FILL_TICKS;
 	}
 
@@ -76,16 +71,13 @@ class DepositBox
 	 * @param carried ger inventory + utrustning nu; anropas bara när det behövs
 	 * @return det som lämnats in sedan förra ticket
 	 */
-	Map<Integer, Long> onGameTick(Supplier<Map<Integer, Long>> carried, boolean open)
-	{
+	Map<Integer, Long> onGameTick(Supplier<Map<Integer, Long>> carried, boolean open) {
 		openLastTick = open;
-		if (ignoredTicks > 0)
-		{
+		if (ignoredTicks > 0) {
 			ignoredTicks--;
 			carriedBefore = null;
 		}
-		if (carriedBefore == null)
-		{
+		if (carriedBefore == null) {
 			return Collections.emptyMap();
 		}
 		Map<Integer, Long> deposited = ItemTracker.excess(carriedBefore, carried.get());
@@ -93,8 +85,7 @@ class DepositBox
 		return deposited;
 	}
 
-	void reset()
-	{
+	void reset() {
 		carriedBefore = null;
 		openLastTick = false;
 		ignoredTicks = 0;

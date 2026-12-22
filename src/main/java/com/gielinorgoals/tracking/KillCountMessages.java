@@ -24,15 +24,11 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.regex.*;
 import javax.annotation.Nullable;
 import lombok.Value;
-import net.runelite.client.hiscore.HiscoreSkill;
-import net.runelite.client.hiscore.HiscoreSkillType;
+import net.runelite.client.hiscore.*;
 import net.runelite.client.util.Text;
 
 /**
@@ -47,11 +43,9 @@ import net.runelite.client.util.Text;
  * </ul>
  * Färgtaggar och tusentalsavgränsare tas bort. Namn som inte finns i hiscores ignoreras.
  */
-public final class KillCountMessages
-{
+public final class KillCountMessages {
 	@Value
-	public static class Count
-	{
+	public static class Count {
 		HiscoreSkill skill;
 		long count;
 	}
@@ -71,46 +65,38 @@ public final class KillCountMessages
 	// Normaliserat namn (små bokstäver, bara bokstäver, siffror och mellanslag) → aktivitet.
 	private static final Map<String, HiscoreSkill> BY_NAME = new HashMap<>();
 
-	static
-	{
-		for (HiscoreSkill skill : HiscoreSkill.values())
-		{
-			if (skill.getType() == HiscoreSkillType.BOSS || skill.getType() == HiscoreSkillType.ACTIVITY)
-			{
+	static {
+		for (HiscoreSkill skill : HiscoreSkill.values()) {
+			if (skill.getType() == HiscoreSkillType.BOSS || skill.getType() == HiscoreSkillType.ACTIVITY) {
 				BY_NAME.put(normalize(skill.getName()), skill);
 			}
 		}
 	}
 
-	private KillCountMessages()
-	{
+	private KillCountMessages() {
 	}
 
 	/**
 	 * @return räknaren meddelandet anger, eller null om det inte är ett känt räknemeddelande
 	 */
 	@Nullable
-	public static Count parse(String message)
-	{
+	public static Count parse(String message) {
 		String text = Text.removeTags(message);
 
 		Matcher clue = CLUE.matcher(text);
-		if (clue.find())
-		{
+		if (clue.find()) {
 			HiscoreSkill skill = HiscoreSkill.valueOf("CLUE_SCROLL_" + clue.group("tier").toUpperCase(Locale.ROOT));
 			return new Count(skill, number(clue.group("count")));
 		}
 
 		Matcher completion = COMPLETION_COUNT_FOR.matcher(text);
-		if (completion.find())
-		{
+		if (completion.find()) {
 			HiscoreSkill skill = lookup(completion.group("name"));
 			return skill == null ? null : new Count(skill, number(completion.group("count")));
 		}
 
 		Matcher kill = KILL_COUNT.matcher(text);
-		if (kill.find())
-		{
+		if (kill.find()) {
 			HiscoreSkill skill = lookup(kill.group("name"));
 			return skill == null ? null : new Count(skill, number(kill.group("count")));
 		}
@@ -122,30 +108,25 @@ public final class KillCountMessages
 	 * "Gauntlet" mot "The Gauntlet", "Royal Titan" mot "The Royal Titans".
 	 */
 	@Nullable
-	static HiscoreSkill lookup(String name)
-	{
+	static HiscoreSkill lookup(String name) {
 		String base = normalize(name);
-		for (String candidate : new String[]{base, base + "s", "the " + base, "the " + base + "s"})
-		{
+		for (String candidate : new String[]{base, base + "s", "the " + base, "the " + base + "s"}) {
 			HiscoreSkill skill = BY_NAME.get(candidate);
-			if (skill != null)
-			{
+			if (skill != null) {
 				return skill;
 			}
 		}
 		return null;
 	}
 
-	static String normalize(String name)
-	{
+	static String normalize(String name) {
 		return name.toLowerCase(Locale.ROOT)
 			.replaceAll("[^a-z0-9 ]", "")
 			.replaceAll(" +", " ")
 			.trim();
 	}
 
-	private static long number(String text)
-	{
+	private static long number(String text) {
 		return Long.parseLong(text.replace(",", ""));
 	}
 }

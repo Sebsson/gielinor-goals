@@ -24,52 +24,19 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GielinorGoalsConfig;
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ReadyGoalsSource;
-import com.gielinorgoals.map.MapGraph;
-import com.gielinorgoals.map.MapLayout;
-import com.gielinorgoals.map.MapLayoutCache;
-import com.gielinorgoals.map.MapRoots;
-import com.gielinorgoals.map.MapView;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.NextGoals;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.GraphicsDevice;
-import java.awt.GraphicsEnvironment;
-import java.awt.Rectangle;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import com.gielinorgoals.*;
+import com.gielinorgoals.map.*;
+import com.gielinorgoals.model.*;
+import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
-import javax.swing.Timer;
-import javax.swing.WindowConstants;
+import javax.swing.*;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.*;
 
 /**
  * Fönstret med målkartan. Det finns bara ett: "Map" i panelen visar det eller tar fram
@@ -80,15 +47,11 @@ import net.runelite.client.ui.FontManager;
  * fönstret syns och något faktiskt har ändrats. Används bara på EDT.
  */
 @Slf4j
-public final class GoalMapWindow extends JFrame
-{
-	private static final int SAVE_DELAY_MS = 500;
+public final class GoalMapWindow extends SavedBoundsWindow {
 	private static final int NEXT_GOALS = 5;
 
 	private final GoalManager goalManager;
 	private final ReadyGoalsSource readyGoals;
-	private final GielinorGoalsConfig config;
-	private final ConfigManager configManager;
 	private final MapLayoutCache cache = new MapLayoutCache();
 	private final GoalMapCanvas canvas;
 	private final GoalMapDetails details;
@@ -101,7 +64,6 @@ public final class GoalMapWindow extends JFrame
 	private final JCheckBox hideCompletedBox = new JCheckBox("Hide completed");
 	private final JButton fitButton = new JButton("Fit to window");
 	private final JLabel statusLabel = new JLabel(" ");
-	private final Timer saveTimer;
 
 	@Nullable
 	private MapView view;
@@ -115,15 +77,13 @@ public final class GoalMapWindow extends JFrame
 	private int searchIndex;
 
 	@Value
-	private static class RootOption
-	{
+	private static class RootOption {
 		@Nullable
 		String goalId;
 		String title;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return title;
 		}
 	}
@@ -131,34 +91,26 @@ public final class GoalMapWindow extends JFrame
 	private static final RootOption ALL_GOALS = new RootOption(null, "All goals");
 
 	public GoalMapWindow(GoalManager goalManager, ReadyGoalsSource readyGoals, GielinorGoalsConfig config,
-		ConfigManager configManager, DialogServices services, BufferedImage windowIcon)
-	{
-		super("Gielinor Goals - Map");
+		ConfigManager configManager, DialogServices services, BufferedImage windowIcon) {
+		super("Gielinor Goals - Map", windowIcon, configManager, GielinorGoalsConfig.MAP_WINDOW_BOUNDS_KEY,
+			config::mapWindowBounds);
 		this.goalManager = goalManager;
 		this.readyGoals = readyGoals;
-		this.config = config;
-		this.configManager = configManager;
 		this.services = services;
-		setIconImage(windowIcon);
-		setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
 
 		canvas = new GoalMapCanvas(services.getIcons(), goalManager::getProgress, goalManager::getCounters);
 		canvas.setOnToggle(this::toggle);
 		details = new GoalMapDetails(goalManager, this::reveal, this::edit);
 		canvas.setOnSelect(details::show);
-		canvas.setOnOpen(id ->
-		{
+		canvas.setOnOpen(id -> {
 			Goal goal = goalManager.getTree().find(id);
-			if (goal != null)
-			{
+			if (goal != null) {
 				edit(goal);
 			}
 		});
-		canvas.setOnMenu((id, point) ->
-		{
+		canvas.setOnMenu((id, point) -> {
 			Goal goal = goalManager.getTree().find(id);
-			if (goal != null && goalManager.isEditable())
-			{
+			if (goal != null && goalManager.isEditable()) {
 				new GoalActions(this, goal, goalManager.getTree(), goalManager, services)
 					.menu(GoalActions.Context.map())
 					.show(canvas, point.x, point.y);
@@ -172,41 +124,13 @@ public final class GoalMapWindow extends JFrame
 		content.add(details, BorderLayout.EAST);
 		setContentPane(content);
 
-		saveTimer = new Timer(SAVE_DELAY_MS, e -> saveBounds());
-		saveTimer.setRepeats(false);
-		addComponentListener(new ComponentAdapter()
-		{
-			@Override
-			public void componentMoved(ComponentEvent e)
-			{
-				saveTimer.restart();
-			}
-
-			@Override
-			public void componentResized(ComponentEvent e)
-			{
-				saveTimer.restart();
-			}
-		});
-		addWindowListener(new WindowAdapter()
-		{
-			@Override
-			public void windowClosing(WindowEvent e)
-			{
-				saveBounds();
-				canvas.stopPulses();
-			}
-		});
-		restoreBounds();
+		restoreBounds(new Dimension(1100, 720));
 	}
 
-	private JPanel buildToolbar()
-	{
+	private JPanel buildToolbar() {
 		rootBox.setToolTipText("Which goal to map");
-		rootBox.addActionListener(e ->
-		{
-			if (updatingRoots || view == null)
-			{
+		rootBox.addActionListener(e -> {
+			if (updatingRoots || view == null) {
 				return;
 			}
 			RootOption option = (RootOption) rootBox.getSelectedItem();
@@ -220,10 +144,8 @@ public final class GoalMapWindow extends JFrame
 
 		hideCompletedBox.setOpaque(false);
 		hideCompletedBox.setFocusPainted(false);
-		hideCompletedBox.addActionListener(e ->
-		{
-			if (view != null)
-			{
+		hideCompletedBox.addActionListener(e -> {
+			if (view != null) {
 				view = view.withHideCompleted(hideCompletedBox.isSelected());
 				refresh(false);
 			}
@@ -250,57 +172,36 @@ public final class GoalMapWindow extends JFrame
 	/**
 	 * Visar fönstret, eller tar fram det om det redan är öppet.
 	 */
-	public void open()
-	{
-		if (!isVisible())
-		{
+	public void open() {
+		if (!isVisible()) {
 			// Mål som klarades medan fönstret var stängt ska inte pulsera när det öppnas.
 			completions.reset();
-			setVisible(true);
 		}
-		if (getExtendedState() == ICONIFIED)
-		{
-			setExtendedState(NORMAL);
-		}
-		toFront();
-		requestFocus();
+		bringToFront();
 		refresh(false);
 	}
 
-	/**
-	 * Stänger fönstret för gott, t.ex. när pluginet stängs av.
-	 */
-	public void close()
-	{
-		saveTimer.stop();
+	@Override
+	void onHide() {
 		canvas.stopPulses();
-		if (isVisible())
-		{
-			saveBounds();
-		}
-		dispose();
 	}
 
 	/**
 	 * Anropas vid varje ändring i målen. Layouten räknas om bara om målen eller vyn ändrats,
 	 * och kartan målas om bara om något som syns har ändrats.
 	 */
-	public void refresh()
-	{
+	public void refresh() {
 		refresh(false);
 	}
 
-	private void refresh(boolean fit)
-	{
-		if (!isVisible())
-		{
+	private void refresh(boolean fit) {
+		if (!isVisible()) {
 			return;
 		}
 		GoalTree tree = goalManager.getTree();
 		// En dold rot byter till nästa rot som visas; kartan anpassas då som vid ett eget val.
 		fit |= updateRoots(tree);
-		if (view == null)
-		{
+		if (view == null) {
 			RootOption selected = (RootOption) rootBox.getSelectedItem();
 			view = MapView.of(selected == null ? null : selected.getGoalId());
 		}
@@ -314,16 +215,14 @@ public final class GoalMapWindow extends JFrame
 		pulseNewlyCompleted(tree, graph);
 
 		boolean goalsChanged = revision != shownRevision;
-		if (!goalsChanged && layout == shownLayout && signature == shownSignature && !fit)
-		{
+		if (!goalsChanged && layout == shownLayout && signature == shownSignature && !fit) {
 			return;
 		}
 		shownRevision = revision;
 		shownLayout = layout;
 		shownSignature = signature;
 		canvas.setData(tree, graph, layout, next, goalsChanged);
-		if (fit)
-		{
+		if (fit) {
 			canvas.fitToWindow();
 		}
 		// Detaljerna visar samma läge som kartan; ett borttaget mål stänger panelen.
@@ -334,20 +233,16 @@ public final class GoalMapWindow extends JFrame
 	}
 
 	// Mål som blivit klara sedan förra uppdateringen pulserar, om de syns på kartan.
-	private void pulseNewlyCompleted(GoalTree tree, MapGraph graph)
-	{
+	private void pulseNewlyCompleted(GoalTree tree, MapGraph graph) {
 		Set<String> completed = new HashSet<>();
-		tree.forEach(goal ->
-		{
-			if (goal.isCompleted())
-			{
+		tree.forEach(goal -> {
+			if (goal.isCompleted()) {
 				completed.add(goal.getId());
 			}
 		});
 		Set<String> fresh = new HashSet<>(completions.update(goalManager.getProfileKey(), completed));
 		fresh.removeIf(id -> !graph.contains(id));
-		if (!fresh.isEmpty())
-		{
+		if (!fresh.isEmpty()) {
 			canvas.pulse(fresh);
 		}
 	}
@@ -355,35 +250,28 @@ public final class GoalMapWindow extends JFrame
 	/**
 	 * "Show on map": öppnar fönstret och visar målet.
 	 */
-	public void showGoal(String goalId)
-	{
+	public void showGoal(String goalId) {
 		open();
 		reveal(goalId);
 	}
 
-	private void edit(Goal goal)
-	{
-		if (goalManager.isEditable())
-		{
+	private void edit(Goal goal) {
+		if (goalManager.isEditable()) {
 			new GoalActions(this, goal, goalManager.getTree(), goalManager, services).edit();
 		}
 	}
 
 	// Allt som syns på noderna och som kan ändras utan att målen sparas: progress och räknare.
-	private long signature(MapGraph graph, Set<String> next)
-	{
+	private long signature(MapGraph graph, Set<String> next) {
 		long hash = next.hashCode();
-		for (Goal goal : graph.getNodes())
-		{
+		for (Goal goal : graph.getNodes()) {
 			GoalProgress progress = goalManager.getProgress(goal.getId());
 			hash = hash * 31 + (progress == null ? 0 : progress.getLabel().hashCode());
 			hash = hash * 31 + (goal.isCompleted() ? 1 : 0);
-			if (goal.getRequirement() instanceof KillCountRequirement)
-			{
+			if (goal.getRequirement() instanceof KillCountRequirement) {
 				hash = hash * 31 + goalManager.getCounters().value(((KillCountRequirement) goal.getRequirement()).counterKey());
 			}
-			if (goal.getDropSource() != null)
-			{
+			if (goal.getDropSource() != null) {
 				hash = hash * 31 + goalManager.getCounters().value(goal.getDropSource().counterKey());
 			}
 		}
@@ -397,16 +285,12 @@ public final class GoalMapWindow extends JFrame
 	 *
 	 * @return om vyns rot byttes
 	 */
-	private boolean updateRoots(GoalTree tree)
-	{
+	private boolean updateRoots(GoalTree tree) {
 		boolean hideCompleted = view != null && view.isHideCompleted();
 		String wanted;
-		if (view != null)
-		{
+		if (view != null) {
 			wanted = view.getRootId();
-		}
-		else
-		{
+		} else {
 			// Första gången: den valda i listan, annars första roten.
 			RootOption selected = (RootOption) rootBox.getSelectedItem();
 			List<Goal> roots = tree.getRoots();
@@ -415,38 +299,30 @@ public final class GoalMapWindow extends JFrame
 		String target = MapRoots.select(tree, hideCompleted, wanted);
 
 		List<RootOption> options = new ArrayList<>();
-		for (Goal root : MapRoots.shown(tree, hideCompleted))
-		{
+		for (Goal root : MapRoots.shown(tree, hideCompleted)) {
 			options.add(new RootOption(root.getId(), root.getDisplayTitle()));
 		}
 		options.add(ALL_GOALS);
 
 		List<RootOption> current = new ArrayList<>();
-		for (int i = 0; i < rootBox.getItemCount(); i++)
-		{
+		for (int i = 0; i < rootBox.getItemCount(); i++) {
 			current.add(rootBox.getItemAt(i));
 		}
 		RootOption selected = (RootOption) rootBox.getSelectedItem();
 		RootOption keep = find(options, target);
-		if (!current.equals(options) || !Objects.equals(selected, keep))
-		{
+		if (!current.equals(options) || !Objects.equals(selected, keep)) {
 			updatingRoots = true;
-			try
-			{
-				if (!current.equals(options))
-				{
+			try {
+				if (!current.equals(options)) {
 					rootBox.removeAllItems();
 					options.forEach(rootBox::addItem);
 				}
 				rootBox.setSelectedItem(keep != null ? keep : ALL_GOALS);
-			}
-			finally
-			{
+			} finally {
 				updatingRoots = false;
 			}
 		}
-		if (view != null && !Objects.equals(view.getRootId(), target))
-		{
+		if (view != null && !Objects.equals(view.getRootId(), target)) {
 			log.debug("Map root {} is hidden or gone, showing {}", view.getRootId(), target);
 			view = view.withRoot(target);
 			return true;
@@ -455,23 +331,18 @@ public final class GoalMapWindow extends JFrame
 	}
 
 	@Nullable
-	private static RootOption find(List<RootOption> options, @Nullable String goalId)
-	{
-		for (RootOption option : options)
-		{
-			if (Objects.equals(option.getGoalId(), goalId))
-			{
+	private static RootOption find(List<RootOption> options, @Nullable String goalId) {
+		for (RootOption option : options) {
+			if (Objects.equals(option.getGoalId(), goalId)) {
 				return option;
 			}
 		}
 		return null;
 	}
 
-	private void toggle(String goalId)
-	{
+	private void toggle(String goalId) {
 		MapGraph graph = cache.getGraph();
-		if (view == null || graph == null)
-		{
+		if (view == null || graph == null) {
 			return;
 		}
 		view = view.withExpanded(goalId, graph.isCollapsed(goalId));
@@ -480,31 +351,25 @@ public final class GoalMapWindow extends JFrame
 
 	// Träffar bland de synliga i kartans ordning; Enter igen går till nästa. Ett mål som inte
 	// syns i vyn tas fram med reveal().
-	private void search()
-	{
+	private void search() {
 		String query = searchField.getText().trim().toLowerCase(Locale.ROOT);
 		MapGraph graph = cache.getGraph();
-		if (query.isEmpty() || graph == null)
-		{
+		if (query.isEmpty() || graph == null) {
 			canvas.setSelected(null);
 			return;
 		}
-		if (!query.equals(lastQuery))
-		{
+		if (!query.equals(lastQuery)) {
 			lastQuery = query;
 			searchIndex = 0;
 		}
 
 		List<Goal> matches = new ArrayList<>();
-		for (Goal goal : goalManager.getTree().flatten())
-		{
-			if (goal.getDisplayTitle().toLowerCase(Locale.ROOT).contains(query))
-			{
+		for (Goal goal : goalManager.getTree().flatten()) {
+			if (goal.getDisplayTitle().toLowerCase(Locale.ROOT).contains(query)) {
 				matches.add(goal);
 			}
 		}
-		if (matches.isEmpty())
-		{
+		if (matches.isEmpty()) {
 			statusLabel.setText("No goal matches \"" + searchField.getText().trim() + "\"");
 			canvas.setSelected(null);
 			return;
@@ -521,37 +386,30 @@ public final class GoalMapWindow extends JFrame
 	 * Visar målet på kartan: byter rot och fäller ut vägen dit om det behövs, och centrerar
 	 * och markerar det.
 	 */
-	public void reveal(String goalId)
-	{
+	public void reveal(String goalId) {
 		GoalTree tree = goalManager.getTree();
 		Goal goal = tree.find(goalId);
-		if (goal == null)
-		{
+		if (goal == null) {
 			return;
 		}
 		MapGraph graph = cache.getGraph();
-		if (view == null || graph == null || !graph.contains(goalId))
-		{
+		if (view == null || graph == null || !graph.contains(goalId)) {
 			// En väg uppåt via första föräldern; DAG:en gör att den alltid tar slut i en rot.
 			List<String> path = new ArrayList<>();
 			Goal current = goal;
-			while (true)
-			{
+			while (true) {
 				List<Goal> parents = tree.getParents(current.getId());
-				if (parents.isEmpty())
-				{
+				if (parents.isEmpty()) {
 					break;
 				}
 				current = parents.get(0);
 				path.add(current.getId());
 			}
 			MapView next = (view == null ? MapView.of(current.getId()) : view.withRoot(current.getId()));
-			for (String id : path)
-			{
+			for (String id : path) {
 				next = next.withExpanded(id, true);
 			}
-			if (next.isHideCompleted() && goal.isCompleted())
-			{
+			if (next.isHideCompleted() && goal.isCompleted()) {
 				next = next.withHideCompleted(false);
 				hideCompletedBox.setSelected(false);
 			}
@@ -564,92 +422,17 @@ public final class GoalMapWindow extends JFrame
 		details.show(goalId);
 	}
 
-	private void selectRoot(String rootId)
-	{
-		for (int i = 0; i < rootBox.getItemCount(); i++)
-		{
-			if (Objects.equals(rootBox.getItemAt(i).getGoalId(), rootId))
-			{
+	private void selectRoot(String rootId) {
+		for (int i = 0; i < rootBox.getItemCount(); i++) {
+			if (Objects.equals(rootBox.getItemAt(i).getGoalId(), rootId)) {
 				updatingRoots = true;
-				try
-				{
+				try {
 					rootBox.setSelectedIndex(i);
-				}
-				finally
-				{
+				} finally {
 					updatingRoots = false;
 				}
 				return;
 			}
 		}
-	}
-
-	private void saveBounds()
-	{
-		if (!isDisplayable() || getExtendedState() != NORMAL)
-		{
-			return;
-		}
-		Rectangle b = getBounds();
-		String value = b.x + "," + b.y + "," + b.width + "," + b.height;
-		if (!value.equals(config.mapWindowBounds()))
-		{
-			configManager.setConfiguration(GielinorGoalsConfig.GROUP, GielinorGoalsConfig.MAP_WINDOW_BOUNDS_KEY, value);
-		}
-	}
-
-	// Sparad position används bara om den syns på någon skärm, t.ex. inte om en skärm kopplats ur.
-	private void restoreBounds()
-	{
-		Rectangle saved = parseBounds(config.mapWindowBounds());
-		if (saved != null && onScreen(saved))
-		{
-			setBounds(saved);
-			return;
-		}
-		setSize(new Dimension(1100, 720));
-		setLocationRelativeTo(null);
-	}
-
-	@Nullable
-	static Rectangle parseBounds(@Nullable String value)
-	{
-		if (value == null || value.isEmpty())
-		{
-			return null;
-		}
-		String[] parts = value.split(",");
-		if (parts.length != 4)
-		{
-			return null;
-		}
-		try
-		{
-			Rectangle bounds = new Rectangle(Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()),
-				Integer.parseInt(parts[2].trim()), Integer.parseInt(parts[3].trim()));
-			return bounds.width >= 300 && bounds.height >= 200 ? bounds : null;
-		}
-		catch (NumberFormatException e)
-		{
-			return null;
-		}
-	}
-
-	static boolean onScreen(Rectangle bounds)
-	{
-		if (GraphicsEnvironment.isHeadless())
-		{
-			return false;
-		}
-		for (GraphicsDevice device : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices())
-		{
-			Rectangle screen = device.getDefaultConfiguration().getBounds();
-			Rectangle overlap = screen.intersection(bounds);
-			if (!overlap.isEmpty() && overlap.width >= 100 && overlap.height >= 50)
-			{
-				return true;
-			}
-		}
-		return false;
 	}
 }

@@ -25,16 +25,11 @@
 package com.gielinorgoals.template;
 
 import com.gielinorgoals.GielinorGoalsConfig;
-import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import com.google.gson.*;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 
@@ -44,8 +39,7 @@ import net.runelite.client.config.ConfigManager;
  */
 @Slf4j
 @Singleton
-public class CustomTemplates
-{
+public class CustomTemplates {
 	public static final String CONFIG_KEY = "customTemplates";
 	static final String CORRUPT_BACKUP_KEY = "customTemplatesCorrupt";
 	public static final String ID_PREFIX = "custom:";
@@ -61,33 +55,28 @@ public class CustomTemplates
 	/**
 	 * Var templates sparas; i pluginet config utan profil, i tester ett fält.
 	 */
-	public interface Storage
-	{
+	public interface Storage {
 		@Nullable
 		String get();
 
 		void set(String value);
 
 		// Det som inte gick att läsa sparas undan innan något kan skriva över det.
-		default void setBackup(String value)
-		{
+		default void setBackup(String value) {
 		}
 	}
 
 	/**
 	 * Ett fel som visas för användaren, t.ex. att gränsen för antal templates är nådd.
 	 */
-	public static final class TemplateException extends RuntimeException
-	{
-		public TemplateException(String message)
-		{
+	public static final class TemplateException extends RuntimeException {
+		public TemplateException(String message) {
 			super(message);
 		}
 	}
 
 	// Fälten fylls av Gson.
-	private static final class StoredFile
-	{
+	private static final class StoredFile {
 		Integer formatVersion;
 		List<JsonTemplate.FileSpec> templates;
 	}
@@ -99,32 +88,26 @@ public class CustomTemplates
 	private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
 	@Inject
-	CustomTemplates(ConfigManager configManager, Gson gson)
-	{
-		this(new Storage()
-		{
+	CustomTemplates(ConfigManager configManager, Gson gson) {
+		this(new Storage() {
 			@Override
-			public String get()
-			{
+			public String get() {
 				return configManager.getConfiguration(GielinorGoalsConfig.GROUP, CONFIG_KEY);
 			}
 
 			@Override
-			public void set(String value)
-			{
+			public void set(String value) {
 				configManager.setConfiguration(GielinorGoalsConfig.GROUP, CONFIG_KEY, value);
 			}
 
 			@Override
-			public void setBackup(String value)
-			{
+			public void setBackup(String value) {
 				configManager.setConfiguration(GielinorGoalsConfig.GROUP, CORRUPT_BACKUP_KEY, value);
 			}
 		}, gson);
 	}
 
-	public CustomTemplates(Storage storage, Gson gson)
-	{
+	public CustomTemplates(Storage storage, Gson gson) {
 		this.storage = storage;
 		this.gson = gson;
 		load();
@@ -133,48 +116,39 @@ public class CustomTemplates
 	/**
 	 * Utan lagring utanför minnet; för tester och kataloger utan klient.
 	 */
-	public static CustomTemplates inMemory(Gson gson)
-	{
+	public static CustomTemplates inMemory(Gson gson) {
 		String[] value = {null};
-		return new CustomTemplates(new Storage()
-		{
+		return new CustomTemplates(new Storage() {
 			@Override
-			public String get()
-			{
+			public String get() {
 				return value[0];
 			}
 
 			@Override
-			public void set(String stored)
-			{
+			public void set(String stored) {
 				value[0] = stored;
 			}
 		}, gson);
 	}
 
-	public void addListener(Runnable listener)
-	{
+	public void addListener(Runnable listener) {
 		listeners.add(listener);
 	}
 
-	public void removeListener(Runnable listener)
-	{
+	public void removeListener(Runnable listener) {
 		listeners.remove(listener);
 	}
 
-	public List<JsonTemplate> getTemplates()
-	{
+	public List<JsonTemplate> getTemplates() {
 		return Collections.unmodifiableList(new ArrayList<>(templates));
 	}
 
-	public static boolean isCustomId(@Nullable String id)
-	{
+	public static boolean isCustomId(@Nullable String id) {
 		return id != null && id.startsWith(ID_PREFIX);
 	}
 
 	@Nullable
-	public JsonTemplate find(@Nullable String id)
-	{
+	public JsonTemplate find(@Nullable String id) {
 		int index = indexOf(id);
 		return index < 0 ? null : templates.get(index);
 	}
@@ -185,31 +159,26 @@ public class CustomTemplates
 	 * @return den nya templatens id, {@code custom:<uuid>}
 	 * @throws TemplateException om en gräns överskrids eller templaten är ogiltig
 	 */
-	public String add(TemplateExport.Result export)
-	{
+	public String add(TemplateExport.Result export) {
 		return add(export.getSpec());
 	}
 
 	/**
 	 * Sparar en importerad template som en egen, med ett nytt id.
 	 */
-	public String add(ShareCodec.Payload payload)
-	{
+	public String add(ShareCodec.Payload payload) {
 		return add(payload.getSpec());
 	}
 
 	/**
 	 * Skriver över en befintlig template med en ny export av målen.
 	 */
-	public void replace(String id, TemplateExport.Result export)
-	{
+	public void replace(String id, TemplateExport.Result export) {
 		replace(id, export.getSpec());
 	}
 
-	String add(JsonTemplate.FileSpec spec)
-	{
-		if (specs.size() >= MAX_TEMPLATES)
-		{
+	String add(JsonTemplate.FileSpec spec) {
+		if (specs.size() >= MAX_TEMPLATES) {
 			throw new TemplateException("You already have " + MAX_TEMPLATES
 				+ " templates, the most there can be. Delete one first.");
 		}
@@ -224,8 +193,7 @@ public class CustomTemplates
 	/**
 	 * Skriver över en befintlig template; id:t behålls, så att insatta mål kan uppdateras.
 	 */
-	void replace(String id, JsonTemplate.FileSpec spec)
-	{
+	void replace(String id, JsonTemplate.FileSpec spec) {
 		int index = requireIndex(id);
 		JsonTemplate.FileSpec copy = copy(spec);
 		copy.id = id;
@@ -237,8 +205,7 @@ public class CustomTemplates
 	/**
 	 * Byter namn, beskrivning och taggar; noderna är oförändrade.
 	 */
-	public void rename(String id, String name, String description, List<String> tags)
-	{
+	public void rename(String id, String name, String description, List<String> tags) {
 		JsonTemplate.FileSpec copy = copy(specs.get(requireIndex(id)));
 		copy.name = name;
 		copy.description = description;
@@ -249,8 +216,7 @@ public class CustomTemplates
 	/**
 	 * @return kopians id
 	 */
-	public String duplicate(String id)
-	{
+	public String duplicate(String id) {
 		JsonTemplate.FileSpec copy = copy(specs.get(requireIndex(id)));
 		copy.name = truncate(copy.name + " (copy)", MAX_NAME_LENGTH);
 		return add(copy);
@@ -260,8 +226,7 @@ public class CustomTemplates
 	 * Tar bort templaten. Mål som redan satts in från den ligger kvar; de kan bara inte
 	 * uppdateras från den längre.
 	 */
-	public void delete(String id)
-	{
+	public void delete(String id) {
 		List<JsonTemplate.FileSpec> next = new ArrayList<>(specs);
 		next.remove(requireIndex(id));
 		commit(next);
@@ -271,8 +236,7 @@ public class CustomTemplates
 	 * En kopia av templatens data, t.ex. för att exportera den.
 	 */
 	@Nullable
-	JsonTemplate.FileSpec spec(String id)
-	{
+	JsonTemplate.FileSpec spec(String id) {
 		int index = indexOf(id);
 		return index < 0 ? null : copy(specs.get(index));
 	}
@@ -282,61 +246,45 @@ public class CustomTemplates
 	 *
 	 * @throws TemplateException med vad som var fel
 	 */
-	static void validate(JsonTemplate.FileSpec spec)
-	{
+	static void validate(JsonTemplate.FileSpec spec) {
 		String name = spec.name == null ? "" : spec.name.trim();
-		if (name.isEmpty())
-		{
+		if (name.isEmpty()) {
 			throw new TemplateException("Give the template a name.");
 		}
-		if (name.length() > MAX_NAME_LENGTH)
-		{
+		if (name.length() > MAX_NAME_LENGTH) {
 			throw new TemplateException("The name can be at most " + MAX_NAME_LENGTH + " characters.");
 		}
-		if (spec.description != null && spec.description.length() > MAX_DESCRIPTION_LENGTH)
-		{
+		if (spec.description != null && spec.description.length() > MAX_DESCRIPTION_LENGTH) {
 			throw new TemplateException("The description can be at most " + MAX_DESCRIPTION_LENGTH + " characters.");
 		}
-		if (spec.tags != null)
-		{
-			if (spec.tags.size() > MAX_TAGS)
-			{
+		if (spec.tags != null) {
+			if (spec.tags.size() > MAX_TAGS) {
 				throw new TemplateException("A template can have at most " + MAX_TAGS + " tags.");
 			}
-			for (String tag : spec.tags)
-			{
-				if (tag == null || tag.length() > MAX_TAG_LENGTH)
-				{
+			for (String tag : spec.tags) {
+				if (tag == null || tag.length() > MAX_TAG_LENGTH) {
 					throw new TemplateException("A tag can be at most " + MAX_TAG_LENGTH + " characters.");
 				}
 			}
 		}
 		int nodes = countNodes(spec.root);
-		if (nodes > MAX_NODES)
-		{
+		if (nodes > MAX_NODES) {
 			throw new TemplateException("The template has " + nodes + " goals; the most is " + MAX_NODES + ".");
 		}
-		try
-		{
+		try {
 			JsonTemplate.from(spec);
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			throw new TemplateException("The template is not valid: " + e.getMessage());
 		}
 	}
 
-	static int countNodes(@Nullable JsonTemplate.NodeSpec node)
-	{
-		if (node == null)
-		{
+	static int countNodes(@Nullable JsonTemplate.NodeSpec node) {
+		if (node == null) {
 			return 0;
 		}
 		int count = 1;
-		if (node.children != null)
-		{
-			for (JsonTemplate.NodeSpec child : node.children)
-			{
+		if (node.children != null) {
+			for (JsonTemplate.NodeSpec child : node.children) {
 				count += countNodes(child);
 			}
 		}
@@ -344,11 +292,9 @@ public class CustomTemplates
 	}
 
 	// Kontrollerar, sparar och läser sedan in listan igen som den ser ut sparad.
-	private void commit(List<JsonTemplate.FileSpec> next)
-	{
+	private void commit(List<JsonTemplate.FileSpec> next) {
 		List<JsonTemplate> built = new ArrayList<>();
-		for (JsonTemplate.FileSpec spec : next)
-		{
+		for (JsonTemplate.FileSpec spec : next) {
 			validate(spec);
 			built.add(build(spec));
 		}
@@ -356,8 +302,7 @@ public class CustomTemplates
 		file.formatVersion = JsonTemplate.FORMAT_VERSION;
 		file.templates = next;
 		String json = gson.toJson(file);
-		if (json.length() > MAX_TOTAL_CHARS)
-		{
+		if (json.length() > MAX_TOTAL_CHARS) {
 			throw new TemplateException("Your templates would take up too much space together."
 				+ " Delete or shrink a template first.");
 		}
@@ -369,83 +314,64 @@ public class CustomTemplates
 		listeners.forEach(Runnable::run);
 	}
 
-	private void load()
-	{
+	private void load() {
 		String json = storage.get();
-		if (json == null || json.isEmpty())
-		{
+		if (json == null || json.isEmpty()) {
 			return;
 		}
-		try
-		{
+		try {
 			StoredFile file = gson.fromJson(json, StoredFile.class);
-			if (file == null || file.templates == null)
-			{
+			if (file == null || file.templates == null) {
 				return;
 			}
-			for (JsonTemplate.FileSpec spec : file.templates)
-			{
-				try
-				{
-					if (spec == null || !isCustomId(spec.id))
-					{
+			for (JsonTemplate.FileSpec spec : file.templates) {
+				try {
+					if (spec == null || !isCustomId(spec.id)) {
 						throw new IllegalArgumentException("Missing id");
 					}
 					JsonTemplate template = build(spec);
 					specs.add(spec);
 					templates.add(template);
-				}
-				catch (IllegalArgumentException e)
-				{
+				} catch (IllegalArgumentException e) {
 					// En trasig template (t.ex. från en nyare version) hoppas över men finns kvar i backupen.
 					log.warn("Skipping a custom template that could not be read: {}", e.getMessage());
 					storage.setBackup(json);
 				}
 			}
-		}
-		catch (JsonParseException e)
-		{
+		} catch (JsonParseException e) {
 			log.warn("Could not read custom templates, keeping a backup", e);
 			storage.setBackup(json);
 		}
 	}
 
-	private JsonTemplate build(JsonTemplate.FileSpec spec)
-	{
+	private JsonTemplate build(JsonTemplate.FileSpec spec) {
 		JsonTemplate.FileSpec copy = copy(spec);
 		copy.category = TemplateCategories.MINE;
 		return JsonTemplate.from(copy);
 	}
 
-	private JsonTemplate.FileSpec copy(JsonTemplate.FileSpec spec)
-	{
+	private JsonTemplate.FileSpec copy(JsonTemplate.FileSpec spec) {
 		return gson.fromJson(gson.toJson(spec), JsonTemplate.FileSpec.class);
 	}
 
-	private int indexOf(@Nullable String id)
-	{
-		for (int i = 0; i < specs.size(); i++)
-		{
-			if (specs.get(i).id.equals(id))
-			{
+	private int indexOf(@Nullable String id) {
+		for (int i = 0; i < specs.size(); i++) {
+			if (specs.get(i).id.equals(id)) {
 				return i;
 			}
 		}
 		return -1;
 	}
 
-	private int requireIndex(String id)
-	{
+	private int requireIndex(String id) {
 		int index = indexOf(id);
-		if (index < 0)
-		{
+		if (index < 0) {
 			throw new TemplateException("The template no longer exists.");
 		}
 		return index;
 	}
 
-	private static String truncate(String text, int max)
-	{
+	private static String truncate(String text, int max) {
 		return text.length() <= max ? text : text.substring(0, max);
 	}
 }

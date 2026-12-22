@@ -24,19 +24,13 @@
  */
 package com.gielinorgoals.ui;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.function.Consumer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import java.util.*;
+import java.util.function.*;
+import javax.annotation.Nullable;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
-import lombok.Value;
-import net.runelite.api.Client;
-import net.runelite.api.ItemComposition;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
@@ -48,21 +42,19 @@ import net.runelite.client.util.AsyncBufferedImage;
  * spelet inte hackar medan alla föremål gås igenom.
  */
 @Singleton
-public class ItemSearch
-{
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
+public class ItemSearch {
 	static final int MAX_RESULTS = 50;
 	// Föremål per klientvarv när indexet byggs.
 	static final int INDEX_CHUNK = 2000;
 
 	@Value
-	public static class ItemOption
-	{
+	public static class ItemOption {
 		int id;
 		String name;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return name;
 		}
 	}
@@ -75,37 +67,23 @@ public class ItemSearch
 	private List<ItemOption> index;
 	private IndexBuilder builder;
 
-	@Inject
-	ItemSearch(Client client, ClientThread clientThread, ItemManager itemManager)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-		this.itemManager = itemManager;
-	}
-
 	/**
 	 * Söker asynkront; resultatet levereras på EDT.
 	 */
-	public void search(String query, Consumer<List<ItemOption>> callback)
-	{
+	public void search(String query, Consumer<List<ItemOption>> callback) {
 		String needle = query.trim().toLowerCase(Locale.ROOT);
-		if (needle.isEmpty())
-		{
+		if (needle.isEmpty()) {
 			callback.accept(Collections.emptyList());
 			return;
 		}
 
 		// Körs om varje klientvarv tills indexet är klart (false = försök igen nästa varv).
-		clientThread.invokeLater(() ->
-		{
-			if (index == null)
-			{
-				if (builder == null)
-				{
+		clientThread.invokeLater(() -> {
+			if (index == null) {
+				if (builder == null) {
 					builder = new IndexBuilder(client.getItemCount(), this::entry);
 				}
-				if (!builder.step(INDEX_CHUNK))
-				{
+				if (!builder.step(INDEX_CHUNK)) {
 					return false;
 				}
 				index = builder.result();
@@ -117,21 +95,18 @@ public class ItemSearch
 		});
 	}
 
-	public AsyncBufferedImage getImage(int itemId)
-	{
+	public AsyncBufferedImage getImage(int itemId) {
 		return itemManager.getImage(itemId);
 	}
 
 	// Ett föremål som det ser ut i indexet, eller null om det inte ska vara med.
-	@javax.annotation.Nullable
-	private String entry(int id)
-	{
+	@Nullable
+	private String entry(int id) {
 		ItemComposition composition = itemManager.getItemComposition(id);
 		String name = composition.getName();
 		// Hoppa över noterade föremål, placeholders och namnlösa poster.
 		if (name == null || name.isEmpty() || "null".equalsIgnoreCase(name)
-			|| composition.getNote() != -1 || composition.getPlaceholderTemplateId() != -1)
-		{
+			|| composition.getNote() != -1 || composition.getPlaceholderTemplateId() != -1) {
 			return null;
 		}
 		return name;
@@ -141,48 +116,35 @@ public class ItemSearch
 	 * Bygger namnindexet en portion i taget. Samma namn finns ofta på många id:n (t.ex.
 	 * quest-versioner); lägsta id vinner.
 	 */
-	static final class IndexBuilder
-	{
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	static final class IndexBuilder {
 		private final int count;
-		private final java.util.function.IntFunction<String> names;
+		// Föremålets namn, eller null om det inte ska vara med.
+		private final IntFunction<String> names;
 		private final List<ItemOption> options = new ArrayList<>();
 		private final Set<String> seenNames = new HashSet<>();
 		private int next;
 
 		/**
-		 * @param names föremålets namn, eller null om det inte ska vara med
-		 */
-		IndexBuilder(int count, java.util.function.IntFunction<String> names)
-		{
-			this.count = count;
-			this.names = names;
-		}
-
-		/**
 		 * @return true när alla föremål är genomgångna
 		 */
-		boolean step(int budget)
-		{
+		boolean step(int budget) {
 			int end = Math.min(count, next + budget);
-			for (; next < end; next++)
-			{
+			for (; next < end; next++) {
 				String name = names.apply(next);
-				if (name != null && seenNames.add(name.toLowerCase(Locale.ROOT)))
-				{
+				if (name != null && seenNames.add(name.toLowerCase(Locale.ROOT))) {
 					options.add(new ItemOption(next, name));
 				}
 			}
 			return next >= count;
 		}
 
-		List<ItemOption> result()
-		{
+		List<ItemOption> result() {
 			return Collections.unmodifiableList(options);
 		}
 	}
 
-	static List<ItemOption> filter(List<ItemOption> index, String needle)
-	{
+	static List<ItemOption> filter(List<ItemOption> index, String needle) {
 		return SearchRanking.rank(index, ItemOption::getName, needle, MAX_RESULTS);
 	}
 }

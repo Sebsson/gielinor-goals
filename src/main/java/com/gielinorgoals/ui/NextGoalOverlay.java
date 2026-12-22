@@ -26,54 +26,40 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.model.NextGoals;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.MenuAction;
+import java.awt.*;
+import javax.inject.*;
+import lombok.Setter;
+import net.runelite.api.*;
 import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.overlay.OverlayManager;
-import net.runelite.client.ui.overlay.OverlayPanel;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.components.LineComponent;
-import net.runelite.client.ui.overlay.components.TitleComponent;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.ui.overlay.components.*;
 
 /**
  * Visar nästa mål i spelet. Raderna räknas ut på EDT när målen ändras och lämnas hit
  * som en oföränderlig lista, så att render (som körs varje frame) inte gör något arbete.
  */
 @Singleton
-public class NextGoalOverlay extends OverlayPanel
-{
+public class NextGoalOverlay extends OverlayPanel {
 	private static final int WIDTH = 190;
 
 	private final Client client;
 	private final GielinorGoalsConfig config;
 
+	@Setter
 	private volatile NextGoals.View view = NextGoals.View.EMPTY;
 
 	@Inject
-	NextGoalOverlay(Client client, GielinorGoalsConfig config)
-	{
+	NextGoalOverlay(Client client, GielinorGoalsConfig config) {
 		this.client = client;
 		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, OverlayManager.OPTION_CONFIGURE, "Gielinor Goals overlay");
 	}
 
-	public void setView(NextGoals.View view)
-	{
-		this.view = view;
-	}
-
 	@Override
-	public Dimension render(Graphics2D graphics)
-	{
+	public Dimension render(Graphics2D graphics) {
 		NextGoals.View current = view;
-		if (!config.showOverlay() || current.getEntries().isEmpty() || client.getGameState() != GameState.LOGGED_IN)
-		{
+		if (!config.showOverlay() || current.getEntries().isEmpty() || client.getGameState() != GameState.LOGGED_IN) {
 			return null;
 		}
 
@@ -83,8 +69,7 @@ public class NextGoalOverlay extends OverlayPanel
 			.color(ColorScheme.BRAND_ORANGE)
 			.build());
 
-		for (NextGoals.Entry entry : current.getEntries())
-		{
+		for (NextGoals.Entry entry : current.getEntries()) {
 			panelComponent.getChildren().add(LineComponent.builder()
 				.left(entry.getTitle())
 				.right(entry.getProgressLabel() == null ? "" : entry.getProgressLabel())

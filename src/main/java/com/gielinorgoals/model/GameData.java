@@ -24,11 +24,9 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.Collections;
-import java.util.Set;
+import java.util.*;
 import javax.annotation.Nullable;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Det spelläge som kraven läser. Implementationerna är oföränderliga ögonblicksbilder,
@@ -36,8 +34,7 @@ import net.runelite.api.Skill;
  * Fler metoder (quests, diaries …) läggs till i kommande milstolpar, som default-metoder
  * så att enkla lambdas i tester fortsätter att fungera.
  */
-public interface GameData
-{
+public interface GameData {
 	GameData EMPTY = skill -> -1;
 
 	/**
@@ -52,8 +49,7 @@ public interface GameData
 	 *
 	 * @return antal, eller -1 om föremål inte är kända än
 	 */
-	default long getItemCount(int itemId)
-	{
+	default long getItemCount(int itemId) {
 		return -1;
 	}
 
@@ -61,8 +57,7 @@ public interface GameData
 	 * @return när banken senast var öppen (epoch ms), eller null om den aldrig setts
 	 */
 	@Nullable
-	default Long getBankSeenAt()
-	{
+	default Long getBankSeenAt() {
 		return null;
 	}
 
@@ -70,8 +65,7 @@ public interface GameData
 	 * @return namnen ({@code StorageType}) på förvaringarna utan container vars innehåll är känt efter Check,
 	 *     även som tomt (D22, D44)
 	 */
-	default Set<String> getKnownStorages()
-	{
+	default Set<String> getKnownStorages() {
 		return Collections.emptySet();
 	}
 
@@ -79,8 +73,7 @@ public interface GameData
 	 * @return namnen ({@code StorageType}) på förvaringarna som bärs i en variant utan Check, t.ex. forestry
 	 *     basket, där innehållet i stället blir känt när den töms (D46)
 	 */
-	default Set<String> getStoragesWithoutCheck()
-	{
+	default Set<String> getStoragesWithoutCheck() {
 		return Collections.emptySet();
 	}
 
@@ -88,40 +81,35 @@ public interface GameData
 	 * @return questens status, eller null om den inte är läst (t.ex. inte bevakad än)
 	 */
 	@Nullable
-	default QuestState getQuestState(int questId)
-	{
+	default QuestState getQuestState(int questId) {
 		return null;
 	}
 
 	/**
 	 * @return varbitens värde, eller -1 om den inte är läst
 	 */
-	default int getVarbit(int varbitId)
-	{
+	default int getVarbit(int varbitId) {
 		return -1;
 	}
 
 	/**
 	 * @return nuvarande värde för en aktivitet i räknarlagret, eller -1 om det inte är känt
 	 */
-	default long getActivityCount(String counterKey)
-	{
+	default long getActivityCount(String counterKey) {
 		return -1;
 	}
 
 	/**
 	 * @return varpens värde, eller -1 om den inte är läst
 	 */
-	default int getVarp(int varpId)
-	{
+	default int getVarp(int varpId) {
 		return -1;
 	}
 
 	/**
 	 * @return antal quest points, eller -1 om det inte är läst
 	 */
-	default int getQuestPoints()
-	{
+	default int getQuestPoints() {
 		return -1;
 	}
 
@@ -129,8 +117,7 @@ public interface GameData
 	 * @return om uppgiften är klar, eller null om det inte är läst
 	 */
 	@Nullable
-	default Boolean isCombatAchievementComplete(int taskId)
-	{
+	default Boolean isCombatAchievementComplete(int taskId) {
 		return null;
 	}
 
@@ -138,32 +125,28 @@ public interface GameData
 	 * @return om föremålet finns i collection loggen, eller null om dess sida inte är läst
 	 */
 	@Nullable
-	default Boolean isCollectionLogged(int itemId)
-	{
+	default Boolean isCollectionLogged(int itemId) {
 		return null;
 	}
 
 	/**
 	 * @return om föremålet kom in i collection loggen medan man spelade, till skillnad från när den lästes
 	 */
-	default boolean isCollectionLogUnlockLive(int itemId)
-	{
+	default boolean isCollectionLogUnlockLive(int itemId) {
 		return false;
 	}
 
 	/**
 	 * @return antal föremål i collection loggen, eller -1 om det inte är läst
 	 */
-	default int getCollectionLogCount()
-	{
+	default int getCollectionLogCount() {
 		return -1;
 	}
 
 	/**
 	 * @return om antalet i collection loggen ändrades medan man spelade
 	 */
-	default boolean isCollectionLogCountLive()
-	{
+	default boolean isCollectionLogCountLive() {
 		return false;
 	}
 }

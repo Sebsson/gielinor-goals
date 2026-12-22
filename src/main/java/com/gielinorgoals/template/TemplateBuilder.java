@@ -27,10 +27,9 @@ package com.gielinorgoals.template;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
-import lombok.Value;
+import lombok.*;
 import net.runelite.client.callback.ClientThread;
 
 /**
@@ -40,39 +39,30 @@ import net.runelite.client.callback.ClientThread;
  * ger ett meddelande i stället för ett förslag.
  */
 @Singleton
-public class TemplateBuilder
-{
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public class TemplateBuilder {
 	/**
 	 * Antingen ett förslag eller ett meddelande om varför det inte gick.
 	 */
 	@Value
-	public static class Result
-	{
+	public static class Result {
 		@Nullable
 		TemplateNode node;
 		@Nullable
 		String message;
 
-		public boolean isReady()
-		{
+		public boolean isReady() {
 			return node != null;
 		}
 	}
 
+	// Tester skickar in egna "trådar".
 	private final Consumer<Runnable> onClientThread;
 	private final Consumer<Runnable> onEdt;
 
 	@Inject
-	TemplateBuilder(ClientThread clientThread)
-	{
+	TemplateBuilder(ClientThread clientThread) {
 		this(clientThread::invokeLater, SwingUtilities::invokeLater);
-	}
-
-	// För tester: egna "trådar".
-	TemplateBuilder(Consumer<Runnable> onClientThread, Consumer<Runnable> onEdt)
-	{
-		this.onClientThread = onClientThread;
-		this.onEdt = onEdt;
 	}
 
 	/**
@@ -80,28 +70,21 @@ public class TemplateBuilder
 	 * templates och senare för de som behöver spelets data.
 	 */
 	public void build(GoalTemplate template, Map<String, Integer> numbers, Map<String, String> choices,
-		Consumer<Result> callback)
-	{
-		if (!template.needsClientData())
-		{
+		Consumer<Result> callback) {
+		if (!template.needsClientData()) {
 			callback.accept(tryBuild(template, numbers, choices));
 			return;
 		}
-		onClientThread.accept(() ->
-		{
+		onClientThread.accept(() -> {
 			Result result = tryBuild(template, numbers, choices);
 			onEdt.accept(() -> callback.accept(result));
 		});
 	}
 
-	private static Result tryBuild(GoalTemplate template, Map<String, Integer> numbers, Map<String, String> choices)
-	{
-		try
-		{
+	private static Result tryBuild(GoalTemplate template, Map<String, Integer> numbers, Map<String, String> choices) {
+		try {
 			return new Result(template.build(numbers, choices), null);
-		}
-		catch (TemplateUnavailableException e)
-		{
+		} catch (TemplateUnavailableException e) {
 			return new Result(null, e.getMessage());
 		}
 	}

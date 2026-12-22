@@ -24,11 +24,9 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Nuvarande värden för aktiviteter (kill count, clues, NPC-kills, egna räknare) per
@@ -44,10 +42,9 @@ import lombok.Getter;
  * </ul>
  * Används bara på EDT.
  */
-public class ActivityCounters
-{
-	public enum Source
-	{
+public class ActivityCounters {
+	@RequiredArgsConstructor
+	public enum Source {
 		CHAT("chat"),
 		HISCORES("hiscores"),
 		LOOT("loot"),
@@ -55,31 +52,23 @@ public class ActivityCounters
 
 		@Getter
 		private final String label;
-
-		Source(String label)
-		{
-			this.label = label;
-		}
 	}
 
 	/**
 	 * Ett sparat värde. Fälten serialiseras med Gson och får inte bytas namn.
 	 */
 	@Getter
-	public static class Counter
-	{
+	public static class Counter {
 		private long value;
 		private Source source;
 		// Epoch ms när värdet senast ändrades eller bekräftades.
 		private long updatedAt;
 
 		// För Gson.
-		Counter()
-		{
+		Counter() {
 		}
 
-		Counter(long value, Source source, long updatedAt)
-		{
+		Counter(long value, Source source, long updatedAt) {
 			this.value = value;
 			this.source = source;
 			this.updatedAt = updatedAt;
@@ -88,35 +77,30 @@ public class ActivityCounters
 
 	private final Map<String, Counter> counters;
 
-	public ActivityCounters()
-	{
+	public ActivityCounters() {
 		this(new LinkedHashMap<>());
 	}
 
-	public ActivityCounters(Map<String, Counter> counters)
-	{
+	public ActivityCounters(Map<String, Counter> counters) {
 		this.counters = counters;
 		// Trasiga poster från sparfilen tas bort, så att de inte ser ut som riktiga värden.
 		this.counters.entrySet().removeIf(entry -> entry.getKey() == null || entry.getValue() == null
 			|| entry.getValue().source == null || entry.getValue().value < 0);
 	}
 
-	public Map<String, Counter> asMap()
-	{
+	public Map<String, Counter> asMap() {
 		return Collections.unmodifiableMap(counters);
 	}
 
 	@Nullable
-	public Counter get(String key)
-	{
+	public Counter get(String key) {
 		return counters.get(key);
 	}
 
 	/**
 	 * @return värdet, eller -1 om det inte är känt
 	 */
-	public long value(String key)
-	{
+	public long value(String key) {
 		Counter counter = counters.get(key);
 		return counter == null ? -1 : counter.value;
 	}
@@ -126,10 +110,8 @@ public class ActivityCounters
 	 *
 	 * @return true om något ändrades
 	 */
-	public boolean applyChat(String key, long value, long now)
-	{
-		if (value < 0)
-		{
+	public boolean applyChat(String key, long value, long now) {
+		if (value < 0) {
 			return false;
 		}
 		Counter old = counters.get(key);
@@ -141,15 +123,12 @@ public class ActivityCounters
 	 * Värde från hiscores. Ignoreras om det är okänt (-1, ej rankad) eller inte högre än
 	 * det som redan finns, eftersom hiscores släpar efter spelet.
 	 */
-	public boolean applyHiscore(String key, long value, long now)
-	{
-		if (value < 0)
-		{
+	public boolean applyHiscore(String key, long value, long now) {
+		if (value < 0) {
 			return false;
 		}
 		Counter old = counters.get(key);
-		if (old != null && value <= old.value)
-		{
+		if (old != null && value <= old.value) {
 			return false;
 		}
 		counters.put(key, new Counter(value, Source.HISCORES, now));
@@ -159,8 +138,7 @@ public class ActivityCounters
 	/**
 	 * Ett kill från loot-eventet: ett upp från nuvarande värde, eller från 0.
 	 */
-	public void addLoot(String key, long now)
-	{
+	public void addLoot(String key, long now) {
 		long current = Math.max(0, value(key));
 		counters.put(key, new Counter(current + 1, Source.LOOT, now));
 	}
@@ -168,8 +146,7 @@ public class ActivityCounters
 	/**
 	 * Användaren anger värdet själv, t.ex. för att rätta ett fel eller ange ett startvärde.
 	 */
-	public boolean setManual(String key, long value, long now)
-	{
+	public boolean setManual(String key, long value, long now) {
 		long clamped = Math.max(0, value);
 		Counter old = counters.get(key);
 		counters.put(key, new Counter(clamped, Source.MANUAL, now));
@@ -179,8 +156,7 @@ public class ActivityCounters
 	/**
 	 * +1/−1 från användaren. Går aldrig under 0.
 	 */
-	public boolean adjustManual(String key, long delta, long now)
-	{
+	public boolean adjustManual(String key, long delta, long now) {
 		return setManual(key, Math.max(0, value(key)) + delta, now);
 	}
 }

@@ -25,26 +25,13 @@
 package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GoalManager;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Point;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.dnd.DragSource;
-import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
+import java.awt.event.*;
+import java.util.*;
 import java.util.List;
 import javax.annotation.Nullable;
-import javax.swing.AbstractAction;
-import javax.swing.JComponent;
-import javax.swing.JViewport;
-import javax.swing.KeyStroke;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.Timer;
 import net.runelite.client.ui.ColorScheme;
 
@@ -57,8 +44,7 @@ import net.runelite.client.ui.ColorScheme;
  * Allt körs på EDT. Auto-scroll-timern och Esc-bindningen finns bara under dragningen och tas
  * alltid bort när den slutar, vare sig den släpps eller avbryts.
  */
-final class RowDragController
-{
+final class RowDragController {
 	// Så nära över- eller underkanten som listan börjar scrolla, och hur fort.
 	private static final int EDGE_PX = 28;
 	private static final int SCROLL_STEP_PX = 14;
@@ -89,40 +75,33 @@ final class RowDragController
 	@Nullable
 	private Timer scrollTimer;
 
-	RowDragController(JComponent list, GoalManager goalManager, Runnable onEnd)
-	{
+	RowDragController(JComponent list, GoalManager goalManager, Runnable onEnd) {
 		this.list = list;
 		this.goalManager = goalManager;
 		this.onEnd = onEnd;
 		// Vanlig Swing-tangentbindning på listan i stället för en global tangentlyssnare.
 		// Den gör ingenting när ingen rad dras.
-		list.getActionMap().put(CANCEL_ACTION, new AbstractAction()
-		{
+		list.getActionMap().put(CANCEL_ACTION, new AbstractAction() {
 			@Override
-			public void actionPerformed(ActionEvent e)
-			{
+			public void actionPerformed(ActionEvent e) {
 				cancel();
 			}
 		});
 	}
 
-	boolean isActive()
-	{
+	boolean isActive() {
 		return dragged != null;
 	}
 
-	boolean isDragging(GoalRow row)
-	{
+	boolean isDragging(GoalRow row) {
 		return dragged == row;
 	}
 
 	/**
 	 * Musknappen trycktes ned på radens grepp.
 	 */
-	void start(GoalRow row, MouseEvent e)
-	{
-		if (isActive() || !SwingUtilities.isLeftMouseButton(e) || !goalManager.isEditable())
-		{
+	void start(GoalRow row, MouseEvent e) {
+		if (isActive() || !SwingUtilities.isLeftMouseButton(e) || !goalManager.isEditable()) {
 			return;
 		}
 		dragged = row;
@@ -136,18 +115,14 @@ final class RowDragController
 		update(e);
 	}
 
-	void drag(MouseEvent e)
-	{
-		if (isActive())
-		{
+	void drag(MouseEvent e) {
+		if (isActive()) {
 			update(e);
 		}
 	}
 
-	void release(MouseEvent e)
-	{
-		if (!isActive())
-		{
+	void release(MouseEvent e) {
+		if (!isActive()) {
 			return;
 		}
 		update(e);
@@ -155,8 +130,7 @@ final class RowDragController
 		int target = gap;
 		List<String> visible = siblingIds();
 		end();
-		if (target < 0 || DropPlacement.changesNothing(visible, row.getGoalId(), target))
-		{
+		if (target < 0 || DropPlacement.changesNothing(visible, row.getGoalId(), target)) {
 			return;
 		}
 		String before = DropPlacement.beforeId(goalManager.getTree(), row.getParentId(), row.getGoalId(), visible,
@@ -167,10 +141,8 @@ final class RowDragController
 	/**
 	 * Avbryter utan ändring, t.ex. för Esc eller när raden tas bort.
 	 */
-	void cancel()
-	{
-		if (isActive())
-		{
+	void cancel() {
+		if (isActive()) {
 			end();
 		}
 	}
@@ -178,10 +150,8 @@ final class RowDragController
 	/**
 	 * Ritar linjen för den giltiga platsen; anropas från listans paintChildren.
 	 */
-	void paint(Graphics g)
-	{
-		if (!isActive() || gap < 0)
-		{
+	void paint(Graphics g) {
+		if (!isActive() || gap < 0) {
 			return;
 		}
 		int y = lineY(gap);
@@ -194,29 +164,23 @@ final class RowDragController
 		g2.dispose();
 	}
 
-	private void collectRows(GoalRow row)
-	{
+	private void collectRows(GoalRow row) {
 		List<GoalRow> all = new ArrayList<>();
-		for (Component component : list.getComponents())
-		{
-			if (component instanceof GoalRow)
-			{
+		for (Component component : list.getComponents()) {
+			if (component instanceof GoalRow) {
 				all.add((GoalRow) component);
 			}
 		}
 		List<GoalRow> same = new ArrayList<>();
 		List<Integer> starts = new ArrayList<>();
 		List<Integer> ends = new ArrayList<>();
-		for (int i = 0; i < all.size(); i++)
-		{
+		for (int i = 0; i < all.size(); i++) {
 			GoalRow candidate = all.get(i);
-			if (candidate.getParentRow() != row.getParentRow())
-			{
+			if (candidate.getParentRow() != row.getParentRow()) {
 				continue;
 			}
 			int end = i;
-			while (end + 1 < all.size() && all.get(end + 1).getDepth() > candidate.getDepth())
-			{
+			while (end + 1 < all.size() && all.get(end + 1).getDepth() > candidate.getDepth()) {
 				end++;
 			}
 			same.add(candidate);
@@ -229,50 +193,42 @@ final class RowDragController
 		blockEnd = ends.stream().mapToInt(Integer::intValue).toArray();
 	}
 
-	private List<String> siblingIds()
-	{
+	private List<String> siblingIds() {
 		List<String> ids = new ArrayList<>(siblings.size());
 		siblings.forEach(row -> ids.add(row.getGoalId()));
 		return ids;
 	}
 
-	private void update(MouseEvent e)
-	{
+	private void update(MouseEvent e) {
 		Point screen = e.getLocationOnScreen();
 		lastScreen = screen;
 		refreshGap();
 		JViewport viewport = viewport();
-		if (viewport != null && scrollTimer != null)
-		{
+		if (viewport != null && scrollTimer != null) {
 			Point inViewport = new Point(screen);
 			SwingUtilities.convertPointFromScreen(inViewport, viewport);
 			boolean nearEdge = inViewport.y < EDGE_PX || inViewport.y > viewport.getHeight() - EDGE_PX;
-			if (nearEdge && !scrollTimer.isRunning())
-			{
+			if (nearEdge && !scrollTimer.isRunning()) {
 				scrollTimer.start();
 			}
 		}
 	}
 
 	// Räknar om luckan från senaste muspositionen, t.ex. efter en auto-scroll.
-	private void refreshGap()
-	{
-		if (lastScreen == null)
-		{
+	private void refreshGap() {
+		if (lastScreen == null) {
 			return;
 		}
 		Point point = new Point(lastScreen);
 		SwingUtilities.convertPointFromScreen(point, list);
 		int newGap = gapAt(point);
-		if (newGap != gap)
-		{
+		if (newGap != gap) {
 			gap = newGap;
 			list.repaint();
 		}
 		Cursor cursor = gap >= 0 ? Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR) : noDropCursor();
 		list.setCursor(cursor);
-		if (source != null)
-		{
+		if (source != null) {
 			source.setCursor(cursor);
 		}
 	}
@@ -283,29 +239,23 @@ final class RowDragController
 	 * delträd) platsen efter. Inuti ett delträd, under en annan förälder eller utanför den
 	 * synliga delen av listan finns ingen giltig plats.
 	 */
-	private int gapAt(Point point)
-	{
+	private int gapAt(Point point) {
 		Rectangle visible = list.getVisibleRect();
 		if (rows.isEmpty() || point.x < 0 || point.x > list.getWidth() || point.y < visible.y
-			|| point.y > visible.y + visible.height)
-		{
+			|| point.y > visible.y + visible.height) {
 			return -1;
 		}
 		int index = rowIndexAt(point.y);
-		if (index < 0)
-		{
+		if (index < 0) {
 			return -1;
 		}
 		GoalRow row = rows.get(index);
 		boolean upperHalf = point.y < row.getY() + row.getHeight() / 2;
-		for (int k = 0; k < siblings.size(); k++)
-		{
-			if (index == blockStart[k] && upperHalf)
-			{
+		for (int k = 0; k < siblings.size(); k++) {
+			if (index == blockStart[k] && upperHalf) {
 				return k;
 			}
-			if (index == blockEnd[k] && !upperHalf)
-			{
+			if (index == blockEnd[k] && !upperHalf) {
 				return k + 1;
 			}
 		}
@@ -313,34 +263,27 @@ final class RowDragController
 	}
 
 	// Raden vid y; mellanrummet mellan två rader räknas till raden under.
-	private int rowIndexAt(int y)
-	{
-		for (int i = 0; i < rows.size(); i++)
-		{
+	private int rowIndexAt(int y) {
+		for (int i = 0; i < rows.size(); i++) {
 			GoalRow row = rows.get(i);
-			if (y < row.getY() + row.getHeight())
-			{
+			if (y < row.getY() + row.getHeight()) {
 				return i;
 			}
 		}
 		return -1;
 	}
 
-	private int lineY(int gapIndex)
-	{
-		if (gapIndex < siblings.size())
-		{
+	private int lineY(int gapIndex) {
+		if (gapIndex < siblings.size()) {
 			return Math.max(1, rows.get(blockStart[gapIndex]).getY() - 1);
 		}
 		GoalRow last = rows.get(blockEnd[siblings.size() - 1]);
 		return last.getY() + last.getHeight() + 1;
 	}
 
-	private void autoScroll()
-	{
+	private void autoScroll() {
 		JViewport viewport = viewport();
-		if (!isActive() || viewport == null || lastScreen == null)
-		{
+		if (!isActive() || viewport == null || lastScreen == null) {
 			stopTimer();
 			return;
 		}
@@ -351,8 +294,7 @@ final class RowDragController
 		Point position = viewport.getViewPosition();
 		int max = Math.max(0, viewport.getView().getHeight() - viewport.getHeight());
 		int y = Math.max(0, Math.min(max, position.y + step));
-		if (step == 0 || y == position.y)
-		{
+		if (step == 0 || y == position.y) {
 			stopTimer();
 			return;
 		}
@@ -361,31 +303,25 @@ final class RowDragController
 	}
 
 	@Nullable
-	private JViewport viewport()
-	{
+	private JViewport viewport() {
 		return (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, list);
 	}
 
-	private void stopTimer()
-	{
-		if (scrollTimer != null)
-		{
+	private void stopTimer() {
+		if (scrollTimer != null) {
 			scrollTimer.stop();
 		}
 	}
 
 	// Städar alltid: timer, Esc-lyssnare, markören och den lyfta raden.
-	private void end()
-	{
+	private void end() {
 		stopTimer();
 		scrollTimer = null;
 		list.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).remove(ESCAPE);
-		if (dragged != null)
-		{
+		if (dragged != null) {
 			dragged.setLifted(false);
 		}
-		if (source != null)
-		{
+		if (source != null) {
 			source.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
 		}
 		list.setCursor(null);
@@ -399,8 +335,7 @@ final class RowDragController
 		onEnd.run();
 	}
 
-	private static Cursor noDropCursor()
-	{
+	private static Cursor noDropCursor() {
 		Cursor cursor = DragSource.DefaultMoveNoDrop;
 		return cursor != null ? cursor : Cursor.getDefaultCursor();
 	}

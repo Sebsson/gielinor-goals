@@ -26,10 +26,8 @@ package com.gielinorgoals.model;
 
 import java.util.Locale;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import net.runelite.client.hiscore.HiscoreSkill;
-import net.runelite.client.hiscore.HiscoreSkillType;
+import lombok.*;
+import net.runelite.client.hiscore.*;
 import net.runelite.client.util.QuantityFormatter;
 
 /**
@@ -40,10 +38,8 @@ import net.runelite.client.util.QuantityFormatter;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class KillCountRequirement extends Requirement
-{
-	public enum ActivityType
-	{
+public class KillCountRequirement extends Requirement {
+	public enum ActivityType {
 		// Identifierare är namnet på en HiscoreSkill (boss, clue-nivå eller minigame).
 		HISCORE,
 		// Identifierare är NPC:ns namn; räknas upp av loot-eventet.
@@ -60,14 +56,11 @@ public class KillCountRequirement extends Requirement
 	private int target;
 
 	// För Gson.
-	KillCountRequirement()
-	{
+	KillCountRequirement() {
 	}
 
-	private KillCountRequirement(ActivityType activityType, String activityId, String activityName, int target)
-	{
-		if (target < 1 || target > MAX_TARGET)
-		{
+	private KillCountRequirement(ActivityType activityType, String activityId, String activityName, int target) {
+		if (target < 1 || target > MAX_TARGET) {
 			throw new IllegalArgumentException("Target must be between 1 and " + MAX_TARGET);
 		}
 		this.activityType = activityType;
@@ -76,26 +69,21 @@ public class KillCountRequirement extends Requirement
 		this.target = target;
 	}
 
-	public static KillCountRequirement hiscore(HiscoreSkill skill, int target)
-	{
+	public static KillCountRequirement hiscore(HiscoreSkill skill, int target) {
 		return new KillCountRequirement(ActivityType.HISCORE, skill.name(), skill.getName(), target);
 	}
 
-	public static KillCountRequirement npc(String npcName, int target)
-	{
+	public static KillCountRequirement npc(String npcName, int target) {
 		String name = npcName.trim();
-		if (name.isEmpty())
-		{
+		if (name.isEmpty()) {
 			throw new IllegalArgumentException("Enter the NPC's name");
 		}
 		return new KillCountRequirement(ActivityType.NPC, name.toLowerCase(Locale.ROOT), name, target);
 	}
 
-	public static KillCountRequirement manual(String counterName, int target)
-	{
+	public static KillCountRequirement manual(String counterName, int target) {
 		String name = counterName.trim();
-		if (name.isEmpty())
-		{
+		if (name.isEmpty()) {
 			throw new IllegalArgumentException("Give the counter a name");
 		}
 		return new KillCountRequirement(ActivityType.MANUAL, name.toLowerCase(Locale.ROOT), name, target);
@@ -104,45 +92,35 @@ public class KillCountRequirement extends Requirement
 	/**
 	 * Nyckeln i räknarlagret, t.ex. "hiscore:ZULRAH" eller "npc:lizardman shaman".
 	 */
-	public String counterKey()
-	{
+	public String counterKey() {
 		return counterKey(activityType, activityId);
 	}
 
-	public static String counterKey(ActivityType type, String id)
-	{
+	public static String counterKey(ActivityType type, String id) {
 		return type.name().toLowerCase(Locale.ROOT) + ":" + (type == ActivityType.HISCORE ? id : id.toLowerCase(Locale.ROOT));
 	}
 
 	@Nullable
-	public HiscoreSkill hiscoreSkill()
-	{
-		if (activityType != ActivityType.HISCORE)
-		{
+	public HiscoreSkill hiscoreSkill() {
+		if (activityType != ActivityType.HISCORE) {
 			return null;
 		}
-		try
-		{
+		try {
 			return HiscoreSkill.valueOf(activityId);
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			return null;
 		}
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.KILL_COUNT;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		String amount = QuantityFormatter.formatNumber(target);
-		switch (activityType)
-		{
+		switch (activityType) {
 			case NPC:
 				return activityName + ": " + amount + " kills";
 			case MANUAL:
@@ -153,18 +131,14 @@ public class KillCountRequirement extends Requirement
 	}
 
 	// T.ex. "150 Zulrah kills", "500 hard clues", "200 Barrows chests", "Rifts closed: 500".
-	private String describeHiscore(String amount)
-	{
+	private String describeHiscore(String amount) {
 		HiscoreSkill skill = hiscoreSkill();
-		if (skill != null && skill.name().startsWith("CLUE_SCROLL_"))
-		{
+		if (skill != null && skill.name().startsWith("CLUE_SCROLL_")) {
 			String tier = skill.name().substring("CLUE_SCROLL_".length()).toLowerCase(Locale.ROOT);
 			return amount + (tier.equals("all") ? " clues" : " " + tier + " clues");
 		}
-		if (skill != null && skill.getType() == HiscoreSkillType.BOSS)
-		{
-			if (activityName.endsWith("Chests"))
-			{
+		if (skill != null && skill.getType() == HiscoreSkillType.BOSS) {
+			if (activityName.endsWith("Chests")) {
 				return amount + " " + activityName.substring(0, activityName.length() - "Chests".length()) + "chests";
 			}
 			return amount + " " + activityName + " kills";
@@ -173,11 +147,9 @@ public class KillCountRequirement extends Requirement
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		if (activityType == null || activityId == null || activityId.isEmpty() || activityName == null
-			|| target < 1 || target > MAX_TARGET)
-		{
+			|| target < 1 || target > MAX_TARGET) {
 			return false;
 		}
 		return activityType != ActivityType.HISCORE || hiscoreSkill() != null;
@@ -185,12 +157,10 @@ public class KillCountRequirement extends Requirement
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		// Okänt nuvarande värde ger okänd progress, så att målet aldrig bockas av på saknad data.
 		long current = data.getActivityCount(counterKey());
-		if (current < 0)
-		{
+		if (current < 0) {
 			return null;
 		}
 		// T.ex. "1,240 / 3,000 kc"; egna räknare har ingen enhet.
@@ -200,12 +170,10 @@ public class KillCountRequirement extends Requirement
 	}
 
 	@Override
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		String numbers = QuantityFormatter.formatNumber(progress.getCurrent()) + " / "
 			+ QuantityFormatter.formatNumber(progress.getTarget()) + (activityType == ActivityType.MANUAL ? "" : " kc");
-		if (progress.isComplete())
-		{
+		if (progress.isComplete()) {
 			return numbers + "\nDone";
 		}
 		return numbers + "\n" + QuantityFormatter.formatNumber(progress.getTarget() - progress.getCurrent()) + " left";
@@ -213,10 +181,8 @@ public class KillCountRequirement extends Requirement
 
 	// Visningsnamnet kan skilja (t.ex. NPC-namnets skiftläge); typ, id och mål avgör.
 	@Override
-	public boolean isSameGoal(@Nullable Requirement other)
-	{
-		if (!(other instanceof KillCountRequirement))
-		{
+	public boolean isSameGoal(@Nullable Requirement other) {
+		if (!(other instanceof KillCountRequirement)) {
 			return false;
 		}
 		KillCountRequirement kc = (KillCountRequirement) other;

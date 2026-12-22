@@ -24,67 +24,32 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.DiaryTier;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
  * Achievement diary cape: ett räknarmål per område med ett diary-mål per nivå,
  * genererat från {@link DiaryArea} och {@link DiaryTier}.
  */
-public class DiaryCapeTemplate implements GoalTemplate
-{
-	@Override
-	public String getId()
-	{
-		return "diary-cape";
+public class DiaryCapeTemplate extends GeneratedTemplate {
+	public DiaryCapeTemplate() {
+		super("diary-cape", "Achievement diary cape", "Every achievement diary, Easy to Elite, grouped by area",
+			TemplateCategories.CAPES, List.of("diary", "achievement", "cape"));
 	}
 
 	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.CAPES;
-	}
-
-	@Override
-	public java.util.List<String> getTags()
-	{
-		return java.util.List.of("diary", "achievement", "cape");
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Achievement diary cape";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every achievement diary, Easy to Elite, grouped by area";
-	}
-
-	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return new DiaryRequirement(DiaryArea.values()[0], DiaryTier.EASY);
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		TemplateNode root = TemplateNode.aggregate("Achievement diary cape");
-		root.setIcon(GoalIcon.item(ItemID.SKILLCAPE_AD));
-		for (DiaryArea area : DiaryArea.values())
-		{
-			TemplateNode areaNode = TemplateNode.aggregate(area.getDisplayName() + " diary");
-			areaNode.setIcon(GoalIcon.side(GoalIcon.SideIcon.ACHIEVEMENT_DIARIES));
-			for (DiaryTier tier : DiaryTier.values())
-			{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
+		TemplateNode root = TemplateNode.aggregate("Achievement diary cape", GoalIcon.item(ItemID.SKILLCAPE_AD));
+		for (DiaryArea area : DiaryArea.values()) {
+			TemplateNode areaNode = TemplateNode.aggregate(area.getDisplayName() + " diary",
+				GoalIcon.side(GoalIcon.SideIcon.ACHIEVEMENT_DIARIES));
+			for (DiaryTier tier : DiaryTier.values()) {
 				areaNode.add(TemplateNode.requirement(new DiaryRequirement(area, tier)));
 			}
 			root.add(areaNode);

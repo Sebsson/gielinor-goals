@@ -25,20 +25,9 @@
 package com.gielinorgoals.template;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Quest;
@@ -50,21 +39,18 @@ import net.runelite.api.Quest;
  */
 @Slf4j
 @Singleton
-public class QuestRequirementsDb
-{
+public class QuestRequirementsDb {
 	static final String RESOURCE = "/com/gielinorgoals/quest-requirements.json";
 
 	// Fälten fylls av Gson och motsvarar filens format.
 	@Getter
-	public static final class Ref
-	{
+	public static final class Ref {
 		private int id;
 		private String name;
 	}
 
 	@Getter
-	public static final class Partial
-	{
+	public static final class Partial {
 		private int id;
 		private String name;
 		// Wikins text, t.ex. "Started Legends' Quest".
@@ -72,8 +58,7 @@ public class QuestRequirementsDb
 	}
 
 	@Getter
-	public static final class SkillReq
-	{
+	public static final class SkillReq {
 		// Namnet på en Skill, t.ex. "COOKING".
 		private String skill;
 		private int level;
@@ -81,8 +66,7 @@ public class QuestRequirementsDb
 	}
 
 	@Getter
-	public static final class Entry
-	{
+	public static final class Entry {
 		private int id;
 		private String name;
 		private List<Ref> quests;
@@ -93,18 +77,15 @@ public class QuestRequirementsDb
 		@Nullable
 		private String note;
 
-		public List<Ref> getQuests()
-		{
+		public List<Ref> getQuests() {
 			return quests == null ? Collections.emptyList() : quests;
 		}
 
-		public List<Partial> getPartial()
-		{
+		public List<Partial> getPartial() {
 			return partial == null ? Collections.emptyList() : partial;
 		}
 
-		public List<SkillReq> getSkills()
-		{
+		public List<SkillReq> getSkills() {
 			return skills == null ? Collections.emptyList() : skills;
 		}
 	}
@@ -114,19 +95,16 @@ public class QuestRequirementsDb
 	 * Ett quest kan finnas i flera serier.
 	 */
 	@Getter
-	public static final class Series
-	{
+	public static final class Series {
 		private String name;
 		private List<Ref> quests;
 
-		public List<Ref> getQuests()
-		{
+		public List<Ref> getQuests() {
 			return quests == null ? Collections.emptyList() : quests;
 		}
 	}
 
-	private static final class FileSpec
-	{
+	private static final class FileSpec {
 		List<Entry> quests;
 		List<Series> series;
 	}
@@ -136,79 +114,52 @@ public class QuestRequirementsDb
 	private final List<Series> series;
 
 	@Inject
-	QuestRequirementsDb(Gson gson)
-	{
+	QuestRequirementsDb(Gson gson) {
 		this(read(gson));
 	}
 
-	private QuestRequirementsDb(FileSpec spec)
-	{
+	private QuestRequirementsDb(FileSpec spec) {
 		this(spec.quests == null ? Collections.emptyList() : spec.quests,
 			spec.series == null ? Collections.emptyList() : spec.series);
 	}
 
-	QuestRequirementsDb(List<Entry> entries)
-	{
+	QuestRequirementsDb(List<Entry> entries) {
 		this(entries, Collections.emptyList());
 	}
 
-	QuestRequirementsDb(List<Entry> entries, List<Series> series)
-	{
+	QuestRequirementsDb(List<Entry> entries, List<Series> series) {
 		this.series = Collections.unmodifiableList(new ArrayList<>(series));
 		Map<Integer, Entry> map = new HashMap<>();
-		for (Entry entry : entries)
-		{
-			if (entry != null)
-			{
+		for (Entry entry : entries) {
+			if (entry != null) {
 				map.put(entry.id, entry);
 			}
 		}
 		this.byId = Collections.unmodifiableMap(map);
 		List<String> missing = missingQuests();
-		if (!missing.isEmpty())
-		{
+		if (!missing.isEmpty()) {
 			log.debug("Quests without requirement data: {}", missing);
 		}
 	}
 
-	public static QuestRequirementsDb load(Gson gson)
-	{
+	public static QuestRequirementsDb load(Gson gson) {
 		return new QuestRequirementsDb(read(gson));
 	}
 
-	private static FileSpec read(Gson gson)
-	{
-		try (InputStream in = QuestRequirementsDb.class.getResourceAsStream(RESOURCE))
-		{
-			if (in == null)
-			{
-				log.warn("Missing {}, quest chains are unavailable", RESOURCE);
-				return new FileSpec();
-			}
-			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
-			{
-				FileSpec spec = gson.fromJson(reader, FileSpec.class);
-				return spec == null ? new FileSpec() : spec;
-			}
-		}
-		catch (IOException | JsonParseException e)
-		{
-			log.warn("Could not read {}", RESOURCE, e);
-			return new FileSpec();
-		}
+	private static FileSpec read(Gson gson) {
+		FileSpec spec = TemplateResources.read(gson, RESOURCE, FileSpec.class);
+		return spec == null ? new FileSpec() : spec;
 	}
 
 	/**
 	 * @return kraven för questet, eller null om det inte finns i filen
 	 */
 	@Nullable
-	public Entry get(int questId)
-	{
+	public Entry get(int questId) {
 		return byId.get(questId);
 	}
 
-	public Map<Integer, Entry> all()
-	{
+	public Map<Integer, Entry> all() {
 		return byId;
 	}
 
@@ -216,12 +167,9 @@ public class QuestRequirementsDb
 	 * Serien med det namnet, eller null.
 	 */
 	@Nullable
-	public Series series(String name)
-	{
-		for (Series candidate : series)
-		{
-			if (candidate.getName().equals(name))
-			{
+	public Series series(String name) {
+		for (Series candidate : series) {
+			if (candidate.getName().equals(name)) {
 				return candidate;
 			}
 		}
@@ -231,13 +179,10 @@ public class QuestRequirementsDb
 	/**
 	 * Quests i RuneLites {@link Quest} som inte finns i filen, för loggning och tester.
 	 */
-	public List<String> missingQuests()
-	{
+	public List<String> missingQuests() {
 		List<String> missing = new ArrayList<>();
-		for (Quest quest : Quest.values())
-		{
-			if (!byId.containsKey(quest.getId()))
-			{
+		for (Quest quest : Quest.values()) {
+			if (!byId.containsKey(quest.getId())) {
 				missing.add(quest.getName());
 			}
 		}

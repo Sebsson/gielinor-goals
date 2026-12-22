@@ -24,21 +24,18 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * En nod i ett template-förslag: titel, krav, räknarflagga och delmål. Det är bara ett
  * förslag; riktiga mål skapas först när användaren bekräftar insättningen.
  */
 @Getter
-public class TemplateNode
-{
+@RequiredArgsConstructor
+public class TemplateNode {
 	private final String title;
 	@Nullable
 	private final Requirement requirement;
@@ -57,11 +54,11 @@ public class TemplateNode
 	private String templateId;
 	@Setter
 	@Nullable
-	private java.util.Map<String, Integer> templateParams;
+	private Map<String, Integer> templateParams;
 	// Valparametrarna (t.ex. vilken skill), som text.
 	@Setter
 	@Nullable
-	private java.util.Map<String, String> templateChoices;
+	private Map<String, String> templateChoices;
 
 	// Egen wikisida från en handplockad template, t.ex. "Barrows gloves".
 	@Setter
@@ -76,12 +73,12 @@ public class TemplateNode
 	// Var föremålet droppar; bara på item-noder.
 	@Setter
 	@Nullable
-	private com.gielinorgoals.model.DropSource dropSource;
+	private DropSource dropSource;
 
 	// Egen ikon för noder utan krav, t.ex. grupperna "Unlock" och "Obtain".
 	@Setter
 	@Nullable
-	private com.gielinorgoals.model.GoalIcon icon;
+	private GoalIcon icon;
 
 	// Nycklar till mål som gör den här noden klar, t.ex. "item:12954" (dragon defender).
 	@Setter
@@ -116,44 +113,37 @@ public class TemplateNode
 	@Nullable
 	private Integer templateVersion;
 
-	public TemplateNode(String title, @Nullable Requirement requirement, boolean aggregate)
-	{
-		this.title = title;
-		this.requirement = requirement;
-		this.aggregate = aggregate;
-	}
-
-	public static TemplateNode aggregate(String title)
-	{
+	public static TemplateNode aggregate(String title) {
 		return new TemplateNode(title, null, true);
 	}
 
 	/**
 	 * Ett mål med krav och utan egen titel; titeln blir kravets standardbeskrivning.
 	 */
-	public static TemplateNode requirement(Requirement requirement)
-	{
+	public static TemplateNode aggregate(String title, GoalIcon icon) {
+		TemplateNode node = aggregate(title);
+		node.setIcon(icon);
+		return node;
+	}
+
+	public static TemplateNode requirement(Requirement requirement) {
 		return new TemplateNode("", requirement, false);
 	}
 
-	public TemplateNode add(TemplateNode child)
-	{
+	public TemplateNode add(TemplateNode child) {
 		children.add(child);
 		return this;
 	}
 
-	public List<TemplateNode> getChildren()
-	{
+	public List<TemplateNode> getChildren() {
 		return Collections.unmodifiableList(children);
 	}
 
 	/**
 	 * Titeln som visas: egen titel, annars kravets beskrivning.
 	 */
-	public String getDisplayTitle()
-	{
-		if (title.isEmpty() && requirement != null)
-		{
+	public String getDisplayTitle() {
+		if (title.isEmpty() && requirement != null) {
 			return requirement.describe();
 		}
 		return title;
@@ -162,19 +152,16 @@ public class TemplateNode
 	/**
 	 * Stabil nyckel för noden, t.ex. "quest:117"; se {@link TemplateKeys}.
 	 */
-	public String getKey()
-	{
+	public String getKey() {
 		return TemplateKeys.of(this);
 	}
 
 	/**
 	 * Antal noder i trädet, inklusive den här.
 	 */
-	public int size()
-	{
+	public int size() {
 		int count = 1;
-		for (TemplateNode child : children)
-		{
+		for (TemplateNode child : children) {
 			count += child.size();
 		}
 		return count;

@@ -24,26 +24,12 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.util.ArrayList;
+import com.gielinorgoals.model.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
 import javax.annotation.Nullable;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
+import javax.swing.*;
 import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 
@@ -52,90 +38,60 @@ import net.runelite.client.ui.ColorScheme;
  * under. Mål som inte går att välja (det skulle bli en cykel, eller kopplingen finns
  * redan) visas gråade med förklaring, så att man ser varför.
  */
-final class LinkGoalDialog
-{
+final class LinkGoalDialog {
 	@Value
-	static class Option
-	{
+	static class Option {
 		Goal goal;
 		// Null om målet går att välja, annars varför inte.
 		@Nullable
 		String blockedReason;
 
-		boolean isSelectable()
-		{
+		boolean isSelectable() {
 			return blockedReason == null;
 		}
 	}
 
-	private LinkGoalDialog()
-	{
+	private LinkGoalDialog() {
 	}
 
 	/**
 	 * @return id för den nya föräldern, eller null om användaren avbröt
 	 */
 	@Nullable
-	static String show(Component parent, GoalTree tree, Goal goal)
-	{
+	static String show(Component parent, GoalTree tree, Goal goal) {
 		List<Option> options = options(tree, goal);
 		DefaultListModel<Option> model = new DefaultListModel<>();
 		JList<Option> list = new JList<>(model);
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		list.setVisibleRowCount(12);
-		list.setCellRenderer(new DefaultListCellRenderer()
-		{
+		list.setCellRenderer(new DefaultListCellRenderer() {
 			@Override
 			public Component getListCellRendererComponent(JList<?> jList, Object value, int index,
-				boolean isSelected, boolean cellHasFocus)
-			{
+				boolean isSelected, boolean cellHasFocus) {
 				Option option = (Option) value;
 				String text = option.getGoal().getDisplayTitle();
-				if (!option.isSelectable())
-				{
+				if (!option.isSelectable()) {
 					text += " (" + option.getBlockedReason() + ")";
 				}
 				JLabel label = (JLabel) super.getListCellRendererComponent(jList, text, index,
 					isSelected && option.isSelectable(), cellHasFocus);
-				if (!option.isSelectable())
-				{
+				if (!option.isSelectable()) {
 					label.setForeground(ColorScheme.MEDIUM_GRAY_COLOR);
 				}
 				return label;
 			}
 		});
 		// Gråade mål går inte att markera.
-		list.addListSelectionListener(e ->
-		{
+		list.addListSelectionListener(e -> {
 			Option selected = list.getSelectedValue();
-			if (selected != null && !selected.isSelectable())
-			{
+			if (selected != null && !selected.isSelectable()) {
 				list.clearSelection();
 			}
 		});
 
 		JTextField filter = new JTextField();
 		filter.putClientProperty("JTextField.placeholderText", "Filter goals");
-		filter.getDocument().addDocumentListener(new DocumentListener()
-		{
-			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
-				fill(model, options, filter.getText());
-			}
-
-			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
-				fill(model, options, filter.getText());
-			}
-
-			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
-				fill(model, options, filter.getText());
-			}
-		});
+		Dialogs.onTextChange(filter, () -> fill(model, options, filter.getText()));
 		fill(model, options, "");
 
 		JScrollPane scroll = new JScrollPane(list);
@@ -148,39 +104,31 @@ final class LinkGoalDialog
 		center.add(scroll, BorderLayout.CENTER);
 		content.add(center, BorderLayout.CENTER);
 
-		while (true)
-		{
+		while (true) {
 			int choice = JOptionPane.showConfirmDialog(parent, content, "Link to another goal",
 				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-			if (choice != JOptionPane.OK_OPTION)
-			{
+			if (choice != JOptionPane.OK_OPTION) {
 				return null;
 			}
 			Option selected = list.getSelectedValue();
-			if (selected != null && selected.isSelectable())
-			{
+			if (selected != null && selected.isSelectable()) {
 				return selected.getGoal().getId();
 			}
-			JOptionPane.showMessageDialog(parent, "Pick a goal in the list.", "Link to another goal",
-				JOptionPane.INFORMATION_MESSAGE);
+			Dialogs.info(parent, "Pick a goal in the list.", "Link to another goal");
 		}
 	}
 
 	/**
 	 * Alla mål utom målet självt, i visningsordning, med orsak om de inte går att välja.
 	 */
-	static List<Option> options(GoalTree tree, Goal goal)
-	{
+	static List<Option> options(GoalTree tree, Goal goal) {
 		List<Option> options = new ArrayList<>();
-		for (Goal candidate : tree.flatten())
-		{
-			if (candidate.getId().equals(goal.getId()))
-			{
+		for (Goal candidate : tree.flatten()) {
+			if (candidate.getId().equals(goal.getId())) {
 				continue;
 			}
 			String reason = null;
-			if (!tree.canLink(candidate.getId(), goal.getId()))
-			{
+			if (!tree.canLink(candidate.getId(), goal.getId())) {
 				reason = candidate.getChildIds().contains(goal.getId())
 					? "already linked"
 					: "sub-goal of this goal";
@@ -190,14 +138,11 @@ final class LinkGoalDialog
 		return options;
 	}
 
-	private static void fill(DefaultListModel<Option> model, List<Option> options, String query)
-	{
+	private static void fill(DefaultListModel<Option> model, List<Option> options, String query) {
 		String needle = query.trim().toLowerCase(Locale.ROOT);
 		model.clear();
-		for (Option option : options)
-		{
-			if (needle.isEmpty() || option.getGoal().getDisplayTitle().toLowerCase(Locale.ROOT).contains(needle))
-			{
+		for (Option option : options) {
+			if (needle.isEmpty() || option.getGoal().getDisplayTitle().toLowerCase(Locale.ROOT).contains(needle)) {
 				model.addElement(option);
 			}
 		}

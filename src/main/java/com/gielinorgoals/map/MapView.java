@@ -25,12 +25,9 @@
 package com.gielinorgoals.map;
 
 import com.gielinorgoals.model.Goal;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Vad kartan visar: omfånget (en rot eller alla mål), vilka noder som är utfällda och om
@@ -43,8 +40,7 @@ import lombok.Getter;
  */
 @Getter
 @EqualsAndHashCode
-public final class MapView
-{
+public final class MapView {
 	// Null betyder "Alla mål".
 	@Nullable
 	private final String rootId;
@@ -52,41 +48,35 @@ public final class MapView
 	// Användarens egna val per mål; saknas ett mål gäller standarden ovan.
 	private final Map<String, Boolean> expanded;
 
-	private MapView(@Nullable String rootId, boolean hideCompleted, Map<String, Boolean> expanded)
-	{
+	private MapView(@Nullable String rootId, boolean hideCompleted, Map<String, Boolean> expanded) {
 		this.rootId = rootId;
 		this.hideCompleted = hideCompleted;
 		this.expanded = Collections.unmodifiableMap(expanded);
 	}
 
-	public static MapView allGoals()
-	{
+	public static MapView allGoals() {
 		return new MapView(null, false, Map.of());
 	}
 
-	public static MapView of(@Nullable String rootId)
-	{
+	public static MapView of(@Nullable String rootId) {
 		return new MapView(rootId, false, Map.of());
 	}
 
 	/**
 	 * Annat omfång; utfällningen och "Dölj klara" behålls.
 	 */
-	public MapView withRoot(@Nullable String rootId)
-	{
+	public MapView withRoot(@Nullable String rootId) {
 		return new MapView(rootId, hideCompleted, new HashMap<>(expanded));
 	}
 
-	public MapView withHideCompleted(boolean hide)
-	{
+	public MapView withHideCompleted(boolean hide) {
 		return new MapView(rootId, hide, new HashMap<>(expanded));
 	}
 
 	/**
 	 * Fäller ut eller ihop ett mål på kartan.
 	 */
-	public MapView withExpanded(String goalId, boolean value)
-	{
+	public MapView withExpanded(String goalId, boolean value) {
 		Map<String, Boolean> copy = new HashMap<>(expanded);
 		copy.put(goalId, value);
 		return new MapView(rootId, hideCompleted, copy);
@@ -95,11 +85,9 @@ public final class MapView
 	/**
 	 * @param scopeRoot om målet är en av omfångets rötter
 	 */
-	public boolean isExpanded(Goal goal, boolean scopeRoot)
-	{
+	public boolean isExpanded(Goal goal, boolean scopeRoot) {
 		Boolean own = expanded.get(goal.getId());
-		if (own != null)
-		{
+		if (own != null) {
 			return own;
 		}
 		return scopeRoot || !goal.isAggregate();

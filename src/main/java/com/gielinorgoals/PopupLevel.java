@@ -30,8 +30,7 @@ import lombok.RequiredArgsConstructor;
  * Vilka automatiskt klarade mål som ger en popup. Namnen sparas i config.
  */
 @RequiredArgsConstructor
-public enum PopupLevel
-{
+public enum PopupLevel {
 	ALL("All goals"),
 	ROOTS_ONLY("Only main goals"),
 	OFF("Off");
@@ -39,8 +38,7 @@ public enum PopupLevel
 	private final String label;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return label;
 	}
 }

@@ -24,17 +24,14 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import lombok.Value;
 
 /**
  * Det som är känt om collection loggen. Ändras inte efter att den skapats.
  */
 @Value
-public class CollectionLogSnapshot
-{
+public class CollectionLogSnapshot {
 	public static final CollectionLogSnapshot UNKNOWN =
 		new CollectionLogSnapshot(Collections.emptyMap(), Collections.emptySet(), -1, false);
 

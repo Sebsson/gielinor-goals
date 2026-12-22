@@ -24,12 +24,8 @@
  */
 package com.gielinorgoals.persistence;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.UUID;
+import com.google.gson.*;
+import java.util.*;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 
@@ -38,8 +34,7 @@ import javax.annotation.Nullable;
  * En ny version läggs till genom att höja {@link #CURRENT_VERSION} och registrera
  * ett steg från föregående version, till exempel {@code steps.put(1, SchemaMigrator::v1ToV2)}.
  */
-public class SchemaMigrator
-{
+public class SchemaMigrator {
 	/*
 	 * Versionshistorik:
 	 * 1 – manuella mål (M1)
@@ -96,8 +91,7 @@ public class SchemaMigrator
 	// Nyckel = versionen steget uppgraderar från.
 	private final Map<Integer, UnaryOperator<JsonObject>> steps;
 
-	public SchemaMigrator()
-	{
+	public SchemaMigrator() {
 		// Map.of räcker bara till tio par; nyckel = versionen steget uppgraderar från.
 		this(Map.<Integer, UnaryOperator<JsonObject>>ofEntries(
 			Map.entry(1, SchemaMigrator::noStructuralChange),
@@ -124,23 +118,18 @@ public class SchemaMigrator
 	 * rotmålen, childIds i samma ordning som barnen, och målen listas förälder före barn.
 	 * Alla andra fält följer med orörda. Mål utan id får ett, eftersom kopplingarna går via id.
 	 */
-	static JsonObject v6ToV7(JsonObject root)
-	{
+	static JsonObject v6ToV7(JsonObject root) {
 		JsonArray flat = new JsonArray();
 		JsonArray rootIds = new JsonArray();
 		JsonElement goals = root.get(GOALS_FIELD);
-		if (goals != null && !goals.isJsonNull() && !goals.isJsonArray())
-		{
+		if (goals != null && !goals.isJsonNull() && !goals.isJsonArray()) {
 			// Trasig data ska rapporteras som korrupt (och sparas undan), inte bli en tom lista.
 			throw new IllegalStateException("goals is not a list");
 		}
-		if (goals != null && goals.isJsonArray())
-		{
-			for (JsonElement goal : goals.getAsJsonArray())
-			{
+		if (goals != null && goals.isJsonArray()) {
+			for (JsonElement goal : goals.getAsJsonArray()) {
 				String id = flatten(goal, flat);
-				if (id != null)
-				{
+				if (id != null) {
 					rootIds.add(id);
 				}
 			}
@@ -151,16 +140,13 @@ public class SchemaMigrator
 	}
 
 	@Nullable
-	private static String flatten(JsonElement element, JsonArray flat)
-	{
-		if (element == null || !element.isJsonObject())
-		{
+	private static String flatten(JsonElement element, JsonArray flat) {
+		if (element == null || !element.isJsonObject()) {
 			return null;
 		}
 		JsonObject goal = element.getAsJsonObject();
 		JsonElement idElement = goal.get(ID_FIELD);
-		if (idElement == null || !idElement.isJsonPrimitive() || idElement.getAsString().isEmpty())
-		{
+		if (idElement == null || !idElement.isJsonPrimitive() || idElement.getAsString().isEmpty()) {
 			goal.addProperty(ID_FIELD, UUID.randomUUID().toString());
 		}
 		String id = goal.get(ID_FIELD).getAsString();
@@ -168,13 +154,10 @@ public class SchemaMigrator
 		JsonElement children = goal.remove(CHILDREN_FIELD);
 		JsonArray childIds = new JsonArray();
 		flat.add(goal);
-		if (children != null && children.isJsonArray())
-		{
-			for (JsonElement child : children.getAsJsonArray())
-			{
+		if (children != null && children.isJsonArray()) {
+			for (JsonElement child : children.getAsJsonArray()) {
 				String childId = flatten(child, flat);
-				if (childId != null)
-				{
+				if (childId != null) {
 					childIds.add(childId);
 				}
 			}
@@ -184,19 +167,16 @@ public class SchemaMigrator
 	}
 
 	// För versioner som bara lägger till valfria fält eller nya kravtyper.
-	private static JsonObject noStructuralChange(JsonObject root)
-	{
+	private static JsonObject noStructuralChange(JsonObject root) {
 		return root;
 	}
 
 	// Separat konstruktor så att tester kan injicera egna steg.
-	SchemaMigrator(Map<Integer, UnaryOperator<JsonObject>> steps)
-	{
+	SchemaMigrator(Map<Integer, UnaryOperator<JsonObject>> steps) {
 		this.steps = new TreeMap<>(steps);
 	}
 
-	public static int versionOf(JsonObject root)
-	{
+	public static int versionOf(JsonObject root) {
 		return root.has(VERSION_FIELD) ? root.get(VERSION_FIELD).getAsInt() : 0;
 	}
 
@@ -204,14 +184,11 @@ public class SchemaMigrator
 	 * @param targetVersion versionen datan ska uppgraderas till
 	 * @throws IllegalStateException om ett steg saknas
 	 */
-	public JsonObject migrate(JsonObject root, int targetVersion)
-	{
+	public JsonObject migrate(JsonObject root, int targetVersion) {
 		int version = versionOf(root);
-		while (version < targetVersion)
-		{
+		while (version < targetVersion) {
 			UnaryOperator<JsonObject> step = steps.get(version);
-			if (step == null)
-			{
+			if (step == null) {
 				throw new IllegalStateException("No migration from schema version " + version);
 			}
 
@@ -222,8 +199,7 @@ public class SchemaMigrator
 		return root;
 	}
 
-	public JsonObject migrate(JsonObject root)
-	{
+	public JsonObject migrate(JsonObject root) {
 		return migrate(root, CURRENT_VERSION);
 	}
 }

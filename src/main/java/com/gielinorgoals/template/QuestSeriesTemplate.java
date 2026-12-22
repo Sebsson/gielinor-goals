@@ -24,112 +24,63 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import net.runelite.api.Quest;
 
 /**
  * En quest-serie ur quest-databasen, med seriens quests i ordning och deras fulla kedjor
  * (kedjorna är påslagna från början i dialogen).
  */
-public class QuestSeriesTemplate implements GoalTemplate
-{
+public class QuestSeriesTemplate extends GeneratedTemplate {
 	private final QuestRequirementsDb questRequirements;
 	private final TemplateParameter series;
 
-	public QuestSeriesTemplate(QuestRequirementsDb questRequirements)
-	{
+	public QuestSeriesTemplate(QuestRequirementsDb questRequirements) {
+		super("quest-series", "Quest series", "Every quest in a storyline, in order, with their full quest chains",
+			TemplateCategories.QUESTS, tags(questRequirements), parameter(questRequirements));
 		this.questRequirements = questRequirements;
-		List<TemplateParameter.Option> options = new ArrayList<>();
-		for (QuestRequirementsDb.Series entry : questRequirements.getSeries())
-		{
-			options.add(new TemplateParameter.Option(entry.getName(), entry.getName()));
-		}
-		if (options.isEmpty())
-		{
-			// Databasen saknar serier; ett val som ger ett tomt förslag i stället för en krasch.
-			options.add(new TemplateParameter.Option("", "No series"));
-		}
-		this.series = TemplateParameter.choice("series", "Series", options, options.get(0).getValue());
+		this.series = getParameters().get(0);
 	}
 
-	@Override
-	public String getId()
-	{
-		return "quest-series";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Quest series";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every quest in a storyline, in order, with their full quest chains";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.QUESTS;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
+	private static List<String> tags(QuestRequirementsDb questRequirements) {
 		List<String> tags = new ArrayList<>(List.of("quest", "quests", "series", "quest series", "storyline", "lore"));
-		for (QuestRequirementsDb.Series entry : questRequirements.getSeries())
-		{
+		for (QuestRequirementsDb.Series entry : questRequirements.getSeries()) {
 			tags.add(entry.getName().toLowerCase(Locale.ROOT));
 		}
 		return tags;
 	}
 
-	@Override
-	public Requirement getIconRequirement()
-	{
-		return new QuestRequirement(Quest.COOKS_ASSISTANT.getId(), Quest.COOKS_ASSISTANT.getName());
+	private static TemplateParameter parameter(QuestRequirementsDb questRequirements) {
+		List<TemplateParameter.Option> options = TemplateParameter.options(questRequirements.getSeries(),
+			QuestRequirementsDb.Series::getName, QuestRequirementsDb.Series::getName);
+		if (options.isEmpty()) {
+			// Databasen saknar serier; ett val som ger ett tomt förslag i stället för en krasch.
+			options = List.of(new TemplateParameter.Option("", "No series"));
+		}
+		return TemplateParameter.choice("series", "Series", options, options.get(0).getValue());
 	}
 
 	@Override
-	public boolean defaultExpandQuestChains()
-	{
+	public Requirement getIconRequirement() {
+		return new QuestRequirement(Quest.COOKS_ASSISTANT);
+	}
+
+	@Override
+	public boolean defaultExpandQuestChains() {
 		return true;
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(series);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		QuestRequirementsDb.Series chosen = questRequirements.series(series.choiceIn(choices));
-		if (chosen == null)
-		{
+		if (chosen == null) {
 			return TemplateNode.aggregate("Quest series");
 		}
-		TemplateNode root = TemplateNode.aggregate(chosen.getName() + " quest series");
-		root.setIcon(GoalIcon.side(GoalIcon.SideIcon.QUEST));
+		TemplateNode root = TemplateNode.aggregate(chosen.getName() + " quest series",
+			GoalIcon.side(GoalIcon.SideIcon.QUEST));
 		root.setWikiPage("Quests/Series");
-		for (QuestRequirementsDb.Ref quest : chosen.getQuests())
-		{
+		for (QuestRequirementsDb.Ref quest : chosen.getQuests()) {
 			// expandChain är sant från början: hela kedjan fälls ut när kedjor är påslagna.
 			root.add(TemplateNode.requirement(new QuestRequirement(quest.getId(), quest.getName())));
 		}

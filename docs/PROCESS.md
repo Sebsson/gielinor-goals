@@ -108,19 +108,23 @@ länkas relativt (`docs/images/…`), se [images/README.md](images/README.md).
 
 ### Hur ofta och hur stort
 Hellre små och täta releaser än stora och sällan. RuneLite har inga regler om storlek eller takt, men
-varje uppdatering granskas manuellt (D45), och en liten ändring är lättare att granska, felsöka och backa.
+varje uppdatering granskas, och en liten ändring är lättare att granska, felsöka och backa. Granskaren kräver
+att hela pluginet är **under 200 000 tokens** (D49), så en release över gränsen släpps inte.
 - **Buggar** som ger fel räkning eller påverkar sparade mål släpps så snart de är testade i spelet, gärna
   ensamma som en PATCH.
 - **Nya funktioner** släpps en eller två i taget, när de är testade i spelet.
 - **Mindre förbättringar** följer med nästa release och släpps inte ensamma.
 - En ändring av sparformatet släpps inte tillsammans med andra stora ändringar, om det går att undvika.
 - Allt i en release ska vara testat i spelet (Definition of Done).
+- Mät redan när en större funktion är klar, inte först vid releasen. Börjar summan närma sig 195 000 planeras en
+  omstrukturering in före nästa funktion.
 
 ### Steg
 1. Allt som ska med är mergat till `main`; build och tester gröna.
 2. Mät storleken mot förra releasen: `python scripts/measure_tokens.py --base vX.Y.Z` (förra taggen).
-   Skriv summan och paketet med störst ökning i release-PR:ens beskrivning (steg 7). Över 200 000 tokens
-   betyder att Plugin Hub granskar manuellt i stället för automatiskt, inte att pluginet avvisas (D45).
+   Summan **måste vara under 200 000 tokens**, annars släpps inte releasen (D49). Mätningen har en felmarginal på
+   ungefär ±2 %, så över 196 000 är för nära gränsen. Skriv summan och paketet med störst ökning i
+   release-PR:ens beskrivning (steg 7).
 3. Flytta "Ej släppt" i CHANGELOG.md till en ny versionsrubrik med datum och sätt `version=X.Y.Z` i
    `runelite-plugin.properties`. Commit `Release X.Y.Z`.
 4. Tagga: `git tag vX.Y.Z` (push av `main` och taggen med OK).

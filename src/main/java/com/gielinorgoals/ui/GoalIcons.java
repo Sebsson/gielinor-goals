@@ -24,52 +24,29 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CollectionLogItemRequirement;
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.CombatLevelRequirement;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.ItemRequirement;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.PointsRequirement;
-import com.gielinorgoals.model.QuestPointsRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.SkillRequirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
+import com.gielinorgoals.model.*;
 import java.awt.image.BufferedImage;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.function.Consumer;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import javax.swing.ImageIcon;
-import javax.swing.JLabel;
-import javax.swing.SwingUtilities;
+import javax.inject.*;
+import javax.swing.*;
 import javax.swing.Timer;
-import net.runelite.api.Constants;
+import net.runelite.api.*;
+import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SkillIconManager;
-import net.runelite.client.game.SpriteManager;
-import net.runelite.client.util.AsyncBufferedImage;
-import net.runelite.client.util.ImageUtil;
+import net.runelite.client.game.*;
+import net.runelite.client.hiscore.HiscoreSkill;
+import net.runelite.client.util.*;
 
 /**
  * Små ikoner per måltyp: skill-ikon, föremålsbild eller spelets egna sidoflikar för
  * quests, diaries och combat. Sprites laddas asynkront och cachas.
  */
 @Singleton
-public class GoalIcons
-{
+public class GoalIcons {
 	static final int SIZE = 16;
 
 	// RuneLites egen cache rymmer 128 föremål, färre än de största sidorna i collection loggen, så
@@ -87,11 +64,9 @@ public class GoalIcons
 	private final SpriteManager spriteManager;
 	private final Map<Integer, BufferedImage> sprites = new ConcurrentHashMap<>();
 	private final Map<Integer, AsyncBufferedImage> itemImages = Collections.synchronizedMap(
-		new LinkedHashMap<Integer, AsyncBufferedImage>(16, 0.75f, true)
-		{
+		new LinkedHashMap<Integer, AsyncBufferedImage>(16, 0.75f, true) {
 			@Override
-			protected boolean removeEldestEntry(Map.Entry<Integer, AsyncBufferedImage> eldest)
-			{
+			protected boolean removeEldestEntry(Map.Entry<Integer, AsyncBufferedImage> eldest) {
 				return size() > MAX_ITEM_IMAGES;
 			}
 		});
@@ -99,8 +74,7 @@ public class GoalIcons
 	private final Timer itemTimer = new Timer(BATCH_DELAY_MS, e -> loadQueuedItems());
 
 	@Inject
-	GoalIcons(ItemManager itemManager, SkillIconManager skillIconManager, SpriteManager spriteManager)
-	{
+	GoalIcons(ItemManager itemManager, SkillIconManager skillIconManager, SpriteManager spriteManager) {
 		this.itemManager = itemManager;
 		this.skillIconManager = skillIconManager;
 		this.spriteManager = spriteManager;
@@ -110,35 +84,24 @@ public class GoalIcons
 	/**
 	 * Kravets ikon, eller målets egen ikon om det saknar krav (t.ex. grupper från templates).
 	 */
-	public void apply(Goal goal, JLabel label)
-	{
-		if (goal.getRequirement() != null)
-		{
+	public void apply(Goal goal, JLabel label) {
+		if (goal.getRequirement() != null) {
 			apply(goal.getRequirement(), label);
-		}
-		else
-		{
+		} else {
 			apply(goal.getIcon(), label);
 		}
 	}
 
-	public static boolean hasIcon(Goal goal)
-	{
+	public static boolean hasIcon(Goal goal) {
 		return goal.getRequirement() != null || (goal.getIcon() != null && goal.getIcon().isValid());
 	}
 
-	public void apply(@Nullable GoalIcon icon, JLabel label)
-	{
-		if (icon == null || !icon.isValid())
-		{
+	public void apply(@Nullable GoalIcon icon, JLabel label) {
+		if (icon == null || !icon.isValid()) {
 			label.setIcon(null);
-		}
-		else if (icon.getItemId() != null)
-		{
+		} else if (icon.getItemId() != null) {
 			applyItem(icon.getItemId(), label);
-		}
-		else
-		{
+		} else {
 			applySprite(spriteFor(icon), label);
 		}
 	}
@@ -146,30 +109,22 @@ public class GoalIcons
 	/**
 	 * Som {@link #loadImage(Requirement, Consumer)} men för en egen ikon.
 	 */
-	public void loadImage(@Nullable GoalIcon icon, Consumer<BufferedImage> consumer)
-	{
-		if (icon == null || !icon.isValid())
-		{
+	public void loadImage(@Nullable GoalIcon icon, Consumer<BufferedImage> consumer) {
+		if (icon == null || !icon.isValid()) {
 			return;
 		}
-		if (icon.getItemId() != null)
-		{
+		if (icon.getItemId() != null) {
 			loadItem(icon.getItemId(), consumer);
-		}
-		else
-		{
+		} else {
 			loadSprite(spriteFor(icon), consumer);
 		}
 	}
 
-	private static int spriteFor(GoalIcon icon)
-	{
-		if (icon.hiscoreSkill() != null)
-		{
+	private static int spriteFor(GoalIcon icon) {
+		if (icon.hiscoreSkill() != null) {
 			return KillCountIcons.spriteFor(icon.hiscoreSkill());
 		}
-		switch (icon.getSideIcon())
-		{
+		switch (icon.getSideIcon()) {
 			case QUEST:
 				return SpriteID.SideIcons.QUEST;
 			case STATS:
@@ -190,123 +145,63 @@ public class GoalIcons
 	/**
 	 * Sätter ikonen för kravet på etiketten. Manuella mål får ingen ikon.
 	 */
-	public void apply(@Nullable Requirement requirement, JLabel label)
-	{
-		if (requirement instanceof SkillRequirement)
-		{
-			label.setIcon(new ImageIcon(skillIconManager.getSkillImage(((SkillRequirement) requirement).getSkill(), true)));
-		}
-		else if (requirement instanceof ItemRequirement)
-		{
-			applyItem(((ItemRequirement) requirement).getItemId(), label);
-		}
-		else if (requirement instanceof CollectionLogItemRequirement)
-		{
-			applyItem(((CollectionLogItemRequirement) requirement).getItemId(), label);
-		}
-		else if (requirement instanceof CollectionLogCountRequirement)
-		{
-			applyItem(ItemID.COLLECTION_LOG, label);
-		}
-		else if (requirement instanceof QuestRequirement)
-		{
-			applySprite(SpriteID.SideIcons.QUEST, label);
-		}
-		else if (requirement instanceof DiaryRequirement)
-		{
-			applySprite(SpriteID.SideIcons.ACHIEVEMENT_DIARIES, label);
-		}
-		else if (requirement instanceof CombatAchievementRequirement || requirement instanceof CombatLevelRequirement)
-		{
-			applySprite(SpriteID.SideIcons.COMBAT, label);
-		}
-		else if (requirement instanceof TotalLevelRequirement)
-		{
-			applySprite(SpriteID.SideIcons.STATS, label);
-		}
-		else if (requirement instanceof QuestPointsRequirement)
-		{
-			applySprite(SpriteID.SideIcons.QUEST, label);
-		}
-		else if (requirement instanceof KillCountRequirement)
-		{
-			applySprite(KillCountIcons.spriteFor((KillCountRequirement) requirement), label);
-		}
-		else if (requirement instanceof PointsRequirement)
-		{
-			net.runelite.api.Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
-			if (skill != null)
-			{
-				label.setIcon(new ImageIcon(skillIconManager.getSkillImage(skill, true)));
-			}
-			else
-			{
-				applySprite(SpriteID.SideIcons.MINIGAMES, label);
-			}
-		}
-		else
-		{
+	public void apply(@Nullable Requirement requirement, JLabel label) {
+		if (requirement == null) {
 			label.setIcon(null);
+			return;
 		}
+		resolve(requirement, image -> label.setIcon(new ImageIcon(image)), itemId -> applyItem(itemId, label),
+			spriteId -> applySprite(spriteId, label));
 	}
 
 	/**
 	 * Hämtar ikonen som bild, t.ex. för overlays. {@code consumer} kan anropas direkt
 	 * eller senare från en annan tråd när bilden har laddats. Manuella mål ger ingen bild.
 	 */
-	public void loadImage(@Nullable Requirement requirement, Consumer<BufferedImage> consumer)
-	{
-		if (requirement instanceof SkillRequirement)
-		{
-			consumer.accept(skillIconManager.getSkillImage(((SkillRequirement) requirement).getSkill(), true));
+	public void loadImage(@Nullable Requirement requirement, Consumer<BufferedImage> consumer) {
+		if (requirement != null) {
+			resolve(requirement, consumer, itemId -> loadItem(itemId, consumer), spriteId -> loadSprite(spriteId, consumer));
 		}
-		else if (requirement instanceof ItemRequirement)
-		{
-			loadItem(((ItemRequirement) requirement).getItemId(), consumer);
+	}
+
+	// Kravets ikon är en skill-bild, ett föremål eller en sprite; bara den mottagaren anropas.
+	private void resolve(Requirement requirement, Consumer<BufferedImage> onSkill, IntConsumer onItem,
+		IntConsumer onSprite) {
+		Skill skill = null;
+		if (requirement instanceof SkillRequirement) {
+			skill = ((SkillRequirement) requirement).getSkill();
+		} else if (requirement instanceof PointsRequirement) {
+			skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
 		}
-		else if (requirement instanceof CollectionLogItemRequirement)
-		{
-			loadItem(((CollectionLogItemRequirement) requirement).getItemId(), consumer);
+
+		if (skill != null) {
+			onSkill.accept(skillIconManager.getSkillImage(skill, true));
+		} else if (requirement instanceof ItemRequirement) {
+			onItem.accept(((ItemRequirement) requirement).getItemId());
+		} else if (requirement instanceof CollectionLogItemRequirement) {
+			onItem.accept(((CollectionLogItemRequirement) requirement).getItemId());
+		} else if (requirement instanceof CollectionLogCountRequirement) {
+			onItem.accept(ItemID.COLLECTION_LOG);
+		} else {
+			onSprite.accept(spriteFor(requirement));
 		}
-		else if (requirement instanceof CollectionLogCountRequirement)
-		{
-			loadItem(ItemID.COLLECTION_LOG, consumer);
-		}
-		else if (requirement instanceof QuestRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.QUEST, consumer);
-		}
-		else if (requirement instanceof DiaryRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.ACHIEVEMENT_DIARIES, consumer);
-		}
-		else if (requirement instanceof CombatAchievementRequirement || requirement instanceof CombatLevelRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.COMBAT, consumer);
-		}
-		else if (requirement instanceof TotalLevelRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.STATS, consumer);
-		}
-		else if (requirement instanceof QuestPointsRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.QUEST, consumer);
-		}
-		else if (requirement instanceof KillCountRequirement)
-		{
-			loadSprite(KillCountIcons.spriteFor((KillCountRequirement) requirement), consumer);
-		}
-		else if (requirement instanceof PointsRequirement)
-		{
-			net.runelite.api.Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
-			if (skill != null)
-			{
-				consumer.accept(skillIconManager.getSkillImage(skill, true));
-			}
-			else
-			{
-				loadSprite(SpriteID.SideIcons.MINIGAMES, consumer);
-			}
+	}
+
+	private static int spriteFor(Requirement requirement) {
+		switch (requirement.getType()) {
+			case QUEST:
+			case QUEST_POINTS:
+				return SpriteID.SideIcons.QUEST;
+			case DIARY:
+				return SpriteID.SideIcons.ACHIEVEMENT_DIARIES;
+			case TOTAL_LEVEL:
+				return SpriteID.SideIcons.STATS;
+			case KILL_COUNT:
+				return KillCountIcons.spriteFor((KillCountRequirement) requirement);
+			case POINTS:
+				return SpriteID.SideIcons.MINIGAMES;
+			default:
+				return SpriteID.SideIcons.COMBAT;
 		}
 	}
 
@@ -314,71 +209,57 @@ public class GoalIcons
 	 * Ikonen för en hiscore-aktivitet, t.ex. i sökningen i redigeringsdialogen. Kan
 	 * anropas senare från en annan tråd när bilden har laddats.
 	 */
-	public void loadActivityImage(net.runelite.client.hiscore.HiscoreSkill skill, Consumer<BufferedImage> consumer)
-	{
+	public void loadActivityImage(HiscoreSkill skill, Consumer<BufferedImage> consumer) {
 		loadSprite(KillCountIcons.spriteFor(skill), consumer);
 	}
 
-	public void applyItem(int itemId, JLabel label)
-	{
+	public void applyItem(int itemId, JLabel label) {
 		AsyncBufferedImage cached = itemImages.get(itemId);
-		if (cached != null)
-		{
+		if (cached != null) {
 			cached.addTo(label);
 			return;
 		}
 		label.setIcon(EMPTY_ITEM);
-		enqueue(() ->
-		{
+		enqueue(() -> {
 			// Etiketten kan ha fått en annan ikon medan den här väntade.
-			if (label.getIcon() == EMPTY_ITEM)
-			{
+			if (label.getIcon() == EMPTY_ITEM) {
 				itemImage(itemId).addTo(label);
 			}
 		});
 	}
 
-	private void loadItem(int itemId, Consumer<BufferedImage> consumer)
-	{
+	private void loadItem(int itemId, Consumer<BufferedImage> consumer) {
 		AsyncBufferedImage cached = itemImages.get(itemId);
-		if (cached != null)
-		{
+		if (cached != null) {
 			cached.onLoaded(() -> consumer.accept(cached));
 			return;
 		}
-		enqueue(() ->
-		{
+		enqueue(() -> {
 			AsyncBufferedImage image = itemImage(itemId);
 			image.onLoaded(() -> consumer.accept(image));
 		});
 	}
 
 	// EDT, via kön.
-	private AsyncBufferedImage itemImage(int itemId)
-	{
+	private AsyncBufferedImage itemImage(int itemId) {
 		AsyncBufferedImage image = itemImages.get(itemId);
-		if (image == null)
-		{
+		if (image == null) {
 			image = itemManager.getImage(itemId);
 			itemImages.put(itemId, image);
 		}
 		return image;
 	}
 
-	private void enqueue(Runnable load)
-	{
+	private void enqueue(Runnable load) {
 		itemQueue.add(load);
 		SwingUtilities.invokeLater(itemTimer::start);
 	}
 
 	// EDT. Timern stannar när kön är tom.
-	private void loadQueuedItems()
-	{
-		for (int i = 0; i < IMAGES_PER_BATCH; i++)
-		{
+	private void loadQueuedItems() {
+		for (int i = 0; i < IMAGES_PER_BATCH; i++) {
 			Runnable load = itemQueue.poll();
-			if (load == null)
-			{
+			if (load == null) {
 				itemTimer.stop();
 				return;
 			}
@@ -386,11 +267,9 @@ public class GoalIcons
 		}
 	}
 
-	private void applySprite(int spriteId, JLabel label)
-	{
+	private void applySprite(int spriteId, JLabel label) {
 		BufferedImage cached = sprites.get(spriteId);
-		if (cached != null)
-		{
+		if (cached != null) {
 			label.setIcon(new ImageIcon(cached));
 			return;
 		}
@@ -398,19 +277,15 @@ public class GoalIcons
 		loadSprite(spriteId, resized -> SwingUtilities.invokeLater(() -> label.setIcon(new ImageIcon(resized))));
 	}
 
-	private void loadSprite(int spriteId, Consumer<BufferedImage> consumer)
-	{
+	private void loadSprite(int spriteId, Consumer<BufferedImage> consumer) {
 		BufferedImage cached = sprites.get(spriteId);
-		if (cached != null)
-		{
+		if (cached != null) {
 			consumer.accept(cached);
 			return;
 		}
 
-		spriteManager.getSpriteAsync(spriteId, 0, image ->
-		{
-			if (image == null)
-			{
+		spriteManager.getSpriteAsync(spriteId, 0, image -> {
+			if (image == null) {
 				return;
 			}
 			BufferedImage resized = ImageUtil.resizeImage(image, SIZE, SIZE);

@@ -24,73 +24,24 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CollectionLogItemRequirement;
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.CombatLevelRequirement;
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.DiaryTier;
-import com.gielinorgoals.model.DropSource;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.ItemRequirement;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.PointsActivity;
-import com.gielinorgoals.model.PointsRequirement;
-import com.gielinorgoals.model.QuestPointsRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.template.QuestChains;
-import com.gielinorgoals.template.TemplateInserter;
-import com.gielinorgoals.template.TemplateNode;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.SkillRequirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
-import com.gielinorgoals.tracking.AchievementTracker;
-import com.gielinorgoals.tracking.CollectionLogStructure;
-import com.gielinorgoals.tracking.CompletionStatus;
-import com.gielinorgoals.tracking.SkillTracker;
-import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.awt.Component;
-import java.awt.Dimension;
+import com.gielinorgoals.template.*;
+import com.gielinorgoals.tracking.*;
+import java.awt.*;
 import java.text.ParseException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
-import javax.swing.event.AncestorEvent;
-import javax.swing.event.AncestorListener;
-import lombok.Value;
-import net.runelite.api.Experience;
-import net.runelite.api.QuestState;
+import javax.swing.*;
+import javax.swing.event.*;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.api.Skill;
-import net.runelite.client.hiscore.HiscoreSkill;
-import net.runelite.client.hiscore.HiscoreSkillType;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.util.AsyncBufferedImage;
-import net.runelite.client.util.QuantityFormatter;
+import net.runelite.client.hiscore.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.util.*;
 
 /**
  * Modal dialog för att skapa eller redigera ett mål. Typspecifika fält ligger i ett
@@ -100,10 +51,9 @@ import net.runelite.client.util.QuantityFormatter;
  * Dialogen är "snäll": sådant som redan är klart (quests, diary-nivåer, CA-uppgifter,
  * levels man redan har) går inte att välja, och samma mål kan inte läggas till två gånger.
  */
-final class GoalEditDialog
-{
-	enum GoalKind
-	{
+final class GoalEditDialog {
+	@RequiredArgsConstructor
+	enum GoalKind {
 		MANUAL("Manual"),
 		SKILL_LEVEL("Skill level"),
 		SKILL_XP("Skill XP"),
@@ -120,29 +70,21 @@ final class GoalEditDialog
 		KILL_COUNT("Kill count");
 
 		// Ett tal mot ett mål, i samma kort; POINTS har dessutom ett val av aktivitet.
-		boolean isAccountLevel()
-		{
+		boolean isAccountLevel() {
 			return this == TOTAL_LEVEL || this == COMBAT_LEVEL || this == QUEST_POINTS || this == POINTS
 				|| this == COLLECTION_LOG_COUNT;
 		}
 
 		private final String label;
 
-		GoalKind(String label)
-		{
-			this.label = label;
-		}
-
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return label;
 		}
 	}
 
 	@Value
-	static class Result
-	{
+	static class Result {
 		String title;
 		String note;
 		@Nullable
@@ -164,17 +106,14 @@ final class GoalEditDialog
 	 * "Add the quest's requirements as sub-goals" sätts questet in med hela sin kedja,
 	 * med samma dubblettregel som templates.
 	 */
-	static void addGoal(GoalManager goalManager, DialogServices services, @Nullable String parentId, Result result)
-	{
-		if (result.isExpandQuest() && result.getRequirement() instanceof QuestRequirement)
-		{
+	static void addGoal(GoalManager goalManager, DialogServices services, @Nullable String parentId, Result result) {
+		if (result.isExpandQuest() && result.getRequirement() instanceof QuestRequirement) {
 			QuestRequirement quest = (QuestRequirement) result.getRequirement();
 			TemplateNode node = QuestChains.forQuest(result.getTitle(), quest, result.isAggregate(),
 				services.getQuestRequirements(), goalManager.getTree());
 			TemplateInserter.Result inserted = goalManager.insertTemplate(parentId, node);
 			String note = result.getNote() == null ? "" : result.getNote().trim();
-			if (inserted != null && !note.isEmpty())
-			{
+			if (inserted != null && !note.isEmpty()) {
 				goalManager.editGoal(inserted.getRoot().getId(), result.getTitle(), note, quest, result.isAggregate());
 			}
 			return;
@@ -188,16 +127,14 @@ final class GoalEditDialog
 	 * Ett val i KC-sökningen: en hiscore-aktivitet, eller "annan NPC" / "egen räknare".
 	 */
 	@Value
-	static class KcOption
-	{
+	static class KcOption {
 		KillCountRequirement.ActivityType type;
 		@Nullable
 		HiscoreSkill skill;
 		String label;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return label;
 		}
 	}
@@ -212,37 +149,31 @@ final class GoalEditDialog
 	/**
 	 * Sätter KC-målets nuvarande värde efter att målet lagts till eller ändrats.
 	 */
-	static void applyStartCount(GoalManager goalManager, Result result)
-	{
-		if (result.getStartCount() != null && result.getRequirement() instanceof KillCountRequirement)
-		{
+	static void applyStartCount(GoalManager goalManager, Result result) {
+		if (result.getStartCount() != null && result.getRequirement() instanceof KillCountRequirement) {
 			goalManager.setCounter(((KillCountRequirement) result.getRequirement()).counterKey(), result.getStartCount());
 		}
 	}
 
 	@Value
-	static class QuestOption
-	{
+	static class QuestOption {
 		int id;
 		String name;
 		boolean inProgress;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return inProgress ? name + " (in progress)" : name;
 		}
 	}
 
 	@Value
-	static class DiaryOption
-	{
+	static class DiaryOption {
 		DiaryArea area;
 		DiaryTier tier;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return area.getDisplayName() + " - " + tier.getDisplayName();
 		}
 	}
@@ -317,8 +248,7 @@ final class GoalEditDialog
 	private List<CollectionLogStructure.LogItem> logItems = new ArrayList<>();
 
 	private GoalEditDialog(DialogServices services, @Nullable String editingGoalId, String title,
-		@Nullable String note, @Nullable Requirement requirement, boolean aggregate)
-	{
+		@Nullable String note, @Nullable Requirement requirement, boolean aggregate) {
 		this.services = services;
 		aggregateBox.setSelected(aggregate);
 		aggregateBox.setToolTipText("Shows how many sub-goals are done and collapses the list. Without a requirement"
@@ -360,26 +290,7 @@ final class GoalEditDialog
 			this::activityIcon, 0);
 		kcPanel.setOnSelect(option -> updateKillCountFields());
 		kcPanel.refresh();
-		kcNameField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener()
-		{
-			@Override
-			public void insertUpdate(javax.swing.event.DocumentEvent e)
-			{
-				prefillCurrentCount();
-			}
-
-			@Override
-			public void removeUpdate(javax.swing.event.DocumentEvent e)
-			{
-				prefillCurrentCount();
-			}
-
-			@Override
-			public void changedUpdate(javax.swing.event.DocumentEvent e)
-			{
-				prefillCurrentCount();
-			}
-		});
+		Dialogs.onTextChange(kcNameField, () -> prefillCurrentCount());
 		cardPanel.add(buildKillCountCard(), KILL_COUNT_CARD);
 
 		questPanel.setHint("Loading your quests...");
@@ -404,8 +315,7 @@ final class GoalEditDialog
 	 */
 	@Nullable
 	static Result show(Component parent, DialogServices services, String dialogTitle, @Nullable String editingGoalId,
-		String title, @Nullable String note, @Nullable Requirement requirement, boolean aggregate)
-	{
+		String title, @Nullable String note, @Nullable Requirement requirement, boolean aggregate) {
 		return show(parent, services, dialogTitle, editingGoalId, title, note, requirement, aggregate, null);
 	}
 
@@ -415,35 +325,28 @@ final class GoalEditDialog
 	@Nullable
 	static Result show(Component parent, DialogServices services, String dialogTitle, @Nullable String editingGoalId,
 		String title, @Nullable String note, @Nullable Requirement requirement, boolean aggregate,
-		@Nullable DropSource dropSource)
-	{
+		@Nullable DropSource dropSource) {
 		GoalEditDialog dialog = new GoalEditDialog(services, editingGoalId, title, note, requirement, aggregate);
 		dialog.prefillDropSource(dropSource);
 		JPanel content = dialog.buildContent();
 
 		// Visa dialogen igen tills värdena är giltiga eller användaren avbryter.
-		while (true)
-		{
+		while (true) {
 			int choice = JOptionPane.showConfirmDialog(parent, content, dialogTitle,
 				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-			if (choice != JOptionPane.OK_OPTION)
-			{
+			if (choice != JOptionPane.OK_OPTION) {
 				return null;
 			}
 
-			try
-			{
+			try {
 				return dialog.toResult();
-			}
-			catch (IllegalArgumentException e)
-			{
-				JOptionPane.showMessageDialog(parent, e.getMessage(), dialogTitle, JOptionPane.INFORMATION_MESSAGE);
+			} catch (IllegalArgumentException e) {
+				Dialogs.info(parent, e.getMessage(), dialogTitle);
 			}
 		}
 	}
 
-	private void onStatusLoaded(CompletionStatus loaded)
-	{
+	private void onStatusLoaded(CompletionStatus loaded) {
 		status = loaded;
 		String suffix = loaded.isKnown() ? " you have completed are hidden." : "";
 		questPanel.setHint(loaded.isKnown() ? "Quests" + suffix : "Log in to hide quests you have done.");
@@ -456,110 +359,79 @@ final class GoalEditDialog
 		caPanel.refresh();
 	}
 
-	private void onCollectionLogLoaded(List<CollectionLogStructure.LogItem> items)
-	{
+	private void onCollectionLogLoaded(List<CollectionLogStructure.LogItem> items) {
 		logItems = items;
 		logPanel.setHint(items.isEmpty() ? "Log in to see the items in the collection log."
 			: "Done once the item is in your log, even if you no longer own it.");
 		logPanel.refresh();
 	}
 
-	private void prefill(@Nullable Requirement requirement)
-	{
-		if (requirement instanceof SkillRequirement)
-		{
+	private void prefill(@Nullable Requirement requirement) {
+		if (requirement instanceof SkillRequirement) {
 			SkillRequirement skill = (SkillRequirement) requirement;
 			kindBox.setSelectedItem(skill.getMode() == SkillRequirement.Mode.LEVEL ? GoalKind.SKILL_LEVEL : GoalKind.SKILL_XP);
 			gainBox.setSelected(skill.getMode() == SkillRequirement.Mode.XP_GAIN);
 			skillBox.setSelectedItem(skill.getSkill());
 			targetField.setText(String.valueOf(skill.getTarget()));
-		}
-		else if (requirement instanceof ItemRequirement)
-		{
+		} else if (requirement instanceof ItemRequirement) {
 			ItemRequirement item = (ItemRequirement) requirement;
 			kindBox.setSelectedItem(GoalKind.ITEM);
 			itemPanel.preselect(new ItemSearch.ItemOption(item.getItemId(), item.getItemName()));
 			quantityField.setText(String.valueOf(item.getQuantity()));
 			variantsBox.setSelected(item.isIncludeVariants());
 			updateOwned();
-		}
-		else if (requirement instanceof QuestRequirement)
-		{
+		} else if (requirement instanceof QuestRequirement) {
 			QuestRequirement quest = (QuestRequirement) requirement;
 			kindBox.setSelectedItem(GoalKind.QUEST);
 			questPanel.preselect(new QuestOption(quest.getQuestId(), quest.getQuestName(), false));
-		}
-		else if (requirement instanceof DiaryRequirement)
-		{
+		} else if (requirement instanceof DiaryRequirement) {
 			DiaryRequirement diary = (DiaryRequirement) requirement;
 			kindBox.setSelectedItem(GoalKind.DIARY);
 			diaryPanel.preselect(new DiaryOption(diary.getArea(), diary.getTier()));
-		}
-		else if (requirement instanceof TotalLevelRequirement)
-		{
+		} else if (requirement instanceof TotalLevelRequirement) {
 			kindBox.setSelectedItem(GoalKind.TOTAL_LEVEL);
 			accountTargetField.setText(String.valueOf(((TotalLevelRequirement) requirement).getTarget()));
-		}
-		else if (requirement instanceof CombatLevelRequirement)
-		{
+		} else if (requirement instanceof CombatLevelRequirement) {
 			kindBox.setSelectedItem(GoalKind.COMBAT_LEVEL);
 			accountTargetField.setText(String.valueOf(((CombatLevelRequirement) requirement).getTarget()));
-		}
-		else if (requirement instanceof KillCountRequirement)
-		{
+		} else if (requirement instanceof KillCountRequirement) {
 			KillCountRequirement kc = (KillCountRequirement) requirement;
 			kindBox.setSelectedItem(GoalKind.KILL_COUNT);
 			HiscoreSkill skill = kc.hiscoreSkill();
-			if (skill != null)
-			{
+			if (skill != null) {
 				kcPanel.preselect(new KcOption(KillCountRequirement.ActivityType.HISCORE, skill, skill.getName()));
-			}
-			else
-			{
+			} else {
 				kcPanel.preselect(kc.getActivityType() == KillCountRequirement.ActivityType.NPC ? OTHER_NPC : MANUAL_COUNTER);
 				kcNameField.setText(kc.getActivityName());
 			}
 			kcTargetField.setText(String.valueOf(kc.getTarget()));
 			updateKillCountFields();
-		}
-		else if (requirement instanceof CollectionLogItemRequirement)
-		{
+		} else if (requirement instanceof CollectionLogItemRequirement) {
 			CollectionLogItemRequirement item = (CollectionLogItemRequirement) requirement;
 			kindBox.setSelectedItem(GoalKind.COLLECTION_LOG_ITEM);
 			logPanel.preselect(new CollectionLogStructure.LogItem(item.getItemId(), item.getItemName(), List.of()));
-		}
-		else if (requirement instanceof CollectionLogCountRequirement)
-		{
+		} else if (requirement instanceof CollectionLogCountRequirement) {
 			kindBox.setSelectedItem(GoalKind.COLLECTION_LOG_COUNT);
 			accountTargetField.setText(String.valueOf(((CollectionLogCountRequirement) requirement).getTarget()));
-		}
-		else if (requirement instanceof QuestPointsRequirement)
-		{
+		} else if (requirement instanceof QuestPointsRequirement) {
 			kindBox.setSelectedItem(GoalKind.QUEST_POINTS);
 			accountTargetField.setText(String.valueOf(((QuestPointsRequirement) requirement).getTarget()));
-		}
-		else if (requirement instanceof PointsRequirement)
-		{
+		} else if (requirement instanceof PointsRequirement) {
 			PointsRequirement points = (PointsRequirement) requirement;
 			pointsBox.setSelectedItem(points.getActivity());
 			kindBox.setSelectedItem(GoalKind.POINTS);
 			accountTargetField.setText(String.valueOf(points.getTarget()));
-		}
-		else if (requirement instanceof CombatAchievementRequirement)
-		{
+		} else if (requirement instanceof CombatAchievementRequirement) {
 			CombatAchievementRequirement task = (CombatAchievementRequirement) requirement;
 			kindBox.setSelectedItem(GoalKind.COMBAT_ACHIEVEMENT);
 			caPanel.preselect(new CombatAchievementCatalog.Task(task.getTaskId(), task.getTaskName(), "",
 				task.getTierName()));
-		}
-		else
-		{
+		} else {
 			kindBox.setSelectedItem(GoalKind.MANUAL);
 		}
 	}
 
-	private JPanel buildContent()
-	{
+	private JPanel buildContent() {
 		kindBox.setMaximumRowCount(GoalKind.values().length);
 		JPanel top = new JPanel(new DynamicGridLayout(0, 1, 0, 4));
 		top.add(new JLabel("What kind of goal?"));
@@ -590,15 +462,12 @@ final class GoalEditDialog
 		return content;
 	}
 
-	private JPanel buildSkillCard()
-	{
+	private JPanel buildSkillCard() {
 		skillBox.setMaximumRowCount(12);
-		skillBox.setRenderer(new DefaultListCellRenderer()
-		{
+		skillBox.setRenderer(new DefaultListCellRenderer() {
 			@Override
 			public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-				boolean isSelected, boolean cellHasFocus)
-			{
+				boolean isSelected, boolean cellHasFocus) {
 				Object text = value instanceof Skill ? ((Skill) value).getName() : value;
 				return super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
 			}
@@ -615,8 +484,7 @@ final class GoalEditDialog
 		return northAligned(card);
 	}
 
-	private JPanel buildKillCountCard()
-	{
+	private JPanel buildKillCountCard() {
 		JPanel options = new JPanel(new DynamicGridLayout(0, 1, 0, 4));
 		options.add(kcNameLabel);
 		options.add(kcNameField);
@@ -633,40 +501,33 @@ final class GoalEditDialog
 	}
 
 	// Specialvalen först, sedan bossar, clues och aktiviteter som matchar söktexten.
-	private void searchActivities(String query, Consumer<List<KcOption>> callback)
-	{
+	private void searchActivities(String query, Consumer<List<KcOption>> callback) {
 		String needle = query.toLowerCase(Locale.ROOT);
 		List<KcOption> options = new ArrayList<>();
 		options.add(OTHER_NPC);
 		options.add(MANUAL_COUNTER);
 		List<KcOption> activities = new ArrayList<>();
-		for (HiscoreSkill skill : HiscoreSkill.values())
-		{
+		for (HiscoreSkill skill : HiscoreSkill.values()) {
 			if ((skill.getType() == HiscoreSkillType.BOSS || skill.getType() == HiscoreSkillType.ACTIVITY)
-				&& skill.getName().toLowerCase(Locale.ROOT).contains(needle))
-			{
+				&& skill.getName().toLowerCase(Locale.ROOT).contains(needle)) {
 				activities.add(new KcOption(KillCountRequirement.ActivityType.HISCORE, skill, skill.getName()));
 			}
 		}
-		activities.sort(java.util.Comparator.comparing(KcOption::getLabel, String.CASE_INSENSITIVE_ORDER));
+		activities.sort(Comparator.comparing(KcOption::getLabel, String.CASE_INSENSITIVE_ORDER));
 		options.addAll(activities);
 		callback.accept(options);
 	}
 
 	// Ikonerna laddas en gång och listan ritas om när de finns.
 	@Nullable
-	private Icon activityIcon(KcOption option)
-	{
+	private Icon activityIcon(KcOption option) {
 		HiscoreSkill skill = option.getSkill();
-		if (skill == null)
-		{
+		if (skill == null) {
 			return null;
 		}
-		if (!activityIcons.containsKey(skill))
-		{
+		if (!activityIcons.containsKey(skill)) {
 			activityIcons.put(skill, null);
-			services.getIcons().loadActivityImage(skill, image -> SwingUtilities.invokeLater(() ->
-			{
+			services.getIcons().loadActivityImage(skill, image -> SwingUtilities.invokeLater(() -> {
 				activityIcons.put(skill, new ImageIcon(image));
 				kcPanel.repaintList();
 			}));
@@ -674,8 +535,7 @@ final class GoalEditDialog
 		return activityIcons.get(skill);
 	}
 
-	private void updateKillCountFields()
-	{
+	private void updateKillCountFields() {
 		KcOption option = kcPanel.getSelected();
 		boolean needsName = option != null && option.getType() != KillCountRequirement.ActivityType.HISCORE;
 		kcNameLabel.setText(option != null && option.getType() == KillCountRequirement.ActivityType.MANUAL
@@ -687,50 +547,39 @@ final class GoalEditDialog
 	}
 
 	// Nuvarande värde från räknarlagret (chatt, hiscores, loot eller eget värde) om det finns.
-	private void prefillCurrentCount()
-	{
+	private void prefillCurrentCount() {
 		String key = selectedCounterKey();
 		ActivityCounters.Counter counter = key == null ? null : services.counters().get(key);
-		if (counter != null)
-		{
+		if (counter != null) {
 			kcCurrentField.setText(String.valueOf(counter.getValue()));
 			kcCurrentHint.setText(UiText.counterSource(counter) + ".");
 			return;
 		}
 		kcCurrentField.setText("");
 		KcOption option = kcPanel.getSelected();
-		if (option == null)
-		{
+		if (option == null) {
 			kcCurrentHint.setText(" ");
-		}
-		else if (option.getType() == KillCountRequirement.ActivityType.HISCORE)
-		{
+		} else if (option.getType() == KillCountRequirement.ActivityType.HISCORE) {
 			kcCurrentHint.setText("Fetched from the hiscores after you add the goal.");
-		}
-		else
-		{
+		} else {
 			kcCurrentHint.setText("Starts at 0 unless you enter a value.");
 		}
 	}
 
 	@Nullable
-	private String selectedCounterKey()
-	{
+	private String selectedCounterKey() {
 		KcOption option = kcPanel.getSelected();
-		if (option == null)
-		{
+		if (option == null) {
 			return null;
 		}
-		if (option.getSkill() != null)
-		{
+		if (option.getSkill() != null) {
 			return KillCountRequirement.counterKey(KillCountRequirement.ActivityType.HISCORE, option.getSkill().name());
 		}
 		String name = kcNameField.getText().trim();
 		return name.isEmpty() ? null : KillCountRequirement.counterKey(option.getType(), name);
 	}
 
-	private JPanel buildAccountCard()
-	{
+	private JPanel buildAccountCard() {
 		JPanel card = new JPanel(new DynamicGridLayout(0, 1, 0, 4));
 		pointsBox.addActionListener(e -> accountCurrentLabel.setText(accountCurrentText(GoalKind.POINTS)));
 		card.add(pointsBox);
@@ -740,8 +589,7 @@ final class GoalEditDialog
 		return northAligned(card);
 	}
 
-	private JPanel buildItemCard()
-	{
+	private JPanel buildItemCard() {
 		JPanel options = new JPanel(new DynamicGridLayout(0, 1, 0, 4));
 		options.add(ownedLabel);
 		options.add(new JLabel("How many? (e.g. 1, 500 or 10k)"));
@@ -758,10 +606,8 @@ final class GoalEditDialog
 		dropBox.addItem(OTHER_NPC);
 		dropBox.addItem(MANUAL_COUNTER);
 		List<KcOption> activities = new ArrayList<>();
-		for (HiscoreSkill skill : HiscoreSkill.values())
-		{
-			if (skill.getType() == HiscoreSkillType.BOSS || skill.getType() == HiscoreSkillType.ACTIVITY)
-			{
+		for (HiscoreSkill skill : HiscoreSkill.values()) {
+			if (skill.getType() == HiscoreSkillType.BOSS || skill.getType() == HiscoreSkillType.ACTIVITY) {
 				activities.add(new KcOption(KillCountRequirement.ActivityType.HISCORE, skill, skill.getName()));
 			}
 		}
@@ -781,21 +627,16 @@ final class GoalEditDialog
 	@Nullable
 	private DropSource prefilledDropSource;
 
-	private void prefillDropSource(@Nullable DropSource source)
-	{
-		if (source == null || !source.isValid())
-		{
+	private void prefillDropSource(@Nullable DropSource source) {
+		if (source == null || !source.isValid()) {
 			dropBox.setSelectedItem(NO_DROP_SOURCE);
 			updateDropFields();
 			return;
 		}
 		HiscoreSkill skill = source.hiscoreSkill();
-		if (skill != null)
-		{
+		if (skill != null) {
 			dropBox.setSelectedItem(new KcOption(KillCountRequirement.ActivityType.HISCORE, skill, skill.getName()));
-		}
-		else
-		{
+		} else {
 			dropBox.setSelectedItem(source.getActivityType() == KillCountRequirement.ActivityType.NPC
 				? OTHER_NPC : MANUAL_COUNTER);
 			dropNameField.setText(source.getActivityName());
@@ -807,8 +648,7 @@ final class GoalEditDialog
 	}
 
 	// Namnfältet behövs för NPC och egna räknare, raten för alla utom "None".
-	private void updateDropFields()
-	{
+	private void updateDropFields() {
 		KcOption option = (KcOption) dropBox.getSelectedItem();
 		boolean any = option != null && option != NO_DROP_SOURCE;
 		boolean needsName = any && option.getSkill() == null;
@@ -821,31 +661,24 @@ final class GoalEditDialog
 	}
 
 	@Nullable
-	private DropSource buildDropSource()
-	{
+	private DropSource buildDropSource() {
 		KcOption option = (KcOption) dropBox.getSelectedItem();
-		if (option == null || option == NO_DROP_SOURCE)
-		{
+		if (option == null || option == NO_DROP_SOURCE) {
 			return null;
 		}
 		String rateText = dropRateField.getText().trim();
 		// "1/5000" och "5000" betyder samma sak.
-		if (rateText.startsWith("1/"))
-		{
+		if (rateText.startsWith("1/")) {
 			rateText = rateText.substring(2).trim();
 		}
 		long rate = parseAmount(rateText);
-		if (rate < 1 || rate > DropSource.MAX_RATE)
-		{
+		if (rate < 1 || rate > DropSource.MAX_RATE) {
 			throw new IllegalArgumentException("Enter the drop rate as the number after \"1 in\", e.g. 5000.");
 		}
 		DropSource source;
-		if (option.getSkill() != null)
-		{
+		if (option.getSkill() != null) {
 			source = DropSource.hiscore(option.getSkill(), (int) rate);
-		}
-		else
-		{
+		} else {
 			source = option == OTHER_NPC ? DropSource.npc(dropNameField.getText(), (int) rate)
 				: DropSource.manual(dropNameField.getText(), (int) rate);
 		}
@@ -853,30 +686,26 @@ final class GoalEditDialog
 		// Samma källa och rate som förut: behåll att raten är ungefärlig och varför.
 		if (prefilledDropSource != null && prefilledDropSource.isApproximate()
 			&& prefilledDropSource.counterKey().equals(source.counterKey())
-			&& prefilledDropSource.getRate() == source.getRate())
-		{
+			&& prefilledDropSource.getRate() == source.getRate()) {
 			source = source.withApproximate(prefilledDropSource.getApproximateNote());
 		}
 		return source;
 	}
 
-	private static JPanel northAligned(JPanel panel)
-	{
+	private static JPanel northAligned(JPanel panel) {
 		JPanel wrapper = new JPanel(new BorderLayout());
 		wrapper.add(panel, BorderLayout.NORTH);
 		return wrapper;
 	}
 
-	private static JLabel hintLabel()
-	{
+	private static JLabel hintLabel() {
 		JLabel label = new JLabel(" ");
 		label.setFont(FontManager.getRunescapeSmallFont());
 		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		return label;
 	}
 
-	private void updateFields()
-	{
+	private void updateFields() {
 		GoalKind kind = (GoalKind) kindBox.getSelectedItem();
 		// Bara när ett nytt quest-mål skapas; ett befintligt mål ändras inte i efterhand.
 		questChainBox.setVisible(kind == GoalKind.QUEST && editingGoalId == null);
@@ -884,28 +713,21 @@ final class GoalEditDialog
 			? "What do you want to do?"
 			: "Optional - named after the goal if empty");
 		titleField.repaint();
-		if (kind != GoalKind.SKILL_XP)
-		{
+		if (kind != GoalKind.SKILL_XP) {
 			targetLabel.setText("Target level (" + SkillRequirement.MIN_LEVEL + "-" + SkillRequirement.MAX_LEVEL + ")");
-		}
-		else if (gainBox.isSelected())
-		{
+		} else if (gainBox.isSelected()) {
 			targetLabel.setText("XP to gain (e.g. 500k or 1.5m)");
-		}
-		else
-		{
+		} else {
 			targetLabel.setText("Target total XP (e.g. 13034431 or 13m)");
 		}
 		gainBox.setVisible(kind == GoalKind.SKILL_XP);
 
-		if (kind == GoalKind.KILL_COUNT)
-		{
+		if (kind == GoalKind.KILL_COUNT) {
 			cards.show(cardPanel, KILL_COUNT_CARD);
 			return;
 		}
 
-		if (kind.isAccountLevel())
-		{
+		if (kind.isAccountLevel()) {
 			pointsBox.setVisible(kind == GoalKind.POINTS);
 			int[] range = accountRange(kind);
 			accountTargetLabel.setText("Target " + kind.toString().toLowerCase(Locale.ROOT)
@@ -920,10 +742,8 @@ final class GoalEditDialog
 		cards.show(cardPanel, card.name());
 	}
 
-	private static int[] accountRange(GoalKind kind)
-	{
-		switch (kind)
-		{
+	private static int[] accountRange(GoalKind kind) {
+		switch (kind) {
 			case TOTAL_LEVEL:
 				return new int[]{TotalLevelRequirement.MIN, TotalLevelRequirement.MAX};
 			case COMBAT_LEVEL:
@@ -937,10 +757,8 @@ final class GoalEditDialog
 		}
 	}
 
-	private Requirement accountRequirement(GoalKind kind, int target)
-	{
-		switch (kind)
-		{
+	private Requirement accountRequirement(GoalKind kind, int target) {
+		switch (kind) {
 			case TOTAL_LEVEL:
 				return new TotalLevelRequirement(target);
 			case COMBAT_LEVEL:
@@ -955,18 +773,14 @@ final class GoalEditDialog
 	}
 
 	// Nuvarande värde räknas på samma sätt som kravet, med lägsta målet som sond.
-	private String accountCurrentText(GoalKind kind)
-	{
+	private String accountCurrentText(GoalKind kind) {
 		GoalProgress progress = accountRequirement(kind, accountRange(kind)[0]).progress(services.currentGameData());
-		if (progress == null)
-		{
-			if (kind == GoalKind.POINTS)
-			{
+		if (progress == null) {
+			if (kind == GoalKind.POINTS) {
 				// Poängen läses först när ett mål bevakar dem, så de är okända innan målet finns.
 				return "Your current points are read from the game once the goal is added.";
 			}
-			if (kind == GoalKind.COLLECTION_LOG_COUNT)
-			{
+			if (kind == GoalKind.COLLECTION_LOG_COUNT) {
 				return "Open your collection log in game once to see your current number.";
 			}
 			return "Log in to see your current " + kind.toString().toLowerCase(Locale.ROOT) + ".";
@@ -974,12 +788,10 @@ final class GoalEditDialog
 		return "You have " + QuantityFormatter.formatNumber(progress.getCurrent()) + " now.";
 	}
 
-	private void updateCurrentSkill()
-	{
+	private void updateCurrentSkill() {
 		Skill skill = (Skill) skillBox.getSelectedItem();
 		long xp = services.currentGameData().getXp(skill);
-		if (xp < 0)
-		{
+		if (xp < 0) {
 			currentSkillLabel.setText("Log in to see your current level.");
 			return;
 		}
@@ -987,11 +799,9 @@ final class GoalEditDialog
 		currentSkillLabel.setText("You are level " + level + " (" + QuantityFormatter.formatNumber(xp) + " XP).");
 	}
 
-	private void updateOwned()
-	{
+	private void updateOwned() {
 		ItemSearch.ItemOption item = itemPanel.getSelected();
-		if (item == null)
-		{
+		if (item == null) {
 			ownedLabel.setText(" ");
 			return;
 		}
@@ -1000,13 +810,10 @@ final class GoalEditDialog
 	}
 
 	// Ikonerna cachas så att listan bara ritas om en gång per föremål när bilden laddats.
-	private Icon itemIcon(int itemId)
-	{
-		return itemIcons.computeIfAbsent(itemId, id ->
-		{
+	private Icon itemIcon(int itemId) {
+		return itemIcons.computeIfAbsent(itemId, id -> {
 			AsyncBufferedImage image = services.getItemSearch().getImage(id);
-			image.onLoaded(() ->
-			{
+			image.onLoaded(() -> {
 				itemPanel.repaintList();
 				logPanel.repaintList();
 			});
@@ -1017,21 +824,18 @@ final class GoalEditDialog
 	// Drop-källan på ett collection log-mål kommer från en template och ändras inte här, men den
 	// ska finnas kvar när målet redigeras.
 	@Nullable
-	private DropSource keptDropSource(@Nullable Requirement requirement)
-	{
+	private DropSource keptDropSource(@Nullable Requirement requirement) {
 		return requirement instanceof CollectionLogItemRequirement && requirement.isSameGoal(originalRequirement)
 			? prefilledDropSource : null;
 	}
 
-	private Result toResult()
-	{
+	private Result toResult() {
 		GoalKind kind = (GoalKind) kindBox.getSelectedItem();
 		String title = titleField.getText().trim();
 		String note = noteArea.getText();
 		Requirement requirement = buildRequirement(kind, title);
 
-		if (requirement != null && services.isDuplicate(requirement, editingGoalId))
-		{
+		if (requirement != null && services.isDuplicate(requirement, editingGoalId)) {
 			throw new IllegalArgumentException("You already have this goal in your list.");
 		}
 		return new Result(title, note, requirement, aggregateBox.isSelected(), startCount(requirement),
@@ -1041,16 +845,13 @@ final class GoalEditDialog
 
 	// Ett angivet nuvarande värde som skiljer från räknarlagret, annars null.
 	@Nullable
-	private Long startCount(@Nullable Requirement requirement)
-	{
+	private Long startCount(@Nullable Requirement requirement) {
 		String text = kcCurrentField.getText().trim();
-		if (!(requirement instanceof KillCountRequirement) || text.isEmpty())
-		{
+		if (!(requirement instanceof KillCountRequirement) || text.isEmpty()) {
 			return null;
 		}
 		long value = parseAmount(text);
-		if (value < 0)
-		{
+		if (value < 0) {
 			throw new IllegalArgumentException("Enter a current count of 0 or more, or leave it empty.");
 		}
 		String key = ((KillCountRequirement) requirement).counterKey();
@@ -1058,49 +859,40 @@ final class GoalEditDialog
 	}
 
 	@Nullable
-	private Requirement buildRequirement(GoalKind kind, String title)
-	{
-		switch (kind)
-		{
-			case SKILL_LEVEL:
-			{
+	private Requirement buildRequirement(GoalKind kind, String title) {
+		switch (kind) {
+			case SKILL_LEVEL: {
 				Skill skill = (Skill) skillBox.getSelectedItem();
 				SkillRequirement requirement = SkillRequirement.level(skill, parseLevel(targetField.getText().trim()));
 				rejectIfReached(requirement, "You already have level " + requirement.getTarget() + " " + skill.getName() + ".");
 				return requirement;
 			}
-			case SKILL_XP:
-			{
+			case SKILL_XP: {
 				Skill skill = (Skill) skillBox.getSelectedItem();
 				long amount = parseXp(targetField.getText().trim());
-				if (gainBox.isSelected())
-				{
+				if (gainBox.isSelected()) {
 					return buildGain(skill, amount);
 				}
 				SkillRequirement requirement = SkillRequirement.xp(skill, amount);
 				rejectIfReached(requirement, "You already have that much " + skill.getName() + " XP.");
 				return requirement;
 			}
-			case ITEM:
-			{
+			case ITEM: {
 				ItemSearch.ItemOption item = requireSelected(itemPanel, "Search for an item and pick it in the list.");
 				ItemRequirement requirement = new ItemRequirement(item.getId(), item.getName(),
 					parseQuantity(quantityField.getText().trim()), variantsBox.isSelected());
 				// Motsvarigheter från en template behålls när samma föremål redigeras.
 				if (originalRequirement instanceof ItemRequirement
-					&& ((ItemRequirement) originalRequirement).getItemId() == item.getId())
-				{
+					&& ((ItemRequirement) originalRequirement).getItemId() == item.getId()) {
 					requirement = requirement.withCountsAlso(((ItemRequirement) originalRequirement).getCountsAlso());
 				}
 				return requirement;
 			}
-			case QUEST:
-			{
+			case QUEST: {
 				QuestOption quest = requireSelected(questPanel, "Pick a quest in the list.");
 				return new QuestRequirement(quest.getId(), quest.getName());
 			}
-			case DIARY:
-			{
+			case DIARY: {
 				DiaryOption diary = requireSelected(diaryPanel, "Pick a diary in the list.");
 				return new DiaryRequirement(diary.getArea(), diary.getTier());
 			}
@@ -1108,19 +900,16 @@ final class GoalEditDialog
 			case COMBAT_LEVEL:
 			case QUEST_POINTS:
 			case POINTS:
-			case COLLECTION_LOG_COUNT:
-			{
+			case COLLECTION_LOG_COUNT: {
 				// Ett redan uppnått mål är tillåtet; det bockas av med ungefärligt datum.
 				int[] range = accountRange(kind);
 				return accountRequirement(kind, parseInRange(accountTargetField.getText().trim(), range[0], range[1],
 					kind.toString().toLowerCase(Locale.ROOT)));
 			}
-			case KILL_COUNT:
-			{
+			case KILL_COUNT: {
 				KcOption option = requireSelected(kcPanel, "Pick a boss or activity, \"Other NPC\" or \"Manual counter\".");
 				int target = parseInRange(kcTargetField.getText().trim(), 1, KillCountRequirement.MAX_TARGET, "target");
-				switch (option.getType())
-				{
+				switch (option.getType()) {
 					case NPC:
 						return KillCountRequirement.npc(kcNameField.getText(), target);
 					case MANUAL:
@@ -1129,49 +918,40 @@ final class GoalEditDialog
 						return KillCountRequirement.hiscore(option.getSkill(), target);
 				}
 			}
-			case COLLECTION_LOG_ITEM:
-			{
+			case COLLECTION_LOG_ITEM: {
 				CollectionLogStructure.LogItem item = requireSelected(logPanel, "Pick an item in the list.");
 				return new CollectionLogItemRequirement(item.getId(), item.getName());
 			}
-			case COMBAT_ACHIEVEMENT:
-			{
+			case COMBAT_ACHIEVEMENT: {
 				CombatAchievementCatalog.Task task = requireSelected(caPanel, "Pick a task in the list.");
 				return new CombatAchievementRequirement(task.getId(), task.getName(), task.getTier());
 			}
 			case MANUAL:
 			default:
-				if (title.isEmpty())
-				{
+				if (title.isEmpty()) {
 					throw new IllegalArgumentException("Give the goal a title, e.g. \"Get a Fire cape\".");
 				}
 				return null;
 		}
 	}
 
-	private SkillRequirement buildGain(Skill skill, long gain)
-	{
+	private SkillRequirement buildGain(Skill skill, long gain) {
 		// Vid redigering behålls startpunkten om det redan var ett XP-gain-mål i samma skill,
 		// annars räknas det från spelarens XP just nu.
 		long startXp;
 		if (originalRequirement instanceof SkillRequirement
 			&& ((SkillRequirement) originalRequirement).getMode() == SkillRequirement.Mode.XP_GAIN
-			&& ((SkillRequirement) originalRequirement).getSkill() == skill)
-		{
+			&& ((SkillRequirement) originalRequirement).getSkill() == skill) {
 			startXp = ((SkillRequirement) originalRequirement).getStartXp();
-		}
-		else
-		{
+		} else {
 			startXp = services.currentGameData().getXp(skill);
-			if (startXp < 0)
-			{
+			if (startXp < 0) {
 				throw new IllegalArgumentException("Log in first, so the goal can start from your current "
 					+ skill.getName() + " XP.");
 			}
 		}
 
-		if (startXp + gain > SkillRequirement.MAX_XP)
-		{
+		if (startXp + gain > SkillRequirement.MAX_XP) {
 			throw new IllegalArgumentException("You can gain at most "
 				+ QuantityFormatter.formatNumber(SkillRequirement.MAX_XP - startXp) + " more " + skill.getName() + " XP.");
 		}
@@ -1181,49 +961,38 @@ final class GoalEditDialog
 	}
 
 	// Ett skill-mål som redan är nått vore klart direkt, så det stoppas med en vänlig förklaring.
-	private void rejectIfReached(SkillRequirement requirement, String message)
-	{
-		if (requirement.equals(originalRequirement))
-		{
+	private void rejectIfReached(SkillRequirement requirement, String message) {
+		if (requirement.equals(originalRequirement)) {
 			return;
 		}
 		GameData data = services.currentGameData();
-		if (data.getXp(requirement.getSkill()) >= requirement.targetXp())
-		{
+		if (data.getXp(requirement.getSkill()) >= requirement.targetXp()) {
 			throw new IllegalArgumentException(message);
 		}
 	}
 
-	private static <T> T requireSelected(SearchPanel<T> panel, String message)
-	{
+	private static <T> T requireSelected(SearchPanel<T> panel, String message) {
 		T selected = panel.getSelected();
-		if (selected == null)
-		{
+		if (selected == null) {
 			throw new IllegalArgumentException(message);
 		}
 		return selected;
 	}
 
-	private void searchQuests(String query, Consumer<List<QuestOption>> callback)
-	{
+	private void searchQuests(String query, Consumer<List<QuestOption>> callback) {
 		callback.accept(filterQuests(status, query));
 	}
 
-	private void searchDiaries(String query, Consumer<List<DiaryOption>> callback)
-	{
+	private void searchDiaries(String query, Consumer<List<DiaryOption>> callback) {
 		callback.accept(filterDiaries(status, query));
 	}
 
-	private void searchCombatAchievements(String query, Consumer<List<CombatAchievementCatalog.Task>> callback)
-	{
+	private void searchCombatAchievements(String query, Consumer<List<CombatAchievementCatalog.Task>> callback) {
 		CompletionStatus current = status;
-		services.getCombatAchievements().search(query, MAX_LIST_RESULTS, tasks ->
-		{
+		services.getCombatAchievements().search(query, MAX_LIST_RESULTS, tasks -> {
 			List<CombatAchievementCatalog.Task> remaining = new ArrayList<>();
-			for (CombatAchievementCatalog.Task task : tasks)
-			{
-				if (!current.isAlreadyComplete(new CombatAchievementRequirement(task.getId(), task.getName(), task.getTier())))
-				{
+			for (CombatAchievementCatalog.Task task : tasks) {
+				if (!current.isAlreadyComplete(new CombatAchievementRequirement(task.getId(), task.getName(), task.getTier()))) {
 					remaining.add(task);
 				}
 			}
@@ -1231,8 +1000,7 @@ final class GoalEditDialog
 		});
 	}
 
-	private void searchCollectionLog(String query, Consumer<List<CollectionLogStructure.LogItem>> callback)
-	{
+	private void searchCollectionLog(String query, Consumer<List<CollectionLogStructure.LogItem>> callback) {
 		callback.accept(filterCollectionLog(logItems, services.currentGameData(), query));
 	}
 
@@ -1240,18 +1008,14 @@ final class GoalEditDialog
 	 * Föremål som inte redan finns i loggen, på namn eller på någon av sidorna de står på.
 	 */
 	static List<CollectionLogStructure.LogItem> filterCollectionLog(List<CollectionLogStructure.LogItem> items,
-		GameData data, String query)
-	{
+		GameData data, String query) {
 		List<CollectionLogStructure.LogItem> remaining = new ArrayList<>();
-		for (CollectionLogStructure.LogItem item : items)
-		{
-			if (!Boolean.TRUE.equals(data.isCollectionLogged(item.getId())))
-			{
+		for (CollectionLogStructure.LogItem item : items) {
+			if (!Boolean.TRUE.equals(data.isCollectionLogged(item.getId()))) {
 				remaining.add(item);
 			}
 		}
-		return SearchRanking.rank(remaining, item ->
-		{
+		return SearchRanking.rank(remaining, item -> {
 			StringBuilder text = new StringBuilder(item.getName());
 			item.getPages().forEach(page -> text.append(" (").append(page.getName()).append(')'));
 			return text.toString();
@@ -1261,16 +1025,13 @@ final class GoalEditDialog
 	/**
 	 * Quests som inte är klara, i bokstavsordning (påbörjade markeras).
 	 */
-	static List<QuestOption> filterQuests(CompletionStatus status, String query)
-	{
+	static List<QuestOption> filterQuests(CompletionStatus status, String query) {
 		List<QuestOption> all = new ArrayList<>();
 		AchievementTracker.questsById().values().stream()
-			.sorted(Comparator.comparing(net.runelite.api.Quest::getName))
-			.forEach(quest ->
-			{
+			.sorted(Comparator.comparing(Quest::getName))
+			.forEach(quest -> {
 				QuestState state = status.getQuestState(quest.getId());
-				if (state != QuestState.FINISHED)
-				{
+				if (state != QuestState.FINISHED) {
 					all.add(new QuestOption(quest.getId(), quest.getName(), state == QuestState.IN_PROGRESS));
 				}
 			});
@@ -1280,15 +1041,11 @@ final class GoalEditDialog
 	/**
 	 * Diary-nivåer som inte är klara, område för område.
 	 */
-	static List<DiaryOption> filterDiaries(CompletionStatus status, String query)
-	{
+	static List<DiaryOption> filterDiaries(CompletionStatus status, String query) {
 		List<DiaryOption> all = new ArrayList<>();
-		for (DiaryArea area : DiaryArea.values())
-		{
-			for (DiaryTier tier : DiaryTier.values())
-			{
-				if (!status.isAlreadyComplete(new DiaryRequirement(area, tier)))
-				{
+		for (DiaryArea area : DiaryArea.values()) {
+			for (DiaryTier tier : DiaryTier.values()) {
+				if (!status.isAlreadyComplete(new DiaryRequirement(area, tier))) {
 					all.add(new DiaryOption(area, tier));
 				}
 			}
@@ -1296,56 +1053,42 @@ final class GoalEditDialog
 		return SearchRanking.rank(all, DiaryOption::toString, query, MAX_LIST_RESULTS);
 	}
 
-	static int parseInRange(String text, int min, int max, String what)
-	{
-		try
-		{
+	static int parseInRange(String text, int min, int max, String what) {
+		try {
 			long value = parseAmount(text);
-			if (value >= min && value <= max)
-			{
+			if (value >= min && value <= max) {
 				return (int) value;
 			}
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			// Faller igenom till meddelandet nedan.
 		}
 		throw new IllegalArgumentException("Enter a " + what + " between " + min + " and " + max + ".");
 	}
 
-	static int parseLevel(String text)
-	{
-		try
-		{
+	static int parseLevel(String text) {
+		try {
 			int level = Integer.parseInt(text);
-			if (level >= SkillRequirement.MIN_LEVEL && level <= SkillRequirement.MAX_LEVEL)
-			{
+			if (level >= SkillRequirement.MIN_LEVEL && level <= SkillRequirement.MAX_LEVEL) {
 				return level;
 			}
-		}
-		catch (NumberFormatException e)
-		{
+		} catch (NumberFormatException e) {
 			// Faller igenom till felmeddelandet nedan.
 		}
 		throw new IllegalArgumentException("Enter a level between " + SkillRequirement.MIN_LEVEL
 			+ " and " + SkillRequirement.MAX_LEVEL + ".");
 	}
 
-	static long parseXp(String text)
-	{
+	static long parseXp(String text) {
 		long xp = parseAmount(text);
-		if (xp >= 1 && xp <= SkillRequirement.MAX_XP)
-		{
+		if (xp >= 1 && xp <= SkillRequirement.MAX_XP) {
 			return xp;
 		}
 		throw new IllegalArgumentException("Enter an XP amount between 1 and 200m.");
 	}
 
-	static long parseQuantity(String text)
-	{
+	static long parseQuantity(String text) {
 		long quantity = parseAmount(text);
-		if (quantity >= 1 && quantity <= ItemRequirement.MAX_QUANTITY)
-		{
+		if (quantity >= 1 && quantity <= ItemRequirement.MAX_QUANTITY) {
 			return quantity;
 		}
 		throw new IllegalArgumentException("Enter a quantity between 1 and "
@@ -1353,47 +1096,36 @@ final class GoalEditDialog
 	}
 
 	// Klientens parser förstår både "13,034,431" och förkortningar som "13m"; -1 vid fel.
-	private static long parseAmount(String text)
-	{
-		try
-		{
+	private static long parseAmount(String text) {
+		try {
 			return QuantityFormatter.parseQuantity(text.replace(",", "").replace(" ", ""));
-		}
-		catch (ParseException | NumberFormatException e)
-		{
+		} catch (ParseException | NumberFormatException e) {
 			return -1;
 		}
 	}
 
-	private static Skill[] trackableSkills()
-	{
+	private static Skill[] trackableSkills() {
 		List<Skill> skills = new ArrayList<>();
-		for (Skill skill : Skill.values())
-		{
-			if (SkillTracker.isTrackable(skill))
-			{
+		for (Skill skill : Skill.values()) {
+			if (SkillTracker.isTrackable(skill)) {
 				skills.add(skill);
 			}
 		}
 		return skills.toArray(new Skill[0]);
 	}
 
-	private static final class FocusOnShow implements AncestorListener
-	{
+	private static final class FocusOnShow implements AncestorListener {
 		@Override
-		public void ancestorAdded(AncestorEvent event)
-		{
+		public void ancestorAdded(AncestorEvent event) {
 			event.getComponent().requestFocusInWindow();
 		}
 
 		@Override
-		public void ancestorRemoved(AncestorEvent event)
-		{
+		public void ancestorRemoved(AncestorEvent event) {
 		}
 
 		@Override
-		public void ancestorMoved(AncestorEvent event)
-		{
+		public void ancestorMoved(AncestorEvent event) {
 		}
 	}
 }

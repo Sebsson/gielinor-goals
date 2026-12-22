@@ -24,10 +24,7 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.ItemRequirement;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.StorageType;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -35,18 +32,15 @@ import javax.annotation.Nullable;
 /**
  * Texthjälp som delas av panelen, kartan och dialogerna.
  */
-final class UiText
-{
-	private UiText()
-	{
+final class UiText {
+	private UiText() {
 	}
 
 	/**
 	 * Tips om hur målets progress blir känd, eller null om den är det eller målet är klart.
 	 */
 	@Nullable
-	static String unknownHint(Goal goal, @Nullable GoalProgress progress)
-	{
+	static String unknownHint(Goal goal, @Nullable GoalProgress progress) {
 		return goal.getRequirement() == null || progress != null || goal.isCompleted()
 			? null : goal.getRequirement().unknownHint();
 	}
@@ -56,34 +50,26 @@ final class UiText
 	 * räknas rätt, som HTML med en inledande radbrytning per tips. Tom om det inte finns något.
 	 */
 	static String readHintsHtml(Goal goal, @Nullable GoalProgress progress, Set<String> knownStorages,
-		Set<String> storagesWithoutCheck)
-	{
+		Set<String> storagesWithoutCheck) {
 		StringBuilder html = new StringBuilder();
-		if (goal.getRequirement() instanceof ItemRequirement && !goal.isCompleted())
-		{
+		if (goal.getRequirement() instanceof ItemRequirement && !goal.isCompleted()) {
 			// Innehållet kan bara läsas när spelaren själv kontrollerar förvaringen (D22); är det känt behövs inget (D44).
-			for (StorageType storage : StorageType.holding(((ItemRequirement) goal.getRequirement()).countedItemIds()))
-			{
-				if (knownStorages.contains(storage.name()))
-				{
+			for (StorageType storage : StorageType.holding(((ItemRequirement) goal.getRequirement()).countedItemIds())) {
+				if (knownStorages.contains(storage.name())) {
 					continue;
 				}
-				if (storagesWithoutCheck.contains(storage.name()))
-				{
+				if (storagesWithoutCheck.contains(storage.name())) {
 					// Forestry basket saknar Check; en tömning gör innehållet känt (D46).
 					html.append("<br><i>Empty your forestry basket once (View &gt; Empty basket) to count what"
 						+ " it gathers.</i>");
-				}
-				else
-				{
+				} else {
 					html.append("<br><i>Use Check on your ").append(storage.getLabel())
 						.append(" to count what is in it.</i>");
 				}
 			}
 		}
 		String hint = unknownHint(goal, progress);
-		if (hint != null)
-		{
+		if (hint != null) {
 			html.append("<br><i>").append(escapeHtml(hint).replace("\n", "<br>")).append("</i>");
 		}
 		return html.toString();
@@ -92,8 +78,7 @@ final class UiText
 	/**
 	 * Användarens text får inte tolkas som HTML i en JLabel.
 	 */
-	static String escapeHtml(String text)
-	{
+	static String escapeHtml(String text) {
 		return text.replace("&", "&amp;")
 			.replace("<", "&lt;")
 			.replace(">", "&gt;")
@@ -104,10 +89,8 @@ final class UiText
 	 * Var en räknares värde kommer ifrån, t.ex. "From chat, 2 minutes ago", eller att det
 	 * inte är känt än.
 	 */
-	static String counterSource(@Nullable ActivityCounters.Counter counter)
-	{
-		if (counter == null)
-		{
+	static String counterSource(@Nullable ActivityCounters.Counter counter) {
+		if (counter == null) {
 			return "Count not known yet";
 		}
 		return "From " + counter.getSource().getLabel() + ", "

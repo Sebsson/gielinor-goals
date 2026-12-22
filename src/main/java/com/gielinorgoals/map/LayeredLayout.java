@@ -25,13 +25,7 @@
 package com.gielinorgoals.map;
 
 import com.gielinorgoals.model.Goal;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Lagerlayout för en DAG, en förenklad Sugiyama:
@@ -46,8 +40,7 @@ import java.util.Map;
  * Kanter över flera lager får inga dummy-noder; kartan ritar dem som kurvor. Allt är
  * deterministiskt: samma graf ger samma koordinater.
  */
-public final class LayeredLayout
-{
+public final class LayeredLayout {
 	public static final double NODE_WIDTH = 190;
 	public static final double NODE_HEIGHT = 54;
 	public static final double H_GAP = 26;
@@ -62,18 +55,15 @@ public final class LayeredLayout
 	private final List<List<String>> layers = new ArrayList<>();
 	private final Map<String, Double> x = new HashMap<>();
 
-	private LayeredLayout(MapGraph graph)
-	{
+	private LayeredLayout(MapGraph graph) {
 		this.graph = graph;
 		List<Goal> nodes = graph.getNodes();
-		for (int i = 0; i < nodes.size(); i++)
-		{
+		for (int i = 0; i < nodes.size(); i++) {
 			index.put(nodes.get(i).getId(), i);
 		}
 	}
 
-	public static MapLayout compute(MapGraph graph)
-	{
+	public static MapLayout compute(MapGraph graph) {
 		LayeredLayout layout = new LayeredLayout(graph);
 		layout.assignLayers();
 		layout.orderLayers();
@@ -82,70 +72,54 @@ public final class LayeredLayout
 	}
 
 	// Kahn i upptäcktsordning: varje nod får lagret efter sin djupaste förälder.
-	private void assignLayers()
-	{
+	private void assignLayers() {
 		Map<String, Integer> remaining = new HashMap<>();
 		Deque<String> ready = new ArrayDeque<>();
-		for (Goal goal : graph.getNodes())
-		{
+		for (Goal goal : graph.getNodes()) {
 			int parents = graph.parentsOf(goal.getId()).size();
 			remaining.put(goal.getId(), parents);
 			layerOf.put(goal.getId(), 0);
-			if (parents == 0)
-			{
+			if (parents == 0) {
 				ready.add(goal.getId());
 			}
 		}
-		while (!ready.isEmpty())
-		{
+		while (!ready.isEmpty()) {
 			String id = ready.poll();
 			int layer = layerOf.get(id);
-			for (String child : graph.childrenOf(id))
-			{
+			for (String child : graph.childrenOf(id)) {
 				layerOf.put(child, Math.max(layerOf.get(child), layer + 1));
-				if (remaining.merge(child, -1, Integer::sum) == 0)
-				{
+				if (remaining.merge(child, -1, Integer::sum) == 0) {
 					ready.add(child);
 				}
 			}
 		}
 
 		// Startordning inom lagren: upptäcktsordningen.
-		for (Goal goal : graph.getNodes())
-		{
+		for (Goal goal : graph.getNodes()) {
 			int layer = layerOf.get(goal.getId());
-			while (layers.size() <= layer)
-			{
+			while (layers.size() <= layer) {
 				layers.add(new ArrayList<>());
 			}
 			layers.get(layer).add(goal.getId());
 		}
 	}
 
-	private void orderLayers()
-	{
+	private void orderLayers() {
 		List<List<String>> best = copy(layers);
 		long bestCrossings = crossings();
-		for (int sweep = 0; sweep < ORDER_SWEEPS && bestCrossings > 0; sweep++)
-		{
+		for (int sweep = 0; sweep < ORDER_SWEEPS && bestCrossings > 0; sweep++) {
 			boolean down = sweep % 2 == 0;
-			if (down)
-			{
-				for (int l = 1; l < layers.size(); l++)
-				{
+			if (down) {
+				for (int l = 1; l < layers.size(); l++) {
 					sortByBarycenter(l, true);
 				}
-			}
-			else
-			{
-				for (int l = layers.size() - 2; l >= 0; l--)
-				{
+			} else {
+				for (int l = layers.size() - 2; l >= 0; l--) {
 					sortByBarycenter(l, false);
 				}
 			}
 			long now = crossings();
-			if (now < bestCrossings)
-			{
+			if (now < bestCrossings) {
 				bestCrossings = now;
 				best = copy(layers);
 			}
@@ -156,22 +130,18 @@ public final class LayeredLayout
 
 	// Medelpositionen hos grannarna i alla andra lager, centrerad per lager så att lager
 	// med olika bredd går att jämföra. Utan grannar behåller noden sin plats.
-	private void sortByBarycenter(int layer, boolean useParents)
-	{
+	private void sortByBarycenter(int layer, boolean useParents) {
 		List<String> nodes = layers.get(layer);
 		Map<String, Double> centered = centeredPositions();
 		Map<String, Double> key = new HashMap<>();
-		for (String id : nodes)
-		{
+		for (String id : nodes) {
 			List<String> neighbours = useParents ? graph.parentsOf(id) : graph.childrenOf(id);
-			if (neighbours.isEmpty())
-			{
+			if (neighbours.isEmpty()) {
 				key.put(id, centered.get(id));
 				continue;
 			}
 			double sum = 0;
-			for (String neighbour : neighbours)
-			{
+			for (String neighbour : neighbours) {
 				sum += centered.get(neighbour);
 			}
 			key.put(id, sum / neighbours.size());
@@ -181,25 +151,20 @@ public final class LayeredLayout
 		nodes.sort(Comparator.<String>comparingDouble(key::get).thenComparingInt(before::get));
 	}
 
-	private Map<String, Double> centeredPositions()
-	{
+	private Map<String, Double> centeredPositions() {
 		Map<String, Double> centered = new HashMap<>();
-		for (List<String> layer : layers)
-		{
+		for (List<String> layer : layers) {
 			double middle = (layer.size() - 1) / 2.0;
-			for (int i = 0; i < layer.size(); i++)
-			{
+			for (int i = 0; i < layer.size(); i++) {
 				centered.put(layer.get(i), i - middle);
 			}
 		}
 		return centered;
 	}
 
-	private static Map<String, Integer> positions(List<String> layer)
-	{
+	private static Map<String, Integer> positions(List<String> layer) {
 		Map<String, Integer> positions = new HashMap<>();
-		for (int i = 0; i < layer.size(); i++)
-		{
+		for (int i = 0; i < layer.size(); i++) {
 			positions.put(layer.get(i), i);
 		}
 		return positions;
@@ -207,28 +172,21 @@ public final class LayeredLayout
 
 	// Korsningar mellan kanter som börjar i samma lager; kanter över flera lager räknas
 	// med sin slutposition, vilket räcker som mått för att jämföra ordningar.
-	private long crossings()
-	{
+	private long crossings() {
 		Map<String, Double> centered = centeredPositions();
 		long total = 0;
-		for (List<String> layer : layers)
-		{
+		for (List<String> layer : layers) {
 			List<double[]> edges = new ArrayList<>();
-			for (String from : layer)
-			{
-				for (String to : graph.childrenOf(from))
-				{
+			for (String from : layer) {
+				for (String to : graph.childrenOf(from)) {
 					edges.add(new double[]{centered.get(from), centered.get(to), layerOf.get(to)});
 				}
 			}
-			for (int i = 0; i < edges.size(); i++)
-			{
-				for (int j = i + 1; j < edges.size(); j++)
-				{
+			for (int i = 0; i < edges.size(); i++) {
+				for (int j = i + 1; j < edges.size(); j++) {
 					double[] a = edges.get(i);
 					double[] b = edges.get(j);
-					if (a[2] == b[2] && (a[0] - b[0]) * (a[1] - b[1]) < 0)
-					{
+					if (a[2] == b[2] && (a[0] - b[0]) * (a[1] - b[1]) < 0) {
 						total++;
 					}
 				}
@@ -237,26 +195,20 @@ public final class LayeredLayout
 		return total;
 	}
 
-	private void assignX()
-	{
+	private void assignX() {
 		double pitch = NODE_WIDTH + H_GAP;
-		for (List<String> layer : layers)
-		{
+		for (List<String> layer : layers) {
 			double middle = (layer.size() - 1) / 2.0;
-			for (int i = 0; i < layer.size(); i++)
-			{
+			for (int i = 0; i < layer.size(); i++) {
 				x.put(layer.get(i), (i - middle) * pitch);
 			}
 		}
-		for (int pass = 0; pass < POSITION_PASSES; pass++)
-		{
-			for (int l = 1; l < layers.size(); l++)
-			{
+		for (int pass = 0; pass < POSITION_PASSES; pass++) {
+			for (int l = 1; l < layers.size(); l++) {
 				place(layers.get(l), true, pitch);
 			}
 			// Sista svepet går uppåt, så att föräldrar hamnar centrerade över sina barn.
-			for (int l = layers.size() - 2; l >= 0; l--)
-			{
+			for (int l = layers.size() - 2; l >= 0; l--) {
 				place(layers.get(l), false, pitch);
 			}
 		}
@@ -264,65 +216,53 @@ public final class LayeredLayout
 
 	// Flyttar noderna mot sina grannars mitt men behåller ordningen och minsta avståndet;
 	// hela lagret förskjuts sedan så att avvikelsen från önskat läge blir noll i snitt.
-	private void place(List<String> layer, boolean towardsParents, double pitch)
-	{
+	private void place(List<String> layer, boolean towardsParents, double pitch) {
 		double[] desired = new double[layer.size()];
-		for (int i = 0; i < layer.size(); i++)
-		{
+		for (int i = 0; i < layer.size(); i++) {
 			String id = layer.get(i);
 			List<String> neighbours = towardsParents ? graph.parentsOf(id) : graph.childrenOf(id);
-			if (neighbours.isEmpty())
-			{
+			if (neighbours.isEmpty()) {
 				desired[i] = x.get(id);
 				continue;
 			}
 			double sum = 0;
-			for (String neighbour : neighbours)
-			{
+			for (String neighbour : neighbours) {
 				sum += x.get(neighbour);
 			}
 			desired[i] = sum / neighbours.size();
 		}
 
 		double[] placed = new double[layer.size()];
-		for (int i = 0; i < layer.size(); i++)
-		{
+		for (int i = 0; i < layer.size(); i++) {
 			placed[i] = i == 0 ? desired[i] : Math.max(desired[i], placed[i - 1] + pitch);
 		}
 		double shift = 0;
-		for (int i = 0; i < layer.size(); i++)
-		{
+		for (int i = 0; i < layer.size(); i++) {
 			shift += desired[i] - placed[i];
 		}
 		shift /= Math.max(1, layer.size());
-		for (int i = 0; i < layer.size(); i++)
-		{
+		for (int i = 0; i < layer.size(); i++) {
 			x.put(layer.get(i), placed[i] + shift);
 		}
 	}
 
-	private MapLayout result()
-	{
+	private MapLayout result() {
 		double minX = Double.MAX_VALUE;
 		double maxX = -Double.MAX_VALUE;
-		for (double value : x.values())
-		{
+		for (double value : x.values()) {
 			minX = Math.min(minX, value);
 			maxX = Math.max(maxX, value);
 		}
-		if (x.isEmpty())
-		{
+		if (x.isEmpty()) {
 			minX = 0;
 			maxX = 0;
 		}
 
 		List<MapLayout.Node> nodes = new ArrayList<>();
 		Map<String, MapLayout.Node> byId = new HashMap<>();
-		for (int l = 0; l < layers.size(); l++)
-		{
+		for (int l = 0; l < layers.size(); l++) {
 			List<String> layer = layers.get(l);
-			for (int i = 0; i < layer.size(); i++)
-			{
+			for (int i = 0; i < layer.size(); i++) {
 				String id = layer.get(i);
 				MapLayout.Node node = new MapLayout.Node(id, round(x.get(id) - minX), l * (NODE_HEIGHT + V_GAP),
 					NODE_WIDTH, NODE_HEIGHT, l, i);
@@ -332,11 +272,9 @@ public final class LayeredLayout
 		}
 
 		List<MapLayout.Edge> edges = new ArrayList<>();
-		for (Goal goal : graph.getNodes())
-		{
+		for (Goal goal : graph.getNodes()) {
 			MapLayout.Node from = byId.get(goal.getId());
-			for (String childId : graph.childrenOf(goal.getId()))
-			{
+			for (String childId : graph.childrenOf(goal.getId())) {
 				MapLayout.Node to = byId.get(childId);
 				edges.add(new MapLayout.Edge(from.getGoalId(), to.getGoalId(), from.centerX(), from.getY() + from.getHeight(),
 					to.centerX(), to.getY(), to.getLayer() - from.getLayer()));
@@ -349,13 +287,11 @@ public final class LayeredLayout
 	}
 
 	// Hela pixlar ger skarpa kanter och gör jämförelser i tester exakta.
-	private static double round(double value)
-	{
+	private static double round(double value) {
 		return Math.round(value);
 	}
 
-	private static List<List<String>> copy(List<List<String>> layers)
-	{
+	private static List<List<String>> copy(List<List<String>> layers) {
 		List<List<String>> copy = new ArrayList<>();
 		layers.forEach(layer -> copy.add(new ArrayList<>(layer)));
 		return copy;

@@ -24,19 +24,13 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GielinorGoalsConfig;
-import com.gielinorgoals.PopupLevel;
-import com.gielinorgoals.model.CompletionFilter;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.Requirement;
+import com.gielinorgoals.*;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.InitialSync;
 import java.awt.image.BufferedImage;
 import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import java.util.function.*;
+import javax.inject.*;
 
 /**
  * Gör om automatiskt klarade mål till popup-notiser: filtrerar bort delmål vars
@@ -45,8 +39,7 @@ import javax.inject.Singleton;
  * offline bara bockas av utan popup.
  */
 @Singleton
-public class GoalCompletionNotifier
-{
+public class GoalCompletionNotifier {
 	private final GielinorGoalsConfig config;
 	private final NotificationQueue queue;
 	private final BiConsumer<Requirement, Consumer<BufferedImage>> iconLoader;
@@ -54,64 +47,54 @@ public class GoalCompletionNotifier
 
 	@Inject
 	GoalCompletionNotifier(GielinorGoalsConfig config, NotificationQueue queue, GoalIcons icons,
-		InitialSync initialSync)
-	{
+		InitialSync initialSync) {
 		this(config, queue, icons::loadImage, initialSync);
 	}
 
 	GoalCompletionNotifier(GielinorGoalsConfig config, NotificationQueue queue,
-		BiConsumer<Requirement, Consumer<BufferedImage>> iconLoader, InitialSync initialSync)
-	{
+		BiConsumer<Requirement, Consumer<BufferedImage>> iconLoader, InitialSync initialSync) {
 		this.config = config;
 		this.queue = queue;
 		this.iconLoader = iconLoader;
 		this.initialSync = initialSync;
 	}
 
-	public void clear()
-	{
+	public void clear() {
 		queue.clear();
 	}
 
 	/**
 	 * Mål som bockats av automatiskt (aldrig manuella bockar). Körs på EDT.
 	 */
-	public void onAutoCompleted(GoalTree tree, List<Goal> completed)
-	{
+	public void onAutoCompleted(GoalTree tree, List<Goal> completed) {
 		PopupLevel level = config.popupLevel();
-		if (level == PopupLevel.OFF || completed.isEmpty() || initialSync.isActive())
-		{
+		if (level == PopupLevel.OFF || completed.isEmpty() || initialSync.isActive()) {
 			return;
 		}
 
 		long holdMs = config.popupDuration() * 1000L;
 		boolean sound = config.soundEnabled();
-		for (CompletionFilter.Entry entry : CompletionFilter.filter(tree, completed, level == PopupLevel.ROOTS_ONLY))
-		{
+		for (CompletionFilter.Entry entry : CompletionFilter.filter(tree, completed, level == PopupLevel.ROOTS_ONLY)) {
 			queue.offer(toNotice(entry, holdMs, sound));
 		}
 	}
 
-	private PopupNotice toNotice(CompletionFilter.Entry entry, long holdMs, boolean sound)
-	{
+	private PopupNotice toNotice(CompletionFilter.Entry entry, long holdMs, boolean sound) {
 		Goal goal = entry.getGoal();
 		String name = goal.getDisplayTitle();
-		if (entry.getHiddenDescendants() > 0)
-		{
+		if (entry.getHiddenDescendants() > 0) {
 			name += " (+" + entry.getHiddenDescendants()
 				+ (entry.getHiddenDescendants() == 1 ? " sub-goal)" : " sub-goals)");
 		}
 
 		String detail = null;
-		if (entry.getOpenParent() != null)
-		{
+		if (entry.getOpenParent() != null) {
 			detail = entry.getParentDone() + "/" + entry.getParentTotal() + " sub-goals done in "
 				+ entry.getOpenParent().getDisplayTitle();
 		}
 
 		int soundId = PopupNotice.NO_SOUND;
-		if (sound)
-		{
+		if (sound) {
 			soundId = (entry.isRoot() ? config.rootGoalSound() : config.goalSound()).getSoundId();
 		}
 
@@ -119,8 +102,7 @@ public class GoalCompletionNotifier
 		PopupNotice notice = new PopupNotice("Goal completed!", name, detail, requirement != null,
 			entry.isRoot(), soundId, holdMs);
 		notice.setGoalId(goal.getId());
-		if (requirement != null)
-		{
+		if (requirement != null) {
 			iconLoader.accept(requirement, notice::setIcon);
 		}
 		return notice;

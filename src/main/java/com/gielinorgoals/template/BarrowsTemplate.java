@@ -24,13 +24,9 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.ItemRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
+import lombok.*;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.hiscore.HiscoreSkill;
@@ -45,25 +41,16 @@ import net.runelite.client.hiscore.HiscoreSkill;
  * Nature Spirit för Mort Myre och påbörjad His Faithful Servants för att gräva i kryptorna. Delarnas namn är wikins;
  * item-id är gameval-konstanterna (wikins sidor visar inga id).
  */
-public class BarrowsTemplate implements GoalTemplate
-{
+public class BarrowsTemplate extends GeneratedTemplate {
 	// Chans för en viss del per kista med alla sex bröder, enligt wikin.
 	static final int RATE_PER_PIECE = 350;
 
-	private static final class Brother
-	{
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	private static final class Brother {
 		final String key;
 		final String name;
 		final int[] items;
 		final String[] names;
-
-		Brother(String key, String name, int[] items, String[] names)
-		{
-			this.key = key;
-			this.name = name;
-			this.items = items;
-			this.names = names;
-		}
 	}
 
 	private static final List<Brother> BROTHERS = List.of(
@@ -86,92 +73,38 @@ public class BarrowsTemplate implements GoalTemplate
 			new int[]{ItemID.BARROWS_VERAC_HEAD, ItemID.BARROWS_VERAC_BODY, ItemID.BARROWS_VERAC_LEGS, ItemID.BARROWS_VERAC_WEAPON},
 			new String[]{"Verac's helm", "Verac's brassard", "Verac's plateskirt", "Verac's flail"}));
 
-	static final TemplateParameter BROTHER = TemplateParameter.choice("brother", "Brother", options(), "AHRIM");
+	static final TemplateParameter BROTHER = TemplateParameter.choice("brother", "Brother", TemplateParameter.options(BROTHERS, brother -> brother.key, brother -> brother.name), "AHRIM");
 
-	private static List<TemplateParameter.Option> options()
-	{
-		List<TemplateParameter.Option> options = new ArrayList<>();
-		for (Brother brother : BROTHERS)
-		{
-			options.add(new TemplateParameter.Option(brother.key, brother.name));
-		}
-		return options;
+	public BarrowsTemplate() {
+		super("barrows-set", "Barrows set", "All four pieces of one Barrows brother's equipment",
+			TemplateCategories.IRONMAN_MID, List.of("barrows", "barrows set", "barrows gear", "ahrim", "ahrims", "dharok",
+				"dharoks", "guthan", "guthans", "karil", "karils", "torag", "torags", "verac", "veracs", "ironman"), BROTHER);
 	}
 
 	@Override
-	public String getId()
-	{
-		return "barrows-set";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Barrows set";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "All four pieces of one Barrows brother's equipment";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.IRONMAN_MID;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("barrows", "barrows set", "barrows gear", "ahrim", "ahrims", "dharok", "dharoks", "guthan",
-			"guthans", "karil", "karils", "torag", "torags", "verac", "veracs", "ironman");
-	}
-
-	@Override
-	public GoalIcon getIcon()
-	{
+	public GoalIcon getIcon() {
 		return GoalIcon.item(ItemID.BARROWS_DHAROK_HEAD);
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(BROTHER);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		String key = BROTHER.choiceIn(choices);
 		Brother brother = BROTHERS.stream().filter(b -> b.key.equals(key)).findFirst().orElse(BROTHERS.get(0));
 
-		TemplateNode root = TemplateNode.aggregate(brother.name + "'s equipment");
-		root.setIcon(GoalIcon.item(brother.items[0]));
+		TemplateNode root = TemplateNode.aggregate(brother.name + "'s equipment", GoalIcon.item(brother.items[0]));
 		root.setWikiPage("Barrows equipment");
 
-		TemplateNode unlock = TemplateNode.aggregate("Unlock");
-		unlock.setIcon(GoalIcon.side(GoalIcon.SideIcon.QUEST));
-		unlock.add(TemplateNode.requirement(quest(Quest.PRIEST_IN_PERIL)));
+		TemplateNode unlock = TemplateNode.aggregate("Unlock", GoalIcon.side(GoalIcon.SideIcon.QUEST));
+		unlock.add(TemplateNode.requirement(new QuestRequirement(Quest.PRIEST_IN_PERIL)));
 		unlock.add(partial("Start Nature Spirit to cross Mort Myre Swamp", Quest.NATURE_SPIRIT));
 		unlock.add(partial("Start His Faithful Servants to dig into the crypts", Quest.HIS_FAITHFUL_SERVANTS));
 		root.add(unlock);
 
-		TemplateNode obtain = TemplateNode.aggregate("Obtain");
-		obtain.setIcon(GoalIcon.side(GoalIcon.SideIcon.INVENTORY));
-		for (int i = 0; i < brother.items.length; i++)
-		{
+		TemplateNode obtain = TemplateNode.aggregate("Obtain", GoalIcon.side(GoalIcon.SideIcon.INVENTORY));
+		for (int i = 0; i < brother.items.length; i++) {
 			TemplateNode piece = TemplateNode.requirement(new ItemRequirement(brother.items[i], brother.names[i], 1, true));
 			piece.setDropSource(DropSource.hiscore(HiscoreSkill.BARROWS_CHESTS, RATE_PER_PIECE));
-			if (i == 0)
-			{
+			if (i == 0) {
 				piece.setNote("About 1/350 per chest for each piece with all six brothers killed; fewer brothers give a "
 					+ "lower chance, and only brothers you killed can drop their items.");
 			}
@@ -181,14 +114,8 @@ public class BarrowsTemplate implements GoalTemplate
 		return root;
 	}
 
-	private static QuestRequirement quest(Quest quest)
-	{
-		return new QuestRequirement(quest.getId(), quest.getName());
-	}
-
 	// Ett quest som bara behöver vara påbörjat: ett manuellt mål som blir klart med hela questen.
-	private static TemplateNode partial(String title, Quest quest)
-	{
+	private static TemplateNode partial(String title, Quest quest) {
 		TemplateNode node = new TemplateNode(title, null, false);
 		node.setIcon(GoalIcon.side(GoalIcon.SideIcon.QUEST));
 		node.setWikiPage(quest.getName());

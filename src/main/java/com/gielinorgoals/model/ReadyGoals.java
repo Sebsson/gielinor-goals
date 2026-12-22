@@ -24,19 +24,10 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Value;
+import lombok.*;
 
 /**
  * Den enda regeln för vilka mål som går att göra nu. Fliken Ready, overlayn och kartan läser
@@ -50,8 +41,7 @@ import lombok.Value;
  * djupet först. Ett delat mål tas med en gång, under den förälder där det nås först.
  */
 @Getter
-public final class ReadyGoals
-{
+public final class ReadyGoals {
 	public static final ReadyGoals EMPTY =
 		new ReadyGoals(Collections.emptyList(), Collections.emptyList(), State.NO_GOALS);
 
@@ -60,8 +50,7 @@ public final class ReadyGoals
 	 */
 	@Getter
 	@RequiredArgsConstructor
-	public enum Group
-	{
+	public enum Group {
 		QUESTS("Quests"),
 		SKILLS("Skills"),
 		ITEMS("Items"),
@@ -73,14 +62,11 @@ public final class ReadyGoals
 
 		private final String label;
 
-		public static Group of(Goal goal)
-		{
-			if (goal.getRequirement() == null)
-			{
+		public static Group of(Goal goal) {
+			if (goal.getRequirement() == null) {
 				return OTHER;
 			}
-			switch (goal.getRequirement().getType())
-			{
+			switch (goal.getRequirement().getType()) {
 				case QUEST:
 					return QUESTS;
 				case SKILL:
@@ -102,8 +88,7 @@ public final class ReadyGoals
 		}
 	}
 
-	public enum State
-	{
+	public enum State {
 		// Minst ett mål går att göra.
 		READY,
 		NO_GOALS,
@@ -115,8 +100,7 @@ public final class ReadyGoals
 	}
 
 	@Value
-	public static class Item
-	{
+	public static class Item {
 		Goal goal;
 		// Föräldern där målet nåddes först och dess förälder; null på rotnivå.
 		@Nullable
@@ -132,8 +116,7 @@ public final class ReadyGoals
 	private final List<Item> blocked;
 	private final State state;
 
-	private ReadyGoals(List<Item> ready, List<Item> blocked, State state)
-	{
+	private ReadyGoals(List<Item> ready, List<Item> blocked, State state) {
 		this.ready = Collections.unmodifiableList(ready);
 		this.blocked = Collections.unmodifiableList(blocked);
 		this.state = state;
@@ -142,26 +125,18 @@ public final class ReadyGoals
 	/**
 	 * @param checks kraven för att kunna göra ett mål; anropas bara för mål utan ej klara delmål
 	 */
-	public static ReadyGoals build(GoalTree tree, Function<Goal, RequirementCheck> checks)
-	{
+	public static ReadyGoals build(GoalTree tree, Function<Goal, RequirementCheck> checks) {
 		Walk walk = new Walk(tree, checks);
 		walk.visit(tree.getRoots(), null, null);
 
 		State state;
-		if (!walk.ready.isEmpty())
-		{
+		if (!walk.ready.isEmpty()) {
 			state = State.READY;
-		}
-		else if (!walk.blocked.isEmpty())
-		{
+		} else if (!walk.blocked.isEmpty()) {
 			state = State.ALL_BLOCKED;
-		}
-		else if (tree.isEmpty())
-		{
+		} else if (tree.isEmpty()) {
 			state = State.NO_GOALS;
-		}
-		else
-		{
+		} else {
 			state = walk.visited.isEmpty() ? State.ALL_DONE : State.ONLY_COUNTERS;
 		}
 		return new ReadyGoals(walk.ready, walk.blocked, state);
@@ -171,18 +146,15 @@ public final class ReadyGoals
 	 * De möjliga målen per grupp i visningsordning, med målens egen ordning inom gruppen.
 	 * Tomma grupper är inte med.
 	 */
-	public Map<Group, List<Item>> byGroup()
-	{
+	public Map<Group, List<Item>> byGroup() {
 		Map<Group, List<Item>> groups = new EnumMap<>(Group.class);
-		for (Item item : ready)
-		{
+		for (Item item : ready) {
 			groups.computeIfAbsent(Group.of(item.getGoal()), group -> new ArrayList<>()).add(item);
 		}
 		return groups;
 	}
 
-	private static final class Walk
-	{
+	private static final class Walk {
 		private final GoalTree tree;
 		private final Function<Goal, RequirementCheck> checks;
 		private final Map<String, List<Goal>> parents = new HashMap<>();
@@ -191,42 +163,32 @@ public final class ReadyGoals
 		private final List<Item> ready = new ArrayList<>();
 		private final List<Item> blocked = new ArrayList<>();
 
-		private Walk(GoalTree tree, Function<Goal, RequirementCheck> checks)
-		{
+		private Walk(GoalTree tree, Function<Goal, RequirementCheck> checks) {
 			this.tree = tree;
 			this.checks = checks;
 			// En genomgång för alla föräldrar i stället för en per mål.
-			for (Goal goal : tree.flatten())
-			{
-				for (String childId : goal.getChildIds())
-				{
+			for (Goal goal : tree.flatten()) {
+				for (String childId : goal.getChildIds()) {
 					parents.computeIfAbsent(childId, id -> new ArrayList<>()).add(goal);
 				}
 			}
 		}
 
-		private void visit(List<Goal> goals, @Nullable Goal parent, @Nullable Goal grandparent)
-		{
-			for (Goal goal : goals)
-			{
-				if (goal.isCompleted() || !visited.add(goal.getId()))
-				{
+		private void visit(List<Goal> goals, @Nullable Goal parent, @Nullable Goal grandparent) {
+			for (Goal goal : goals) {
+				if (goal.isCompleted() || !visited.add(goal.getId())) {
 					continue;
 				}
 				List<Goal> children = tree.getChildren(goal);
-				if (children.stream().anyMatch(child -> !child.isCompleted()))
-				{
+				if (children.stream().anyMatch(child -> !child.isCompleted())) {
 					visit(children, goal, parent);
-				}
-				else if (!isPureCounter(goal))
-				{
+				} else if (!isPureCounter(goal)) {
 					add(goal, parent, grandparent);
 				}
 			}
 		}
 
-		private void add(Goal goal, @Nullable Goal parent, @Nullable Goal grandparent)
-		{
+		private void add(Goal goal, @Nullable Goal parent, @Nullable Goal grandparent) {
 			List<Goal> others = new ArrayList<>(parents.getOrDefault(goal.getId(), List.of()));
 			others.remove(parent);
 			RequirementCheck check = checks.apply(goal);
@@ -236,8 +198,7 @@ public final class ReadyGoals
 	}
 
 	// Ett räknarmål utan eget krav blir klart av sina delmål; det finns inget att göra i det självt.
-	private static boolean isPureCounter(Goal goal)
-	{
+	private static boolean isPureCounter(Goal goal) {
 		return goal.isAggregate() && goal.getRequirement() == null;
 	}
 }

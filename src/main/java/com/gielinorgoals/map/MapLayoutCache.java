@@ -27,29 +27,33 @@ package com.gielinorgoals.map;
 import com.gielinorgoals.model.GoalTree;
 import java.util.Objects;
 import javax.annotation.Nullable;
+import lombok.*;
 
 /**
  * Håller senaste layouten och räknar om den bara när målen eller vyn har ändrats.
  * Målen jämförs via GoalManagers revision, som räknas upp vid varje sparning (även när
  * ett mål klaras), så målning och hovring återanvänder samma layout. Används bara på EDT.
  */
-public final class MapLayoutCache
-{
+public final class MapLayoutCache {
 	@Nullable
 	private GoalTree tree;
 	private long revision = Long.MIN_VALUE;
 	@Nullable
 	private MapView view;
+	/**
+	 * Grafen som hör till senaste layouten, t.ex. för ihopfällda noder och grannar vid hovring.
+	 */
+	@Getter
 	@Nullable
 	private MapGraph graph;
 	@Nullable
 	private MapLayout layout;
+	// För tester: hur många gånger layouten har räknats fram.
+	@Getter(AccessLevel.PACKAGE)
 	private int computations;
 
-	public MapLayout get(GoalTree tree, long revision, MapView view)
-	{
-		if (layout == null || this.tree != tree || this.revision != revision || !Objects.equals(this.view, view))
-		{
+	public MapLayout get(GoalTree tree, long revision, MapView view) {
+		if (layout == null || this.tree != tree || this.revision != revision || !Objects.equals(this.view, view)) {
 			graph = MapGraph.build(tree, view);
 			layout = LayeredLayout.compute(graph);
 			this.tree = tree;
@@ -58,20 +62,5 @@ public final class MapLayoutCache
 			computations++;
 		}
 		return layout;
-	}
-
-	/**
-	 * Grafen som hör till senaste layouten, t.ex. för ihopfällda noder och grannar vid hovring.
-	 */
-	@Nullable
-	public MapGraph getGraph()
-	{
-		return graph;
-	}
-
-	// För tester: hur många gånger layouten har räknats fram.
-	int getComputations()
-	{
-		return computations;
 	}
 }

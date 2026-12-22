@@ -24,97 +24,70 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ProfileGuard;
+import com.gielinorgoals.*;
 import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.template.CustomTemplates;
-import com.gielinorgoals.template.GoalTemplate;
-import com.gielinorgoals.template.TemplateExport;
-import com.gielinorgoals.template.TemplateNode;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.util.ArrayList;
+import com.gielinorgoals.template.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
+import net.runelite.client.ui.*;
 
 /**
  * "Save as template...": sparar ett mål och hela delgrafen under det som en egen template.
  * Kommer målet från en egen template kan den skrivas över eller sparas som en ny.
  */
-final class SaveTemplateDialog
-{
+final class SaveTemplateDialog {
 	private static final int INDENT_PX = 14;
 
-	private SaveTemplateDialog()
-	{
+	private SaveTemplateDialog() {
 	}
 
-	static void show(Component owner, Goal goal, GoalManager goalManager, CustomTemplates custom)
-	{
+	static void show(Component owner, Goal goal, GoalManager goalManager, CustomTemplates custom) {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
 		TemplateExport.Result export = TemplateExport.export(goalManager.getTree(), goal, goal.getDisplayTitle(), "",
 			List.of());
 		GoalTemplate source = CustomTemplates.isCustomId(goal.getTemplateId()) ? custom.find(goal.getTemplateId()) : null;
 
-		JTextField name = new JTextField(source != null ? source.getName() : goal.getDisplayTitle(), 28);
-		JTextField description = new JTextField(source != null ? source.getDescription() : "", 28);
-		JTextField tags = new JTextField(source != null ? String.join(", ", source.getTags()) : "", 28);
-		JPanel content = content(export, name, description, tags);
+		TemplateDetailsForm form = new TemplateDetailsForm(source, goal.getDisplayTitle());
+		JPanel content = content(export, form);
 
 		Object[] options = source != null
 			? new Object[]{"Save over '" + source.getName() + "'", "Save as new", "Cancel"}
 			: new Object[]{"Save", "Cancel"};
-		while (true)
-		{
+		while (true) {
 			int choice = JOptionPane.showOptionDialog(owner, content, "Save as template", JOptionPane.DEFAULT_OPTION,
 				JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
 			boolean overwrite = source != null && choice == 0;
 			boolean asNew = source != null ? choice == 1 : choice == 0;
-			if (!overwrite && !asNew)
-			{
+			if (!overwrite && !asNew) {
 				return;
 			}
-			if (!GoalActions.stillSameProfile(owner, guard))
-			{
+			if (!GoalActions.stillSameProfile(owner, guard)) {
 				return;
 			}
-			TemplateExport.Result named = TemplateExport.export(goalManager.getTree(), goal, name.getText().trim(),
-				description.getText().trim(), parseTags(tags.getText()));
-			try
-			{
+			TemplateExport.Result named = TemplateExport.export(goalManager.getTree(), goal, form.templateName(),
+				form.description(), form.tags());
+			try {
 				String id;
-				if (overwrite)
-				{
+				if (overwrite) {
 					id = source.getId();
 					custom.replace(id, named);
-				}
-				else
-				{
+				} else {
 					id = custom.add(named);
 				}
 				// Målet kopplas till den sparade templaten, utom när det kommer från en inbyggd
 				// template; då behålls den kopplingen.
-				if (goal.getTemplateId() == null || CustomTemplates.isCustomId(goal.getTemplateId()))
-				{
+				if (goal.getTemplateId() == null || CustomTemplates.isCustomId(goal.getTemplateId())) {
 					goalManager.adoptTemplate(goal.getId(), id, named.getKeys());
 				}
-				JOptionPane.showMessageDialog(owner, "Saved '" + named.getName() + "' under My templates.",
-					"Save as template", JOptionPane.INFORMATION_MESSAGE);
+				Dialogs.info(owner, "Saved '" + named.getName() + "' under My templates.",
+					"Save as template");
 				return;
-			}
-			catch (CustomTemplates.TemplateException e)
-			{
-				JOptionPane.showMessageDialog(owner, e.getMessage(), "Save as template", JOptionPane.WARNING_MESSAGE);
+			} catch (CustomTemplates.TemplateException e) {
+				Dialogs.warn(owner, e.getMessage(), "Save as template");
 			}
 		}
 	}
@@ -122,35 +95,21 @@ final class SaveTemplateDialog
 	/**
 	 * Kommaseparerade taggar, utan tomma.
 	 */
-	static List<String> parseTags(String text)
-	{
+	static List<String> parseTags(String text) {
 		List<String> tags = new ArrayList<>();
-		for (String tag : text.split(","))
-		{
+		for (String tag : text.split(",")) {
 			String trimmed = tag.trim();
-			if (!trimmed.isEmpty() && !tags.contains(trimmed))
-			{
+			if (!trimmed.isEmpty() && !tags.contains(trimmed)) {
 				tags.add(trimmed);
 			}
 		}
 		return tags;
 	}
 
-	private static JPanel content(TemplateExport.Result export, JTextField name, JTextField description,
-		JTextField tags)
-	{
-		JPanel fields = new JPanel(new DynamicGridLayout(0, 2, 6, 4));
-		fields.add(new JLabel("Name"));
-		fields.add(name);
-		fields.add(new JLabel("Description"));
-		fields.add(description);
-		fields.add(new JLabel("Tags (comma separated)"));
-		fields.add(tags);
-
+	private static JPanel content(TemplateExport.Result export, TemplateDetailsForm form) {
 		JPanel preview = new JPanel(new DynamicGridLayout(0, 1, 0, 1));
 		@Nullable TemplateNode root = buildPreview(export);
-		if (root != null)
-		{
+		if (root != null) {
 			addRows(preview, root, 0);
 		}
 		JScrollPane scroll = new JScrollPane(preview);
@@ -160,45 +119,37 @@ final class SaveTemplateDialog
 
 		String text = export.getNodeCount() + (export.getNodeCount() == 1 ? " goal" : " goals")
 			+ ". Not saved: done status, dates, counters and kill count.";
-		if (export.getConvertedXpGains() > 0)
-		{
+		if (export.getConvertedXpGains() > 0) {
 			text += " XP gain goals are saved as manual goals, since their start XP belongs to this account.";
 		}
-		JLabel summary = new JLabel("<html><body style='width:360px'>" + UiText.escapeHtml(text) + "</body></html>");
+		JLabel summary = Dialogs.wrapped(360, UiText.escapeHtml(text));
 		summary.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 
 		JPanel content = new JPanel(new BorderLayout(0, 8));
-		content.add(fields, BorderLayout.NORTH);
+		content.add(form, BorderLayout.NORTH);
 		content.add(scroll, BorderLayout.CENTER);
 		content.add(summary, BorderLayout.SOUTH);
 		return content;
 	}
 
 	@Nullable
-	private static TemplateNode buildPreview(TemplateExport.Result export)
-	{
-		try
-		{
+	private static TemplateNode buildPreview(TemplateExport.Result export) {
+		try {
 			return export.preview();
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			return null;
 		}
 	}
 
-	static void addRows(JPanel panel, TemplateNode node, int depth)
-	{
+	static void addRows(JPanel panel, TemplateNode node, int depth) {
 		String text = node.getDisplayTitle() + (node.getRef() != null ? "  (shared, listed above)" : "");
 		JLabel label = new JLabel(text);
 		label.setBorder(new EmptyBorder(1, 4 + depth * INDENT_PX, 1, 4));
-		if (node.getRef() != null)
-		{
+		if (node.getRef() != null) {
 			label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		}
 		panel.add(label);
-		for (TemplateNode child : node.getChildren())
-		{
+		for (TemplateNode child : node.getChildren()) {
 			addRows(panel, child, depth + 1);
 		}
 	}

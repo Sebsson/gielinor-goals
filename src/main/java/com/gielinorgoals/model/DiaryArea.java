@@ -26,7 +26,7 @@ package com.gielinorgoals.model;
 
 import java.util.Locale;
 import javax.annotation.Nullable;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.api.gameval.VarbitID;
 
 /**
@@ -35,8 +35,8 @@ import net.runelite.api.gameval.VarbitID;
  *   där värdet 2 betyder klar; övriga nivåer använder 1.
  * - antal klara uppgifter och totalt antal per nivå: [proc,diary_completion_info].
  */
-public enum DiaryArea
-{
+@RequiredArgsConstructor
+public enum DiaryArea {
 	ARDOUGNE("Ardougne", 1,
 		new int[]{VarbitID.ARDOUGNE_DIARY_EASY_COMPLETE, VarbitID.ARDOUGNE_DIARY_MEDIUM_COMPLETE,
 			VarbitID.ARDOUGNE_DIARY_HARD_COMPLETE, VarbitID.ARDOUGNE_DIARY_ELITE_COMPLETE},
@@ -118,39 +118,25 @@ public enum DiaryArea
 	private final int[] countVarbits;
 	private final int[] taskTotals;
 
-	DiaryArea(String displayName, int lowTierCompleteValue, int[] completeVarbits, int[] countVarbits,
-		int[] taskTotals)
-	{
-		this.displayName = displayName;
-		this.lowTierCompleteValue = lowTierCompleteValue;
-		this.completeVarbits = completeVarbits;
-		this.countVarbits = countVarbits;
-		this.taskTotals = taskTotals;
-	}
-
-	public int varbitFor(DiaryTier tier)
-	{
+	public int varbitFor(DiaryTier tier) {
 		return completeVarbits[tier.ordinal()];
 	}
 
-	public int completeValueFor(DiaryTier tier)
-	{
+	public int completeValueFor(DiaryTier tier) {
 		return tier == DiaryTier.ELITE ? 1 : lowTierCompleteValue;
 	}
 
 	/**
 	 * Varbit med antal klara uppgifter i nivån.
 	 */
-	public int countVarbitFor(DiaryTier tier)
-	{
+	public int countVarbitFor(DiaryTier tier) {
 		return countVarbits[tier.ordinal()];
 	}
 
 	/**
 	 * Antal uppgifter i nivån enligt spelets clientscript.
 	 */
-	public int taskTotalFor(DiaryTier tier)
-	{
+	public int taskTotalFor(DiaryTier tier) {
 		return taskTotals[tier.ordinal()];
 	}
 
@@ -159,15 +145,12 @@ public enum DiaryArea
 	 * "Kourend &amp; Kebos Tasks".
 	 */
 	@Nullable
-	public static DiaryArea fromJournalTitle(String title)
-	{
+	public static DiaryArea fromJournalTitle(String title) {
 		String upper = title.toUpperCase(Locale.ROOT);
-		for (DiaryArea area : values())
-		{
+		for (DiaryArea area : values()) {
 			// Första ordet räcker och är unikt: ARDOUGNE, DESERT, ..., KOUREND, LUMBRIDGE, WESTERN.
 			String keyword = area.displayName.split(" ")[0].toUpperCase(Locale.ROOT);
-			if (upper.contains(keyword))
-			{
+			if (upper.contains(keyword)) {
 				return area;
 			}
 		}
@@ -175,8 +158,7 @@ public enum DiaryArea
 	}
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return displayName;
 	}
 }

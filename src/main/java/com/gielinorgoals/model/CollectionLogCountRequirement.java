@@ -25,8 +25,7 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.client.util.QuantityFormatter;
 
 /**
@@ -34,8 +33,7 @@ import net.runelite.client.util.QuantityFormatter;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class CollectionLogCountRequirement extends Requirement
-{
+public class CollectionLogCountRequirement extends Requirement {
 	public static final int MIN = 1;
 	// Loggen har drygt 1 700 platser i dag; gränsen lämnar gott om plats för nya.
 	public static final int MAX = 5000;
@@ -43,60 +41,50 @@ public class CollectionLogCountRequirement extends Requirement
 	private int target;
 
 	// För Gson.
-	CollectionLogCountRequirement()
-	{
+	CollectionLogCountRequirement() {
 	}
 
-	public CollectionLogCountRequirement(int target)
-	{
-		if (target < MIN || target > MAX)
-		{
+	public CollectionLogCountRequirement(int target) {
+		if (target < MIN || target > MAX) {
 			throw new IllegalArgumentException("Collection log slots must be between " + MIN + " and " + MAX);
 		}
 		this.target = target;
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.COLLECTION_LOG_COUNT;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		return QuantityFormatter.formatNumber(target) + (target == 1 ? " collection log slot" : " collection log slots");
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return target >= MIN && target <= MAX;
 	}
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		int current = data.getCollectionLogCount();
 		return current < 0 ? null : AccountLevels.progress(current, target);
 	}
 
 	@Override
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		return AccountLevels.describe("Collection log ", progress, "slot", "slots");
 	}
 
 	@Override
-	public String unknownHint()
-	{
+	public String unknownHint() {
 		return "Not read yet. Open your collection log in game once.";
 	}
 
 	@Override
-	public Boolean isLive(GameData data)
-	{
+	public Boolean isLive(GameData data) {
 		return data.isCollectionLogCountLive();
 	}
 }

@@ -24,18 +24,13 @@
  */
 package com.gielinorgoals.tracking;
 
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryTier;
-import java.util.HashMap;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.function.Consumer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Quest;
-import net.runelite.api.QuestState;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 
 /**
@@ -43,56 +38,41 @@ import net.runelite.client.callback.ClientThread;
  * dialog öppnas, så att ~200 quest-script per tick aldrig behövs.
  */
 @Singleton
-public class CompletionLookup
-{
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
+public class CompletionLookup {
 	private final Client client;
 	private final ClientThread clientThread;
-
-	@Inject
-	CompletionLookup(Client client, ClientThread clientThread)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-	}
 
 	/**
 	 * Läser asynkront; resultatet levereras på EDT.
 	 */
-	public void load(Consumer<CompletionStatus> callback)
-	{
-		clientThread.invokeLater(() ->
-		{
+	public void load(Consumer<CompletionStatus> callback) {
+		clientThread.invokeLater(() -> {
 			CompletionStatus status = read();
 			SwingUtilities.invokeLater(() -> callback.accept(status));
 		});
 	}
 
-	private CompletionStatus read()
-	{
-		if (client.getGameState() != GameState.LOGGED_IN)
-		{
+	private CompletionStatus read() {
+		if (client.getGameState() != GameState.LOGGED_IN) {
 			return CompletionStatus.UNKNOWN;
 		}
 
 		Map<Integer, QuestState> quests = new HashMap<>();
-		for (Quest quest : Quest.values())
-		{
+		for (Quest quest : Quest.values()) {
 			quests.put(quest.getId(), quest.getState(client));
 		}
 
 		Map<Integer, Integer> varbits = new HashMap<>();
-		for (DiaryArea area : DiaryArea.values())
-		{
-			for (DiaryTier tier : DiaryTier.values())
-			{
+		for (DiaryArea area : DiaryArea.values()) {
+			for (DiaryTier tier : DiaryTier.values()) {
 				int varbit = area.varbitFor(tier);
 				varbits.put(varbit, client.getVarbitValue(varbit));
 			}
 		}
 
 		int[] caVarps = new int[AchievementTracker.CA_VARPS.length];
-		for (int i = 0; i < caVarps.length; i++)
-		{
+		for (int i = 0; i < caVarps.length; i++) {
 			caVarps[i] = client.getVarpValue(AchievementTracker.CA_VARPS[i]);
 		}
 

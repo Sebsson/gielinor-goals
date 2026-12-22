@@ -26,115 +26,94 @@ package com.gielinorgoals.model;
 
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import lombok.RequiredArgsConstructor;
+import net.runelite.api.*;
 
 /**
  * Spelläget kompletterat med profilens räknare, så att KC-mål kan utvärderas tillsammans
  * med allt annat. Räknarna finns även utan spelläge, t.ex. för egna räknare när man är utloggad.
  */
-public final class CountedGameData implements GameData
-{
+@RequiredArgsConstructor
+public final class CountedGameData implements GameData {
 	private final GameData data;
 	private final ActivityCounters counters;
 
-	public CountedGameData(GameData data, ActivityCounters counters)
-	{
-		this.data = data;
-		this.counters = counters;
-	}
-
 	@Override
-	public long getXp(Skill skill)
-	{
+	public long getXp(Skill skill) {
 		return data.getXp(skill);
 	}
 
 	@Override
-	public long getItemCount(int itemId)
-	{
+	public long getItemCount(int itemId) {
 		return data.getItemCount(itemId);
 	}
 
 	@Nullable
 	@Override
-	public Long getBankSeenAt()
-	{
+	public Long getBankSeenAt() {
 		return data.getBankSeenAt();
 	}
 
 	@Override
-	public Set<String> getKnownStorages()
-	{
+	public Set<String> getKnownStorages() {
 		return data.getKnownStorages();
 	}
 
 	@Override
-	public Set<String> getStoragesWithoutCheck()
-	{
+	public Set<String> getStoragesWithoutCheck() {
 		return data.getStoragesWithoutCheck();
 	}
 
 	@Nullable
 	@Override
-	public QuestState getQuestState(int questId)
-	{
+	public QuestState getQuestState(int questId) {
 		return data.getQuestState(questId);
 	}
 
 	@Override
-	public int getVarbit(int varbitId)
-	{
+	public int getVarbit(int varbitId) {
 		return data.getVarbit(varbitId);
 	}
 
 	@Override
-	public int getVarp(int varpId)
-	{
+	public int getVarp(int varpId) {
 		return data.getVarp(varpId);
 	}
 
 	@Override
-	public int getQuestPoints()
-	{
+	public int getQuestPoints() {
 		return data.getQuestPoints();
 	}
 
 	@Nullable
 	@Override
-	public Boolean isCombatAchievementComplete(int taskId)
-	{
+	public Boolean isCombatAchievementComplete(int taskId) {
 		return data.isCombatAchievementComplete(taskId);
 	}
 
 	@Override
-	public long getActivityCount(String counterKey)
-	{
+	public long getActivityCount(String counterKey) {
 		return counters.value(counterKey);
 	}
 
 	@Nullable
 	@Override
-	public Boolean isCollectionLogged(int itemId)
-	{
+	public Boolean isCollectionLogged(int itemId) {
 		return data.isCollectionLogged(itemId);
 	}
 
 	@Override
-	public boolean isCollectionLogUnlockLive(int itemId)
-	{
+	public boolean isCollectionLogUnlockLive(int itemId) {
 		return data.isCollectionLogUnlockLive(itemId);
 	}
 
 	@Override
-	public int getCollectionLogCount()
-	{
+	public int getCollectionLogCount() {
 		return data.getCollectionLogCount();
 	}
 
 	@Override
-	public boolean isCollectionLogCountLive()
-	{
+	public boolean isCollectionLogCountLive() {
 		return data.isCollectionLogCountLive();
 	}
 }

@@ -37,17 +37,14 @@ import javax.annotation.Nullable;
  * Lucka {@code k} (0 till antalet synliga syskon) ligger före det synliga syskonet {@code k};
  * den sista luckan ligger efter det sista synliga syskonet.
  */
-final class DropPlacement
-{
-	private DropPlacement()
-	{
+final class DropPlacement {
+	private DropPlacement() {
 	}
 
 	/**
 	 * Luckorna direkt före och efter målet självt flyttar det ingenstans.
 	 */
-	static boolean changesNothing(List<String> visibleSiblings, String movingId, int gap)
-	{
+	static boolean changesNothing(List<String> visibleSiblings, String movingId, int gap) {
 		int own = visibleSiblings.indexOf(movingId);
 		return own < 0 || gap == own || gap == own + 1;
 	}
@@ -59,10 +56,8 @@ final class DropPlacement
 	 */
 	@Nullable
 	static String beforeId(GoalTree tree, @Nullable String parentId, String movingId, List<String> visibleSiblings,
-		int gap)
-	{
-		if (gap < visibleSiblings.size())
-		{
+		int gap) {
+		if (gap < visibleSiblings.size()) {
 			return visibleSiblings.get(gap);
 		}
 		String last = visibleSiblings.get(visibleSiblings.size() - 1);

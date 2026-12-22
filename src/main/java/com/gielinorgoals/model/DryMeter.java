@@ -34,13 +34,11 @@ import net.runelite.client.util.QuantityFormatter;
  * antal drops som behövs, med hänsyn till hur många föremål en drop ger. Även collection
  * log-mål kan ha en källa; de behöver en drop.
  */
-public final class DryMeter
-{
+public final class DryMeter {
 	// Fler drops än så blir ingen meningsfull mätare (och sannolikhetssumman blir lång).
 	static final int MAX_DROPS = 1000;
 
-	private DryMeter()
-	{
+	private DryMeter() {
 	}
 
 	/**
@@ -48,12 +46,10 @@ public final class DryMeter
 	 * {@link #canHaveSource kan ha en källa} och har en giltig.
 	 */
 	@Nullable
-	public static DropSource sourceOf(Goal goal)
-	{
+	public static DropSource sourceOf(Goal goal) {
 		DropSource source = goal.getDropSource();
 		if (source == null || !source.isValid() || !canHaveSource(goal.getRequirement())
-			|| dropsNeeded(goal, source) > MAX_DROPS)
-		{
+			|| dropsNeeded(goal, source) > MAX_DROPS) {
 			return null;
 		}
 		return source;
@@ -66,8 +62,7 @@ public final class DryMeter
 	 * @param progress målets progress, null om den är okänd
 	 */
 	@Nullable
-	public static DropSource visibleSource(Goal goal, @Nullable GoalProgress progress)
-	{
+	public static DropSource visibleSource(Goal goal, @Nullable GoalProgress progress) {
 		boolean unread = goal.getRequirement() instanceof CollectionLogItemRequirement && progress == null
 			&& !goal.isCompleted();
 		return unread ? null : sourceOf(goal);
@@ -76,13 +71,11 @@ public final class DryMeter
 	/**
 	 * Kraven som kan ha en drop-källa: att äga ett föremål eller ha det i collection loggen.
 	 */
-	public static boolean canHaveSource(@Nullable Requirement requirement)
-	{
+	public static boolean canHaveSource(@Nullable Requirement requirement) {
 		return requirement instanceof ItemRequirement || requirement instanceof CollectionLogItemRequirement;
 	}
 
-	private static long quantity(Goal goal)
-	{
+	private static long quantity(Goal goal) {
 		return goal.getRequirement() instanceof ItemRequirement
 			? ((ItemRequirement) goal.getRequirement()).getQuantity() : 1;
 	}
@@ -90,8 +83,7 @@ public final class DryMeter
 	/**
 	 * Antal drops som behövs för målets antal, t.ex. 2 för 6 föremål med 3 per drop.
 	 */
-	static int dropsNeeded(Goal goal, DropSource source)
-	{
+	static int dropsNeeded(Goal goal, DropSource source) {
 		long quantity = quantity(goal);
 		long drops = (quantity + source.getPerDrop() - 1) / source.getPerDrop();
 		return (int) Math.min(Integer.MAX_VALUE, Math.max(1, drops));
@@ -104,11 +96,9 @@ public final class DryMeter
 	 * @param kc räknarens värde, -1 om det inte är känt
 	 */
 	@Nullable
-	public static String rowText(Goal goal, long kc)
-	{
+	public static String rowText(Goal goal, long kc) {
 		DropSource source = sourceOf(goal);
-		if (source == null || goal.isCompleted() || kc < 0)
-		{
+		if (source == null || goal.isCompleted() || kc < 0) {
 			return null;
 		}
 		double multiple = DropSource.rateMultiple(kc, source.getRate()) / dropsNeeded(goal, source);
@@ -122,11 +112,9 @@ public final class DryMeter
 	 * "Chance to have all 4 by now: 23%".
 	 */
 	@Nullable
-	public static String chanceText(Goal goal, long kc)
-	{
+	public static String chanceText(Goal goal, long kc) {
 		DropSource source = sourceOf(goal);
-		if (source == null || goal.isCompleted() || kc < 0)
-		{
+		if (source == null || goal.isCompleted() || kc < 0) {
 			return null;
 		}
 		int drops = dropsNeeded(goal, source);
@@ -140,8 +128,7 @@ public final class DryMeter
 	}
 
 	// "≈" framför värden som bygger på en ungefärlig rate.
-	private static String approx(DropSource source)
-	{
+	private static String approx(DropSource source) {
 		return source.isApproximate() ? "\u2248" : "";
 	}
 
@@ -150,10 +137,8 @@ public final class DryMeter
 	 * vid inloggning är KC räknarens värde då, så det visas som ungefärligt.
 	 */
 	@Nullable
-	public static String completedText(Goal goal)
-	{
-		if (sourceOf(goal) == null || !goal.isCompleted() || goal.getObtainedAtKc() == null)
-		{
+	public static String completedText(Goal goal) {
+		if (sourceOf(goal) == null || !goal.isCompleted() || goal.getObtainedAtKc() == null) {
 			return null;
 		}
 		return "Got it at " + (goal.isCompletedAtApprox() ? "about " : "")
@@ -165,23 +150,18 @@ public final class DryMeter
 	 * garanterad, eftersom det skulle se ut som säkert. Vid enormt kc blir chansen 1,0 i
 	 * flyttal fast den egentligen är strax under; därför avgör {@code certain}, inte talet.
 	 */
-	static String formatPercent(double chance, boolean certain)
-	{
-		if (certain)
-		{
+	static String formatPercent(double chance, boolean certain) {
+		if (certain) {
 			return "100%";
 		}
-		if (chance <= 0)
-		{
+		if (chance <= 0) {
 			return "0%";
 		}
 		long rounded = Math.round(chance * 100);
-		if (rounded < 1)
-		{
+		if (rounded < 1) {
 			return "<1%";
 		}
-		if (rounded > 99)
-		{
+		if (rounded > 99) {
 			return ">99%";
 		}
 		return rounded + "%";

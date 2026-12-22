@@ -360,6 +360,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   1. Vi godtar att Plugin Hub granskar pluginet manuellt när det är över botens gräns på 200 000 tokens. Koden krymps inte på bekostnad av läsbarheten.
   2. Star-importer, borttagna radbrytningar, kortare namn och liknande knep används inte för att minska siffran.
   3. Storleken mäts före varje release med `scripts/measure_tokens.py --base <förra taggen>`, och summan och den största ökningen per paket står i release-PR:en (PROCESS.md, Release).
+- **Ersatt:** punkt 1 och 2 gäller inte längre, se D49. Punkt 3 och mätmetoden gäller fortfarande.
 - **Mätningen:** kommentarer tas bort och resten delas i lexem (delar av namn, tal, skiljetecken, radbrytningar). Summan delas med en faktor som är kalibrerad mot botens 208 000 för 1.3.0 (`dc57e97`). Mot sju andra plugins som boten mätt hamnar sex inom −2 % till +0,1 % av botens siffra; shortest-path avviker med −12 %. Felmarginalen för vår kod är ungefär ±2 %. Skillnaden mellan två versioner är säkrare än den absoluta siffran.
 - **Datum:** 2026-12-21
 - **Varför:** Botens 208 000 gällde 1.3.0, inte 1.2.0 (cirka 189 000). Att nå 180 000 skulle kräva star-importer (cirka 9 000) och större omskrivningar av dialogerna och template-formatet, med risk för ändrat beteende. Manuell granskning tar längre tid men avvisar inte pluginet.
@@ -402,3 +403,13 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-21
 - **Varför:** Swing skalar CSS-pixlar med 1,3, så `width:140px` blev 182 px. Varje rad i Completed blev 221 px och varje rad i Active 227 px, i en vyport som är 205 px vid `PluginPanel.PANEL_WIDTH`. Listans behållare var en vanlig `JPanel`, och då lägger `JViewport` ut den i önskad bredd även när den horisontella rullningslisten är avstängd. Raderna stack alltså ut bakom vyporten. I klienten syntes det som rader utanför panelen.
 - **Konsekvens:** Titlarnas radbrytning beror på panelens bredd i stället för en fast bredd. Med smalare panel blir raderna högre, inte bredare. Ett ord som är bredare än raden kan inte brytas och klipps vid kanten.
+
+### D49. Under 200 000 tokens är ett krav (issue #27)
+- **Beslut:** Ersätter punkt 1 och 2 i D45.
+  1. En release ska ligga **under 200 000 tokens** enligt `scripts/measure_tokens.py`. Ligger den över släpps den inte. Mätningen har en felmarginal på ungefär ±2 %, så sikta på högst cirka 195 000.
+  2. **Kodstil i `src/main/java`:** wildcard-importer när en fil importerar två eller fler typer från samma paket, och K&R-klamrar (`{`, `else`, `catch` och `finally` på samma rad som det som står före). Krockar två paket om ett namn importeras den typ som avses uttryckligen, t.ex. `java.util.List` bredvid `java.awt.*`. Testerna behåller sin stil, eftersom de inte räknas.
+  3. Koden krymps annars genom struktur: Lombok för getters, setters och konstruktorer som bara tilldelar fält, RuneLites egna hjälpare, data i resurser och gemensamma byggstenar. Namn kortas inte, och rader och satser slås inte ihop för mätningens skull. Kommentarer räknas inte och ska vara kvar.
+  4. Data som flyttas till resurser läses med den injicerade `Gson` via `TemplateResources`. Namn och id:n i filen kontrolleras av ett test mot RuneLites konstanter. Föremåls-id:n som är gameval-konstanter i Java ligger kvar där.
+- **Datum:** 2026-12-22
+- **Varför:** Granskaren av 1.3.1 (runelite/plugin-hub, PR 22834) mätte cirka 209 000 tokens och kräver under 200 000. Granskaren föreslog själv Lombok, wildcard-importer, RuneLites hjälpare, data i resurser och K&R-klamrar. Vår egen mätning gav 208 930 för samma version.
+- **Konsekvens:** `main` gick från 210 745 till 189 380 tokens utan ändrat beteende: omstruktureringen gav −6 196, wildcard-importerna −11 430 och klamrarna −3 739. Det lämnar cirka 10 000 tokens till nya funktioner innan mer måste struktureras om. En wildcard-import kan krocka om RuneLite får en ny klass med samma namn som en annan; då slutar bygget att gå igenom, och en uttrycklig import löser det. `git blame` för flyttade rader kräver `-w` eller `--ignore-rev` på de två mekaniska commitarna.

@@ -25,37 +25,18 @@
 package com.gielinorgoals.tracking;
 
 import com.gielinorgoals.journal.JournalView;
-import com.gielinorgoals.model.CombatAchievementTier;
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryTier;
-import com.gielinorgoals.model.KnownProgress;
-import com.gielinorgoals.model.Milestone;
-import com.gielinorgoals.persistence.Journal;
-import com.gielinorgoals.persistence.JournalStore;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.persistence.*;
 import com.gielinorgoals.template.QuestCapeExclusions;
 import com.google.gson.Gson;
-import java.util.ArrayDeque;
-import java.util.Collections;
+import java.util.*;
 import java.util.Deque;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.IntFunction;
-import java.util.function.LongSupplier;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Client;
-import net.runelite.api.Experience;
-import net.runelite.api.GameState;
-import net.runelite.api.Quest;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 import net.runelite.api.gameval.VarbitID;
 
 /**
@@ -68,8 +49,8 @@ import net.runelite.api.gameval.VarbitID;
  */
 @Slf4j
 @Singleton
-public class MilestoneTracker
-{
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public class MilestoneTracker {
 	// 10 sekunder, lika länge som InitialSync.
 	static final int SYNC_TICKS = 17;
 	static final int QUESTS_PER_TICK = 40;
@@ -92,18 +73,14 @@ public class MilestoneTracker
 	private static final Map<Integer, Integer> DIARY_DONE_VALUES = new HashMap<>();
 	private static final Map<Integer, String> COMBAT_TIER_KEYS = new HashMap<>();
 
-	static
-	{
-		for (DiaryArea area : DiaryArea.values())
-		{
-			for (DiaryTier tier : DiaryTier.values())
-			{
+	static {
+		for (DiaryArea area : DiaryArea.values()) {
+			for (DiaryTier tier : DiaryTier.values()) {
 				DIARY_KEYS.put(area.varbitFor(tier), Milestone.diaryKey(area, tier));
 				DIARY_DONE_VALUES.put(area.varbitFor(tier), area.completeValueFor(tier));
 			}
 		}
-		for (CombatAchievementTier tier : CombatAchievementTier.values())
-		{
+		for (CombatAchievementTier tier : CombatAchievementTier.values()) {
 			COMBAT_TIER_KEYS.put(tier.getStatusVarbit(), Milestone.combatTierKey(tier));
 		}
 	}
@@ -111,8 +88,7 @@ public class MilestoneTracker
 	/**
 	 * Det som läses ur spelet; utbytbart i tester.
 	 */
-	interface Game
-	{
+	interface Game {
 		boolean isLoggedIn();
 
 		int xp(Skill skill);
@@ -130,6 +106,7 @@ public class MilestoneTracker
 	private final Game game;
 	private final JournalStore store;
 	private final LongSupplier clock;
+	// Delar av andra quests, som inte är egna milstolpar.
 	private final Set<Quest> ignoredQuests;
 
 	// Profilen som dagboken gäller, eller null innan den är laddad.
@@ -138,9 +115,12 @@ public class MilestoneTracker
 	private Journal journal = Journal.empty();
 	private KnownProgress known = journal.getKnown();
 	private boolean dirty;
-	// Får en oföränderlig kopia när profilen laddats och när en milstolpe tillkommit.
-	private volatile Consumer<JournalView> listener = view ->
-	{
+	/**
+	 * Får en oföränderlig kopia när profilen laddats och när en milstolpe tillkommit.
+	 * Lyssnaren anropas på klienttråden.
+	 */
+	@Setter
+	private volatile Consumer<JournalView> listener = view -> {
 	};
 	private boolean milestonesChanged;
 
@@ -177,64 +157,37 @@ public class MilestoneTracker
 	private CollectionLogSnapshot pendingLog;
 
 	@Inject
-	MilestoneTracker(Client client, CollectionLogCatalog catalog, JournalStore store, Gson gson)
-	{
-		this(new Game()
-		{
+	MilestoneTracker(Client client, CollectionLogCatalog catalog, JournalStore store, Gson gson) {
+		this(new Game() {
 			@Override
-			public boolean isLoggedIn()
-			{
+			public boolean isLoggedIn() {
 				return client.getGameState() == GameState.LOGGED_IN;
 			}
 
 			@Override
-			public int xp(Skill skill)
-			{
+			public int xp(Skill skill) {
 				return client.getSkillExperience(skill);
 			}
 
 			@Override
-			public int varbit(int varbitId)
-			{
+			public int varbit(int varbitId) {
 				return client.getVarbitValue(varbitId);
 			}
 
 			@Override
-			public boolean isFinished(Quest quest)
-			{
+			public boolean isFinished(Quest quest) {
 				return quest.getState(client) == QuestState.FINISHED;
 			}
 
 			@Override
-			public Map<Integer, CollectionLogStructure.LogItem> logItems()
-			{
+			public Map<Integer, CollectionLogStructure.LogItem> logItems() {
 				CollectionLogStructure structure = catalog.structureIfRead();
 				return structure == null ? Collections.emptyMap() : structure.getItems();
 			}
 		}, store, System::currentTimeMillis, QuestCapeExclusions.load(gson).getSubquests());
 	}
 
-	/**
-	 * @param ignoredQuests delar av andra quests, som inte är egna milstolpar
-	 */
-	MilestoneTracker(Game game, JournalStore store, LongSupplier clock, Set<Quest> ignoredQuests)
-	{
-		this.game = game;
-		this.store = store;
-		this.clock = clock;
-		this.ignoredQuests = ignoredQuests;
-	}
-
-	/**
-	 * Lyssnaren anropas på klienttråden.
-	 */
-	public void setListener(Consumer<JournalView> listener)
-	{
-		this.listener = listener;
-	}
-
-	private void publish()
-	{
+	private void publish() {
 		milestonesChanged = false;
 		listener.accept(new JournalView(profileKey, journal.getStatus(), journal.getMilestones()));
 	}
@@ -244,8 +197,7 @@ public class MilestoneTracker
 	 *
 	 * @param loggedIn om man redan är inloggad, så att det här inte är en ny inloggning
 	 */
-	public void onStartUp(boolean loggedIn)
-	{
+	public void onStartUp(boolean loggedIn) {
 		newLogin = !loggedIn;
 		reset();
 	}
@@ -253,8 +205,7 @@ public class MilestoneTracker
 	/**
 	 * Glömmer sessionen. Det kända läget är sparat och laddas igen vid nästa tick.
 	 */
-	private void reset()
-	{
+	private void reset() {
 		profileKey = null;
 		journal = Journal.empty();
 		known = journal.getKnown();
@@ -273,28 +224,23 @@ public class MilestoneTracker
 		pendingLog = null;
 	}
 
-	public void onGameStateChanged(GameState state)
-	{
+	public void onGameStateChanged(GameState state) {
 		// Efter alla tre kan en annan profil eller ett nyare läge komma. LOADING är bara en regionladdning.
-		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING || state == GameState.CONNECTION_LOST)
-		{
+		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING || state == GameState.CONNECTION_LOST) {
 			reset();
 			newLogin |= state == GameState.LOGIN_SCREEN;
 		}
 	}
 
-	public void onStatChanged()
-	{
+	public void onStatChanged() {
 		statsChanged = true;
 	}
 
 	/**
 	 * Kommer mycket ofta, så bara varbits för diaries och combat achievements ger en läsning.
 	 */
-	public void onVarbitChanged(int varbitId)
-	{
-		if (DIARY_KEYS.containsKey(varbitId) || COMBAT_TIER_KEYS.containsKey(varbitId))
-		{
+	public void onVarbitChanged(int varbitId) {
+		if (DIARY_KEYS.containsKey(varbitId) || COMBAT_TIER_KEYS.containsKey(varbitId)) {
 			flagsChanged = true;
 		}
 	}
@@ -302,14 +248,11 @@ public class MilestoneTracker
 	/**
 	 * @param collectionLog ny data från collection loggen, eller null om inget ändrats
 	 */
-	public void onGameTick(@Nullable String currentProfile, @Nullable CollectionLogSnapshot collectionLog)
-	{
-		if (currentProfile == null || !game.isLoggedIn())
-		{
+	public void onGameTick(@Nullable String currentProfile, @Nullable CollectionLogSnapshot collectionLog) {
+		if (currentProfile == null || !game.isLoggedIn()) {
 			return;
 		}
-		if (!currentProfile.equals(profileKey))
-		{
+		if (!currentProfile.equals(profileKey)) {
 			reset();
 			profileKey = currentProfile;
 			journal = store.load(currentProfile);
@@ -318,116 +261,93 @@ public class MilestoneTracker
 			freshQuests = known.getQuests().isEmpty();
 			publish();
 		}
-		if (collectionLog != null)
-		{
+		if (collectionLog != null) {
 			pendingLog = collectionLog;
 		}
-		if (journal.getStatus() == Journal.Status.NEWER_VERSION)
-		{
+		if (journal.getStatus() == Journal.Status.NEWER_VERSION) {
 			return;
 		}
 		// Statsen är det sista som säkert känns igen som skickat; utan dem är inget annat att lita på.
-		if (++stableTicks < SYNC_TICKS || game.xp(Skill.HITPOINTS) < MIN_HITPOINTS_XP)
-		{
+		if (++stableTicks < SYNC_TICKS || game.xp(Skill.HITPOINTS) < MIN_HITPOINTS_XP) {
 			return;
 		}
 
 		long now = clock.getAsLong();
-		if (statsChanged)
-		{
+		if (statsChanged) {
 			readSkills(now);
 		}
-		if (flagsChanged)
-		{
+		if (flagsChanged) {
 			readFlags(now);
 		}
 		readQuests(now);
-		if (pendingLog != null)
-		{
+		if (pendingLog != null) {
 			readCollectionLog(pendingLog, now);
 			pendingLog = null;
 		}
-		if (dirty)
-		{
+		if (dirty) {
 			dirty = false;
 			store.save(profileKey, journal);
 		}
-		if (milestonesChanged)
-		{
+		if (milestonesChanged) {
 			publish();
 		}
 	}
 
-	private void add(String key, long time, boolean discovered, @Nullable String name)
-	{
-		if (journal.add(new Milestone(key, time, discovered, name)))
-		{
+	private void add(String key, long time, boolean discovered, @Nullable String name) {
+		if (journal.add(new Milestone(key, time, discovered, name))) {
 			milestonesChanged = true;
 			dirty = true;
 		}
 	}
 
-	private void readSkills(long now)
-	{
+	private void readSkills(long now) {
 		// I Last Man Standing är statsen tillfälliga. De läses igen när matchen är slut.
-		if (game.varbit(VarbitID.BR_INGAME) != 0)
-		{
+		if (game.varbit(VarbitID.BR_INGAME) != 0) {
 			return;
 		}
 		statsChanged = false;
 
 		Map<Skill, Integer> current = new EnumMap<>(Skill.class);
-		for (Skill skill : Skill.values())
-		{
-			if (SkillTracker.isTrackable(skill))
-			{
+		for (Skill skill : Skill.values()) {
+			if (SkillTracker.isTrackable(skill)) {
 				current.put(skill, game.xp(skill));
 			}
 		}
 		boolean firstReading = newLogin;
 		newLogin = false;
-		if (!isPlausible(current))
-		{
-			if (!firstReading || !lowStatsAgain(now))
-			{
+		if (!isPlausible(current)) {
+			if (!firstReading || !lowStatsAgain(now)) {
 				log.debug("Ignoring stats that look temporary");
 				return;
 			}
 			correctLevels(current);
 		}
-		if (known.getLowStatLogins() != 0)
-		{
+		if (known.getLowStatLogins() != 0) {
 			known.setLowStatLogins(0);
 			dirty = true;
 		}
 
 		boolean discovered = lastXp == null;
 		lastXp = current;
-		current.forEach((skill, xp) ->
-		{
+		current.forEach((skill, xp) -> {
 			int level = levelOf(xp);
 			Integer before = known.getLevels().get(skill);
-			if (before != null && before == level)
-			{
+			if (before != null && before == level) {
 				return;
 			}
 			known.getLevels().put(skill, level);
 			dirty = true;
-			if (before == null)
-			{
+			if (before == null) {
 				return;
 			}
 			// Passerades flera på en gång berättas den högsta.
 			int reached = 0;
-			for (int milestone : LEVELS)
-			{
-				if (before < milestone && milestone <= level)
-				{
+			for (int milestone : LEVELS) {
+				if (before < milestone && milestone <= level) {
 					reached = milestone;
 				}
 			}
-			if (reached > 0)
-			{
+			if (reached > 0) {
 				add(Milestone.skillKey(skill, reached), now, discovered, null);
 			}
 		});
@@ -437,20 +357,15 @@ public class MilestoneTracker
 	 * XP sjunker aldrig och ökar inte hur mycket som helst på en gång. Gör en enda skill det är alla
 	 * tillfälliga (t.ex. Emir's Arena), och inget ändras förrän de riktiga är tillbaka.
 	 */
-	private boolean isPlausible(Map<Skill, Integer> current)
-	{
-		for (Map.Entry<Skill, Integer> entry : current.entrySet())
-		{
+	private boolean isPlausible(Map<Skill, Integer> current) {
+		for (Map.Entry<Skill, Integer> entry : current.entrySet()) {
 			Integer level = known.getLevels().get(entry.getKey());
-			if (level != null && levelOf(entry.getValue()) < level)
-			{
+			if (level != null && levelOf(entry.getValue()) < level) {
 				return false;
 			}
-			if (lastXp != null)
-			{
+			if (lastXp != null) {
 				int gain = entry.getValue() - lastXp.get(entry.getKey());
-				if (gain < 0 || gain > MAX_LIVE_XP_GAIN)
-				{
+				if (gain < 0 || gain > MAX_LIVE_XP_GAIN) {
 					return false;
 				}
 			}
@@ -463,11 +378,9 @@ public class MilestoneTracker
 	 *
 	 * @return om det nu har hänt så många gånger i rad att det är den kända nivån som är fel
 	 */
-	private boolean lowStatsAgain(long now)
-	{
+	private boolean lowStatsAgain(long now) {
 		long sinceLast = now - known.getLastLowStatLogin();
-		if (known.getLowStatLogins() > 0 && sinceLast >= 0 && sinceLast < LOW_STAT_INTERVAL_MS)
-		{
+		if (known.getLowStatLogins() > 0 && sinceLast >= 0 && sinceLast < LOW_STAT_INTERVAL_MS) {
 			return false;
 		}
 		known.setLowStatLogins(known.getLowStatLogins() + 1);
@@ -478,15 +391,12 @@ public class MilestoneTracker
 
 	// Tillfälliga stats hade godtagits som riktiga. Nivåerna rättas tyst, och milstolpar som kontot
 	// bevisligen inte har nått tas bort, så att de kan berättas när det händer på riktigt.
-	private void correctLevels(Map<Skill, Integer> current)
-	{
+	private void correctLevels(Map<Skill, Integer> current) {
 		log.debug("Correcting the known levels");
-		current.forEach((skill, xp) ->
-		{
+		current.forEach((skill, xp) -> {
 			int level = levelOf(xp);
 			Integer before = known.getLevels().put(skill, level);
-			if (before != null && before > level)
-			{
+			if (before != null && before > level) {
 				Set<String> wrong = new HashSet<>();
 				LEVELS.stream().filter(milestone -> milestone > level)
 					.forEach(milestone -> wrong.add(Milestone.skillKey(skill, milestone)));
@@ -496,13 +406,11 @@ public class MilestoneTracker
 		dirty = true;
 	}
 
-	private static int levelOf(int xp)
-	{
+	private static int levelOf(int xp) {
 		return Math.min(Experience.MAX_REAL_LEVEL, Experience.getLevelForXp(xp));
 	}
 
-	private void readFlags(long now)
-	{
+	private void readFlags(long now) {
 		flagsChanged = false;
 		Map<Integer, Boolean> diaries = new HashMap<>();
 		DIARY_DONE_VALUES.forEach((varbit, done) -> diaries.put(varbit, game.varbit(varbit) >= done));
@@ -519,110 +427,86 @@ public class MilestoneTracker
 	 * @param fresh om profilen lästes för första gången i den här sessionen
 	 */
 	private void update(KnownProgress.Flags flags, Map<Integer, Boolean> reading, IntFunction<String> keys,
-		boolean live, boolean fresh, long now)
-	{
+		boolean live, boolean fresh, long now) {
 		int knownBefore = flags.getOpen().size() + flags.getDone().size();
 		Set<Integer> completed = flags.update(reading);
 		dirty |= !completed.isEmpty() || flags.getOpen().size() + flags.getDone().size() != knownBefore;
 
 		boolean tooMany = live && completed.size() > MAX_LIVE;
-		if (tooMany && fresh)
-		{
+		if (tooMany && fresh) {
 			// Den första läsningen kom för tidigt, så det här är det riktiga utgångsläget.
 			log.debug("Ignoring {} milestones right after the first reading", completed.size());
 			return;
 		}
-		for (int id : completed)
-		{
+		for (int id : completed) {
 			add(keys.apply(id), now, !live || tooMany, null);
 		}
 	}
 
-	private int questsCompleted()
-	{
+	private int questsCompleted() {
 		return game.varbit(VarbitID.QUESTS_COMPLETED_COUNT) + game.varbit(VarbitID.MINIQUESTS_COMPLETED_COUNT);
 	}
 
 	// Alla ej klara quests läses en gång efter inloggningen, och sedan bara när spelets räknare ändras.
-	private void readQuests(long now)
-	{
-		if (!questScanActive)
-		{
+	private void readQuests(long now) {
+		if (!questScanActive) {
 			int counter = questsCompleted();
-			if (!questsSynced)
-			{
+			if (!questsSynced) {
 				questCounter = counter;
 				startQuestScan(false, now);
-			}
-			else if (counter != questCounter)
-			{
+			} else if (counter != questCounter) {
 				questCounter = counter;
 				questRetry = 0;
 				startQuestScan(true, now);
-			}
-			else if (questRetry < QUEST_RETRY_TICKS.length && --questRetryWait <= 0)
-			{
+			} else if (questRetry < QUEST_RETRY_TICKS.length && --questRetryWait <= 0) {
 				questRetry++;
 				// Tiden är fortfarande när räknaren ändrades.
 				startQuestScan(true, questScanTime);
-			}
-			else
-			{
+			} else {
 				return;
 			}
 		}
 
-		for (int i = 0; i < QUESTS_PER_TICK && !questQueue.isEmpty(); i++)
-		{
+		for (int i = 0; i < QUESTS_PER_TICK && !questQueue.isEmpty(); i++) {
 			Quest quest = questQueue.poll();
 			questReading.put(quest.getId(), game.isFinished(quest));
 		}
-		if (questQueue.isEmpty())
-		{
+		if (questQueue.isEmpty()) {
 			finishQuestScan();
 		}
 	}
 
-	private void startQuestScan(boolean live, long time)
-	{
+	private void startQuestScan(boolean live, long time) {
 		questScanActive = true;
 		questScanLive = live;
 		questScanTime = time;
 		questReading.clear();
 		questQueue.clear();
-		for (Quest quest : Quest.values())
-		{
-			if (!ignoredQuests.contains(quest) && !known.getQuests().getDone().contains(quest.getId()))
-			{
+		for (Quest quest : Quest.values()) {
+			if (!ignoredQuests.contains(quest) && !known.getQuests().getDone().contains(quest.getId())) {
 				questQueue.add(quest);
 			}
 		}
 	}
 
-	private void finishQuestScan()
-	{
+	private void finishQuestScan() {
 		questScanActive = false;
 		questsSynced = true;
 		update(known.getQuests(), questReading, Milestone::questKey, questScanLive, freshQuests, questScanTime);
 		questReading.clear();
-		if (questRetry < QUEST_RETRY_TICKS.length)
-		{
+		if (questRetry < QUEST_RETRY_TICKS.length) {
 			questRetryWait = QUEST_RETRY_TICKS[questRetry];
 		}
 	}
 
-	private void readCollectionLog(CollectionLogSnapshot snapshot, long now)
-	{
+	private void readCollectionLog(CollectionLogSnapshot snapshot, long now) {
 		Set<Integer> missing = known.getMissingLogItems();
-		for (CollectionLogStructure.LogItem item : game.logItems().values())
-		{
+		for (CollectionLogStructure.LogItem item : game.logItems().values()) {
 			Boolean logged = snapshot.getLogged().get(item.getId());
-			if (logged == null)
-			{
+			if (logged == null) {
 				continue;
 			}
-			if (!logged)
-			{
+			if (!logged) {
 				dirty |= missing.add(item.getId());
 				continue;
 			}
@@ -630,16 +514,14 @@ public class MilestoneTracker
 			boolean live = snapshot.getLive().contains(item.getId());
 			boolean wasMissing = missing.remove(item.getId());
 			dirty |= wasMissing;
-			if (wasMissing || live)
-			{
+			if (wasMissing || live) {
 				add(Milestone.collectionLogKey(item.getId()), now, !live, shorten(item.getName()));
 			}
 		}
 	}
 
 	@Nullable
-	private static String shorten(@Nullable String name)
-	{
+	private static String shorten(@Nullable String name) {
 		return name == null || name.length() <= Milestone.MAX_NAME_LENGTH
 			? name : name.substring(0, Milestone.MAX_NAME_LENGTH);
 	}

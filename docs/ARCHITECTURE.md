@@ -19,7 +19,21 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
 
 Utanför pluginet: `scripts/measure_tokens.py` uppskattar hur många tokens Plugin Hubs granskningsbot räknar för
-`src/main/java` (utan kommentarer). Det körs före varje release och hamnar aldrig i bygget (D45).
+`src/main/java` (utan kommentarer). Det körs före varje release och hamnar aldrig i bygget. Under 200 000 är ett
+krav för release (D49).
+
+**Kodstil i `src/main/java`** (D49): wildcard-importer, K&R-klamrar och Lombok för getters, setters och konstruktorer
+som bara tilldelar fält. Testerna har klamrar på egen rad och uttryckliga importer.
+
+**Gemensamma byggstenar**, att använda i stället för att skriva samma sak igen:
+- `template/GeneratedTemplate`: basklass för templates som byggs i Java (uppgifter och parametrar).
+- `template/TemplateResources`: läser pluginets egna JSON-filer via klassladdaren; en fil som saknas eller är trasig
+  loggas och ger null.
+- `ui/Dialogs`: meddelanderutor, radbruten text och lyssnare på textfält. `ui/TemplateDetailsForm`: namn, beskrivning
+  och taggar för en egen template.
+- `ui/SavedBoundsWindow`: basklass för egna fönster (kartan och dagboken) som minns plats och storlek.
+- `ui/GoalIcons`: kravets ikon bestäms på ett ställe. `ui/KillCountIcons` tar bossarnas ikoner ur RuneLites
+  `HiscoreSkill`.
 
 ## 2. Datamodell
 
@@ -264,13 +278,14 @@ sparas över (därför höjs versionen även för rena fälttillägg). Detsamma 
 ## 5. Template-systemet
 
 ### Typer
-- **Genererade** (Java-klasser, `GoalTemplate`): Quest cape (`QuestCapeExclusions` tar bort
+- **Genererade** (Java-klasser, `GeneratedTemplate`): Quest cape (`QuestCapeExclusions` tar bort
   miniquests), Achievement diary cape, Max cape, Base level, Skill ladder, Total level, Combat level,
   Combat achievements, Quest series, Diary tier, Diary rewards, Barrows, Collection log page, Collection log slots. Bygger på
   `quest-requirements.json` (`QuestRequirementsDb`, `QuestChains`) och `diary-rewards.json`.
 - **Collection log page** (`CollectionLogPageTemplate`, D28) läser sidorna via `CollectionLogSource`, som
   `CollectionLogCatalog` fyller vid inloggning. `CollectionLogActivities` kopplar sidnamn till
-  hiscore-aktiviteter och hämtar drop rates ur katalogens övriga templates.
+  hiscore-aktiviteter ur `collection-log-activities.json` (namn i `HiscoreSkill`, kontrollerade av
+  `CollectionLogActivitiesTest`) och hämtar drop rates ur katalogens övriga templates.
 - **Handplockade** (`resources/com/gielinorgoals/template/handpicked/*.json`, listade i `index.json`):
   unlocks, utrustning, outfits, capes, raids och **paket** (`package-*.json`) som bara består av
   referenser. Katalogen sorterar genererade före handplockade.

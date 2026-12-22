@@ -26,8 +26,7 @@ package com.gielinorgoals.model;
 
 import java.util.Locale;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Minst N poäng i en aktivitet, t.ex. 750 slayer points, läst från spelets varbit eller varp
@@ -35,8 +34,7 @@ import lombok.Getter;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class PointsRequirement extends Requirement
-{
+public class PointsRequirement extends Requirement {
 	public static final int MIN = 1;
 	public static final int MAX = 10_000_000;
 
@@ -44,18 +42,14 @@ public class PointsRequirement extends Requirement
 	private int target;
 
 	// För Gson.
-	PointsRequirement()
-	{
+	PointsRequirement() {
 	}
 
-	public PointsRequirement(PointsActivity activity, int target)
-	{
-		if (activity == null)
-		{
+	public PointsRequirement(PointsActivity activity, int target) {
+		if (activity == null) {
 			throw new IllegalArgumentException("Pick an activity");
 		}
-		if (target < MIN || target > MAX)
-		{
+		if (target < MIN || target > MAX) {
 			throw new IllegalArgumentException("Points must be between " + MIN + " and " + MAX);
 		}
 		this.activity = activity;
@@ -63,35 +57,30 @@ public class PointsRequirement extends Requirement
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.POINTS;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		return target + " " + (activity == null ? "points" : activity.getDisplayName());
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return activity != null && target >= MIN && target <= MAX;
 	}
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		// Okänd data ger okänd progress, så att målet aldrig bockas av på saknad data.
 		int current = activity == null ? -1 : activity.read(data);
 		return current < 0 ? null : AccountLevels.progress(current, target);
 	}
 
 	@Override
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		String name = activity == null ? "Points" : activity.getDisplayName();
 		// "Slayer points 320/750 (430 points left)"; ordet efter siffran är aktivitetens sista ord.
 		String[] words = name.split(" ");

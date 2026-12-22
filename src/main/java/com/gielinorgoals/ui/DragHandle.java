@@ -24,11 +24,7 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.util.function.BooleanSupplier;
 import javax.swing.JComponent;
 import net.runelite.client.ui.ColorScheme;
@@ -38,16 +34,14 @@ import net.runelite.client.ui.ColorScheme;
  * tecken eftersom RuneScape-typsnittet saknar dem. Prickarna syns bara när {@code shown}
  * säger det (raden hovras eller dras); platsen finns alltid så att raden inte hoppar.
  */
-final class DragHandle extends JComponent
-{
+final class DragHandle extends JComponent {
 	private static final int WIDTH = 8;
 	private static final int DOT = 2;
 	private static final int GAP = 2;
 
 	private final BooleanSupplier shown;
 
-	DragHandle(BooleanSupplier shown)
-	{
+	DragHandle(BooleanSupplier shown) {
 		this.shown = shown;
 		setPreferredSize(new Dimension(WIDTH, 16));
 		setOpaque(false);
@@ -56,10 +50,8 @@ final class DragHandle extends JComponent
 	}
 
 	@Override
-	protected void paintComponent(Graphics g)
-	{
-		if (!shown.getAsBoolean())
-		{
+	protected void paintComponent(Graphics g) {
+		if (!shown.getAsBoolean()) {
 			return;
 		}
 		Graphics2D g2 = (Graphics2D) g.create();
@@ -69,10 +61,8 @@ final class DragHandle extends JComponent
 		int rowsHeight = DOT * 3 + GAP * 2;
 		int x0 = (getWidth() - columnsWidth) / 2;
 		int y0 = (getHeight() - rowsHeight) / 2;
-		for (int column = 0; column < 2; column++)
-		{
-			for (int row = 0; row < 3; row++)
-			{
+		for (int column = 0; column < 2; column++) {
+			for (int row = 0; row < 3; row++) {
 				g2.fillOval(x0 + column * (DOT + GAP), y0 + row * (DOT + GAP), DOT, DOT);
 			}
 		}

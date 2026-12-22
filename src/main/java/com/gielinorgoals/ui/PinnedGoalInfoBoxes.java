@@ -26,20 +26,15 @@ package com.gielinorgoals.ui;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import lombok.Getter;
+import javax.inject.*;
+import lombok.*;
 import net.runelite.api.MenuAction;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.ui.JagexColors;
 import net.runelite.client.ui.overlay.OverlayMenuEntry;
-import net.runelite.client.ui.overlay.infobox.InfoBox;
-import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import net.runelite.client.ui.overlay.infobox.*;
 import net.runelite.client.util.ColorUtil;
 
 /**
@@ -47,8 +42,8 @@ import net.runelite.client.util.ColorUtil;
  * om bara när raderna ändras. Används på EDT; InfoBoxManager är trådsäker.
  */
 @Singleton
-public class PinnedGoalInfoBoxes
-{
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
+public class PinnedGoalInfoBoxes {
 	public static final String UNPIN = "Unpin";
 	private static final int PULSE_PERIOD_MS = 750;
 
@@ -64,24 +59,20 @@ public class PinnedGoalInfoBoxes
 	/**
 	 * En infobox för ett fäst mål. Raden byts när målet ändras; getText och färgen läser bara den.
 	 */
-	public static final class PinnedInfoBox extends InfoBox
-	{
+	public static final class PinnedInfoBox extends InfoBox {
 		@Getter
 		private volatile PinnedRow row;
 
-		PinnedInfoBox(BufferedImage image, Plugin plugin, PinnedRow row)
-		{
+		PinnedInfoBox(BufferedImage image, Plugin plugin, PinnedRow row) {
 			super(image, plugin);
 			setRow(row);
 		}
 
-		void setRow(PinnedRow row)
-		{
+		void setRow(PinnedRow row) {
 			this.row = row;
 			setTooltip(row.getTooltip());
 			List<OverlayMenuEntry> entries = new ArrayList<>();
-			if (!row.isLeaving())
-			{
+			if (!row.isLeaving()) {
 				entries.add(new OverlayMenuEntry(MenuAction.RUNELITE_INFOBOX, UNPIN,
 					ColorUtil.wrapWithColorTag(row.getTitle(), JagexColors.MENU_TARGET)));
 			}
@@ -89,43 +80,30 @@ public class PinnedGoalInfoBoxes
 		}
 
 		@Override
-		public String getText()
-		{
+		public String getText() {
 			return row.getShortValue();
 		}
 
 		@Override
-		public Color getTextColor()
-		{
+		public Color getTextColor() {
 			PinnedRow current = row;
-			if (current.getPulseStart() > 0)
-			{
+			if (current.getPulseStart() > 0) {
 				long elapsed = System.currentTimeMillis() - current.getPulseStart();
-				if (elapsed >= 0 && elapsed < PinnedGoalsDisplay.CELEBRATE_MS)
-				{
+				if (elapsed >= 0 && elapsed < PinnedGoalsDisplay.CELEBRATE_MS) {
 					return (elapsed / (PULSE_PERIOD_MS / 2)) % 2 == 0 ? Color.GREEN : Color.WHITE;
 				}
 			}
-			if (current.isCompleted())
-			{
+			if (current.isCompleted()) {
 				return Color.GREEN.darker();
 			}
 			return ProgressColors.forFraction(current.getFraction());
 		}
 	}
 
-	@Inject
-	PinnedGoalInfoBoxes(InfoBoxManager infoBoxManager, PinnedIcons icons)
-	{
-		this.infoBoxManager = infoBoxManager;
-		this.icons = icons;
-	}
-
 	/**
 	 * @param fallbackImage bild för mål utan ikon och tills ikonen laddats
 	 */
-	public void init(Plugin plugin, BufferedImage fallbackImage)
-	{
+	public void init(Plugin plugin, BufferedImage fallbackImage) {
 		this.plugin = plugin;
 		this.fallbackImage = fallbackImage;
 	}
@@ -133,20 +111,16 @@ public class PinnedGoalInfoBoxes
 	/**
 	 * Visar raderna; tom lista tar bort alla infoboxar.
 	 */
-	public void show(List<PinnedRow> rows)
-	{
-		if (plugin == null)
-		{
+	public void show(List<PinnedRow> rows) {
+		if (plugin == null) {
 			return;
 		}
 		List<String> order = new ArrayList<>();
 		rows.forEach(row -> order.add(row.getGoalId()));
-		if (!order.equals(new ArrayList<>(boxes.keySet())))
-		{
+		if (!order.equals(new ArrayList<>(boxes.keySet()))) {
 			// Ny ordning eller nya mål: infoboxarna läggs till i rätt ordning från början.
 			clear();
-			for (PinnedRow row : rows)
-			{
+			for (PinnedRow row : rows) {
 				BufferedImage image = icons.get(row.getGoalId());
 				PinnedInfoBox box = new PinnedInfoBox(image != null ? image : fallbackImage, plugin, row);
 				boxes.put(row.getGoalId(), box);
@@ -154,8 +128,7 @@ public class PinnedGoalInfoBoxes
 			}
 			return;
 		}
-		for (PinnedRow row : rows)
-		{
+		for (PinnedRow row : rows) {
 			boxes.get(row.getGoalId()).setRow(row);
 		}
 	}
@@ -163,20 +136,16 @@ public class PinnedGoalInfoBoxes
 	/**
 	 * En ikon har laddats färdigt.
 	 */
-	public void imageLoaded(String goalId, BufferedImage image)
-	{
+	public void imageLoaded(String goalId, BufferedImage image) {
 		PinnedInfoBox box = boxes.get(goalId);
-		if (box != null)
-		{
+		if (box != null) {
 			box.setImage(image);
 			infoBoxManager.updateInfoBoxImage(box);
 		}
 	}
 
-	public void clear()
-	{
-		for (PinnedInfoBox box : boxes.values())
-		{
+	public void clear() {
+		for (PinnedInfoBox box : boxes.values()) {
 			infoBoxManager.removeInfoBox(box);
 		}
 		boxes.clear();

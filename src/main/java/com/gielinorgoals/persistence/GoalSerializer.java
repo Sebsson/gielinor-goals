@@ -24,21 +24,11 @@
  */
 package com.gielinorgoals.persistence;
 
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.PinnedGoals;
-import com.gielinorgoals.model.Requirement;
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
+import com.gielinorgoals.model.*;
+import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import javax.annotation.Nullable;
 
 /**
@@ -46,27 +36,22 @@ import javax.annotation.Nullable;
  * {@code {"schemaVersion":7,"rootIds":[...],"goals":[...]}}, där {@code goals} är en
  * platt lista och varje mål pekar ut sina delmål med {@code childIds}.
  */
-public class GoalSerializer
-{
+public class GoalSerializer {
 	static final String GOALS_FIELD = "goals";
 	static final String ROOT_IDS_FIELD = "rootIds";
 	static final String COUNTERS_FIELD = "counters";
 	static final String PINNED_IDS_FIELD = "pinnedIds";
-	private static final Type COUNTERS_TYPE = new TypeToken<java.util.LinkedHashMap<String, ActivityCounters.Counter>>()
-	{
+	private static final Type COUNTERS_TYPE = new TypeToken<LinkedHashMap<String, ActivityCounters.Counter>>() {
 	}.getType();
-	private static final Type ROOT_IDS_TYPE = new TypeToken<List<String>>()
-	{
+	private static final Type ROOT_IDS_TYPE = new TypeToken<List<String>>() {
 	}.getType();
-	private static final Type GOAL_LIST_TYPE = new TypeToken<List<Goal>>()
-	{
+	private static final Type GOAL_LIST_TYPE = new TypeToken<List<Goal>>() {
 	}.getType();
 
 	private final Gson gson;
 	private final SchemaMigrator migrator;
 
-	public GoalSerializer(Gson gson, SchemaMigrator migrator)
-	{
+	public GoalSerializer(Gson gson, SchemaMigrator migrator) {
 		// Härledd från klientens Gson enligt Plugin Hubs regler, plus vår adapter för krav.
 		this.gson = gson.newBuilder()
 			.registerTypeAdapter(Requirement.class, new RequirementAdapter())
@@ -74,47 +59,38 @@ public class GoalSerializer
 		this.migrator = migrator;
 	}
 
-	public String serialize(GoalTree tree)
-	{
+	public String serialize(GoalTree tree) {
 		return serialize(tree, new ActivityCounters());
 	}
 
-	public String serialize(GoalTree tree, ActivityCounters counters)
-	{
+	public String serialize(GoalTree tree, ActivityCounters counters) {
 		return serialize(tree, counters, new PinnedGoals());
 	}
 
-	public String serialize(GoalTree tree, ActivityCounters counters, PinnedGoals pinned)
-	{
+	public String serialize(GoalTree tree, ActivityCounters counters, PinnedGoals pinned) {
 		JsonObject root = new JsonObject();
 		root.addProperty(SchemaMigrator.VERSION_FIELD, SchemaMigrator.CURRENT_VERSION);
 		root.add(ROOT_IDS_FIELD, gson.toJsonTree(tree.getRootIds(), ROOT_IDS_TYPE));
 		// Varje mål en gång, i visningsordning, så att filen är lätt att läsa.
 		root.add(GOALS_FIELD, gson.toJsonTree(tree.flatten(), GOAL_LIST_TYPE));
-		if (!counters.asMap().isEmpty())
-		{
-			root.add(COUNTERS_FIELD, gson.toJsonTree(new java.util.LinkedHashMap<>(counters.asMap()), COUNTERS_TYPE));
+		if (!counters.asMap().isEmpty()) {
+			root.add(COUNTERS_FIELD, gson.toJsonTree(new LinkedHashMap<>(counters.asMap()), COUNTERS_TYPE));
 		}
-		if (!pinned.isEmpty())
-		{
+		if (!pinned.isEmpty()) {
 			root.add(PINNED_IDS_FIELD, gson.toJsonTree(pinned.getIds(), ROOT_IDS_TYPE));
 		}
 		return gson.toJson(root);
 	}
 
-	public LoadResult deserialize(@Nullable String json)
-	{
-		if (json == null || json.trim().isEmpty())
-		{
+	public LoadResult deserialize(@Nullable String json) {
+		if (json == null || json.trim().isEmpty()) {
 			return new LoadResult(LoadResult.Status.OK, new GoalTree(), false, new ActivityCounters(), new PinnedGoals());
 		}
 
-		try
-		{
+		try {
 			// RuneLite levererar en äldre Gson utan JsonParser.parseString.
 			JsonElement element = gson.fromJson(json, JsonElement.class);
-			if (element == null || !element.isJsonObject())
-			{
+			if (element == null || !element.isJsonObject()) {
 				return corrupt();
 			}
 
@@ -123,25 +99,21 @@ public class GoalSerializer
 			LoadResult.Status status = LoadResult.Status.OK;
 			boolean migrated = false;
 
-			if (version > SchemaMigrator.CURRENT_VERSION)
-			{
+			if (version > SchemaMigrator.CURRENT_VERSION) {
 				// Läs så gott det går men skriv aldrig tillbaka över nyare data.
 				status = LoadResult.Status.NEWER_VERSION;
-			}
-			else if (version < SchemaMigrator.CURRENT_VERSION)
-			{
+			} else if (version < SchemaMigrator.CURRENT_VERSION) {
 				root = migrator.migrate(root);
 				migrated = true;
 			}
 
 			List<Goal> goals = gson.fromJson(root.get(GOALS_FIELD), GOAL_LIST_TYPE);
-			if (goals == null)
-			{
+			if (goals == null) {
 				goals = new ArrayList<>();
 			}
 			List<String> rootIds = gson.fromJson(root.get(ROOT_IDS_FIELD), ROOT_IDS_TYPE);
 			sanitize(goals);
-			java.util.LinkedHashMap<String, ActivityCounters.Counter> counters =
+			LinkedHashMap<String, ActivityCounters.Counter> counters =
 				gson.fromJson(root.get(COUNTERS_FIELD), COUNTERS_TYPE);
 			// load() lagar trasiga kopplingar och gör mål utan förälder till rötter.
 			GoalTree tree = GoalTree.load(rootIds, goals);
@@ -149,29 +121,22 @@ public class GoalSerializer
 			// Fästningar på mål som inte finns (t.ex. handredigerad fil) släpps direkt.
 			pinned.retainOnly(id -> tree.find(id) != null);
 			return new LoadResult(status, tree, migrated,
-				new ActivityCounters(counters == null ? new java.util.LinkedHashMap<>() : counters), pinned);
-		}
-		catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
-		{
+				new ActivityCounters(counters == null ? new LinkedHashMap<>() : counters), pinned);
+		} catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e) {
 			return corrupt();
 		}
 	}
 
-	private static LoadResult corrupt()
-	{
+	private static LoadResult corrupt() {
 		return new LoadResult(LoadResult.Status.CORRUPT, new GoalTree(), false, new ActivityCounters(), new PinnedGoals());
 	}
 
 	// Fästningarna är bara visning: en trasig lista ger inga fästa mål, inte en korrupt fil.
-	private static PinnedGoals readPinned(@Nullable JsonElement element)
-	{
+	private static PinnedGoals readPinned(@Nullable JsonElement element) {
 		List<String> ids = new ArrayList<>();
-		if (element != null && element.isJsonArray())
-		{
-			for (JsonElement id : element.getAsJsonArray())
-			{
-				if (id != null && id.isJsonPrimitive() && id.getAsJsonPrimitive().isString())
-				{
+		if (element != null && element.isJsonArray()) {
+			for (JsonElement id : element.getAsJsonArray()) {
+				if (id != null && id.isJsonPrimitive() && id.getAsJsonPrimitive().isString()) {
 					ids.add(id.getAsString());
 				}
 			}
@@ -180,28 +145,22 @@ public class GoalSerializer
 	}
 
 	// Gson hoppar över konstruktorn, så saknade fält och null-poster rättas till här.
-	private static void sanitize(List<Goal> goals)
-	{
+	private static void sanitize(List<Goal> goals) {
 		Iterator<Goal> iterator = goals.iterator();
-		while (iterator.hasNext())
-		{
+		while (iterator.hasNext()) {
 			Goal goal = iterator.next();
-			if (goal == null)
-			{
+			if (goal == null) {
 				iterator.remove();
 				continue;
 			}
 
-			if (goal.getId() == null || goal.getId().isEmpty())
-			{
+			if (goal.getId() == null || goal.getId().isEmpty()) {
 				goal.setId(UUID.randomUUID().toString());
 			}
-			if (goal.getTitle() == null)
-			{
+			if (goal.getTitle() == null) {
 				goal.setTitle("");
 			}
-			if (goal.getChildIds() == null)
-			{
+			if (goal.getChildIds() == null) {
 				goal.setChildIds(new ArrayList<>());
 			}
 		}

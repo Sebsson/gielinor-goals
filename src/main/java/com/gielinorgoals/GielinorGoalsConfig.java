@@ -24,16 +24,10 @@
  */
 package com.gielinorgoals;
 
-import net.runelite.client.config.Config;
-import net.runelite.client.config.ConfigGroup;
-import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.ConfigSection;
-import net.runelite.client.config.Range;
-import net.runelite.client.config.Units;
+import net.runelite.client.config.*;
 
 @ConfigGroup(GielinorGoalsConfig.GROUP)
-public interface GielinorGoalsConfig extends Config
-{
+public interface GielinorGoalsConfig extends Config {
 	// Gruppnamnet får aldrig bytas utan migrering, eftersom målen sparas under det.
 	String GROUP = "gielinorgoals";
 	String HIDE_COMPLETED_KEY = "hideCompleted";
@@ -51,8 +45,7 @@ public interface GielinorGoalsConfig extends Config
 		description = "Hide goals that are ticked off, including their sub-goals",
 		position = 1
 	)
-	default boolean hideCompleted()
-	{
+	default boolean hideCompleted() {
 		return false;
 	}
 
@@ -62,8 +55,7 @@ public interface GielinorGoalsConfig extends Config
 		description = "Show a chat message when a goal is ticked off automatically",
 		position = 2
 	)
-	default boolean notifyOnCompletion()
-	{
+	default boolean notifyOnCompletion() {
 		return true;
 	}
 
@@ -73,8 +65,7 @@ public interface GielinorGoalsConfig extends Config
 		description = "Show your next goals in the game view",
 		position = 3
 	)
-	default boolean showOverlay()
-	{
+	default boolean showOverlay() {
 		return true;
 	}
 
@@ -85,8 +76,7 @@ public interface GielinorGoalsConfig extends Config
 		description = "How many upcoming goals the overlay shows",
 		position = 4
 	)
-	default int overlayGoalCount()
-	{
+	default int overlayGoalCount() {
 		return 3;
 	}
 
@@ -106,8 +96,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 11,
 		section = notificationsSection
 	)
-	default PopupLevel popupLevel()
-	{
+	default PopupLevel popupLevel() {
 		return PopupLevel.ALL;
 	}
 
@@ -120,8 +109,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 12,
 		section = notificationsSection
 	)
-	default int popupDuration()
-	{
+	default int popupDuration() {
 		return 4;
 	}
 
@@ -132,8 +120,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 13,
 		section = notificationsSection
 	)
-	default boolean soundEnabled()
-	{
+	default boolean soundEnabled() {
 		return true;
 	}
 
@@ -144,8 +131,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 14,
 		section = notificationsSection
 	)
-	default CompletionSound goalSound()
-	{
+	default CompletionSound goalSound() {
 		return CompletionSound.TROPHY_DING;
 	}
 
@@ -156,8 +142,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 15,
 		section = notificationsSection
 	)
-	default CompletionSound rootGoalSound()
-	{
+	default CompletionSound rootGoalSound() {
 		return CompletionSound.FANFARE;
 	}
 
@@ -175,8 +160,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 21,
 		section = completedSection
 	)
-	default boolean showTimeToComplete()
-	{
+	default boolean showTimeToComplete() {
 		return true;
 	}
 
@@ -197,8 +181,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 31,
 		section = killCountSection
 	)
-	default boolean fetchHiscores()
-	{
+	default boolean fetchHiscores() {
 		return true;
 	}
 
@@ -216,8 +199,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 41,
 		section = pinnedSection
 	)
-	default PinnedDisplay pinnedDisplay()
-	{
+	default PinnedDisplay pinnedDisplay() {
 		return PinnedDisplay.OVERLAY;
 	}
 
@@ -228,8 +210,7 @@ public interface GielinorGoalsConfig extends Config
 		position = 42,
 		section = pinnedSection
 	)
-	default boolean unpinCompleted()
-	{
+	default boolean unpinCompleted() {
 		return true;
 	}
 
@@ -240,8 +221,7 @@ public interface GielinorGoalsConfig extends Config
 		description = "",
 		hidden = true
 	)
-	default String mapWindowBounds()
-	{
+	default String mapWindowBounds() {
 		return "";
 	}
 
@@ -252,8 +232,7 @@ public interface GielinorGoalsConfig extends Config
 		description = "",
 		hidden = true
 	)
-	default String journalWindowBounds()
-	{
+	default String journalWindowBounds() {
 		return "";
 	}
 }

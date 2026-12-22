@@ -591,6 +591,58 @@ lista hade blivit bredare än panelen och att raderna har smalnats av. Notera N 
 
 ---
 
+## 23. Omstruktureringen (issue #27)
+
+Koden är omskriven på många ställen men inget ska se ut eller fungera annorlunda. Jämför med 1.3.1 om något känns
+fel. Använd en profil som redan har mål, så att det syns att sparade mål och inställningar är kvar.
+
+**Start och sparat**
+- [ ] Starta och logga in → alla mål, fästa mål, räknare och klara mål finns kvar, och inställningarna är oförändrade.
+- [ ] Stäng av pluginet och slå på det igen → panelen kommer tillbaka och inga fel syns i loggen. Loggen ska inte ha
+      någon rad med *Missing resource* eller *Could not read resource*.
+
+**Ikoner** (väljs nu på ett ställe, och bossarnas kommer ur RuneLite)
+- [ ] Mål av varje typ har rätt ikon i Active, Ready, Completed, på kartan och som fäst mål: skill, föremål, quest,
+      diary, combat achievement, total level, combat level, quest points, poäng (t.ex. Slayer och en utan egen skill),
+      collection log-föremål och collection log-antal.
+- [ ] **Add goal › Kill count**: sök på några bossar, *clue* och *rifts* → bossarna har sina egna ikoner och alla
+      clue-nivåer samma clue-ikon. En NPC har combat-ikonen och en egen räknare stats-ikonen.
+- [ ] Ett manuellt mål utan krav har ingen ikon.
+
+**Templates**
+- [ ] Välj varje genererad template i tur och ordning: Quest cape, Achievement diary cape, Max cape, Base N, Skill
+      ladder, Total level, Combat level, Combat Achievements tier, Quest series, All diaries in a tier, Diary reward
+      items, Barrows set, Collection log page och Collection log slots. Namn, beskrivning, ikon, val och
+      förhandsvisning stämmer.
+- [ ] **Collection log page**: en sida med en boss (t.ex. Zulrah) och *Kill count goal* över 0 ger ett KC-mål. En sida
+      med flera bossar (t.ex. Dagannoth Kings) och en utan räknare (t.ex. Slayer) ger inget. Föremål med känd drop
+      rate får torrhetsmätare.
+- [ ] Sök på taggar, t.ex. *grandmaster*, *ardy cloak* och *dharok* → rätt template visas medan du skriver.
+- [ ] **Update from template** på ett mål som lades till i en tidigare version → inga oväntade ändringar föreslås.
+
+**Dialoger**
+- [ ] **Save as template**: spara ett mål, spara över det och spara som ny. Namn, beskrivning och taggar är förifyllda
+      och sparas. Ett tomt namn ger ett felmeddelande, och det du skrivit finns kvar.
+- [ ] Högerklicka på en egen template › **Edit name, description and tags...** → fälten är förifyllda och ändringen syns.
+- [ ] **Share** och **Import...**: kopiera, spara som fil, läs in filen och klistra in en trasig sträng → samma texter
+      och felmeddelanden som förut, och texten radbryts i dialogen.
+- [ ] **Link to another goal**: listan filtreras medan du skriver, och OK utan val ger *Pick a goal in the list.*
+- [ ] Redigera ett kill count-mål för en NPC → nuvarande antal fylls i när du skriver ett känt namn.
+- [ ] Fäst fler mål än gränsen, och skriv bokstäver i **Set value** → meddelandena visas.
+
+**Fönster**
+- [ ] Flytta och ändra storlek på kartan och dagboken, stäng dem och starta om klienten → båda öppnas där de var, var
+      för sig.
+- [ ] Minimera kartan och välj **Show on map** på ett mål → fönstret tas fram och målet markeras. Samma sak för
+      **Journal** när dagboken är minimerad.
+- [ ] Klara ett mål med kartan öppen → noden pulserar. Klara ett med kartan stängd och öppna den → ingen puls.
+- [ ] Stäng av pluginet med båda fönstren öppna → de stängs, och platsen är sparad nästa gång.
+
+**Vad som inte ska hända**
+- Inga nya texter, färger eller storlekar, inga mål som försvinner eller bockas av av sig själva.
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

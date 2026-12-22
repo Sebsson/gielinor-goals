@@ -24,58 +24,28 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.template.GoalTemplate;
-import com.gielinorgoals.template.QuestChains;
-import com.gielinorgoals.template.QuestRequirementsDb;
-import com.gielinorgoals.template.TemplateCategories;
-import com.gielinorgoals.template.TemplateNode;
-import com.gielinorgoals.template.TemplateUpdates;
-import com.gielinorgoals.template.CustomTemplates;
-import com.gielinorgoals.template.ShareCodec;
-import com.gielinorgoals.template.TemplateBuilder;
-import com.gielinorgoals.template.TemplateParameter;
-import com.gielinorgoals.template.TemplatePlanner;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
+import com.gielinorgoals.tracking.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.image.BufferedImage;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Consumer;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
-import javax.swing.JTextField;
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
-import javax.swing.JCheckBox;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
-import javax.swing.ListSelectionModel;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.SpinnerNumberModel;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.DynamicGridLayout;
+import lombok.Value;
+import net.runelite.client.ui.*;
 
 /**
  * Dialogen "Add from template...": välj en template, ställ in parametrar, se förslaget
  * som ett träd och bocka ur delar. Varje nod visar om den redan är klar (✓) eller kopplas
  * till ett befintligt mål. Inget läggs till förrän användaren bekräftar.
  */
-final class TemplateDialog
-{
+final class TemplateDialog {
 	private static final int INDENT_PX = 14;
 	private static final int PREVIEW_WIDTH = 380;
 	// Ungefär sex templates åt gången; dialogen kan göras större och avdelaren mot
@@ -86,11 +56,11 @@ final class TemplateDialog
 	private static final int UNREAD_REFRESH_MS = 1000;
 	// Textbredd i listan: dialogens bredd minus ikon, marginaler och skrollist.
 	private static final int LIST_TEXT_WIDTH = 290;
-	private static final Icon NO_ICON = new ImageIcon(new java.awt.image.BufferedImage(1, 1,
-		java.awt.image.BufferedImage.TYPE_INT_ARGB));
+	private static final Icon NO_ICON = new ImageIcon(new BufferedImage(1, 1,
+		BufferedImage.TYPE_INT_ARGB));
 
 	// Egna templates kan ändras medan dialogen är öppen, så listan hämtas på nytt.
-	private final java.util.function.Supplier<List<GoalTemplate>> templates;
+	private final Supplier<List<GoalTemplate>> templates;
 	@Nullable
 	private final CustomTemplates custom;
 	@Nullable
@@ -99,15 +69,15 @@ final class TemplateDialog
 	private boolean importMode;
 	private boolean merge;
 	private final GoalIcons icons;
-	private final java.util.Set<GoalTemplate> iconsRequested = java.util.Collections.newSetFromMap(
+	private final Set<GoalTemplate> iconsRequested = Collections.newSetFromMap(
 		new IdentityHashMap<>());
 	private final GoalTree tree;
 	// Spelet går vidare medan dialogen är öppen, t.ex. när spelaren öppnar en sida i collection
 	// loggen, så läget hämtas på nytt.
-	private final java.util.function.Supplier<GameData> liveData;
+	private final Supplier<GameData> liveData;
 	// Full quest-, diary- och CA-status, när den har lästs in.
 	@Nullable
-	private com.gielinorgoals.tracking.CompletionStatus completionStatus;
+	private CompletionStatus completionStatus;
 	// Om något i förhandsvisningen inte är läst än.
 	private boolean waitingForData;
 
@@ -119,7 +89,7 @@ final class TemplateDialog
 	private final Map<GoalTemplate, Icon> templateIcons = new HashMap<>();
 	private final JPanel parameterPanel = new JPanel(new DynamicGridLayout(0, 2, 6, 4));
 	private final Map<String, JSpinner> spinners = new HashMap<>();
-	private final Map<String, javax.swing.JComboBox<TemplateParameter.Option>> combos = new HashMap<>();
+	private final Map<String, JComboBox<TemplateParameter.Option>> combos = new HashMap<>();
 	private final TemplateBuilder builder;
 	// Räknas upp vid varje nytt bygge, så att ett sent svar från klienttråden för ett gammalt
 	// val inte skriver över förhandsvisningen.
@@ -136,11 +106,10 @@ final class TemplateDialog
 	// Varje nods rad i förhandsvisningen och dess förälder i förslaget.
 	private final Map<TemplateNode, PreviewRow> rows = new IdentityHashMap<>();
 
-	private TemplateDialog(java.util.function.Supplier<List<GoalTemplate>> templates, @Nullable CustomTemplates custom,
+	private TemplateDialog(Supplier<List<GoalTemplate>> templates, @Nullable CustomTemplates custom,
 		@Nullable ShareCodec shareCodec, GoalTree tree,
-		java.util.function.Supplier<GameData> liveData, GoalIcons icons,
-		QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder)
-	{
+		Supplier<GameData> liveData, GoalIcons icons,
+		QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder) {
 		this.questRequirements = questRequirements;
 		this.builder = builder;
 		this.templates = templates;
@@ -153,22 +122,16 @@ final class TemplateDialog
 	}
 
 	// Ikonen laddas första gången templaten visas i listan.
-	private Icon iconFor(GoalTemplate template)
-	{
-		if (iconsRequested.add(template))
-		{
+	private Icon iconFor(GoalTemplate template) {
+		if (iconsRequested.add(template)) {
 			Requirement iconRequirement = template.getIconRequirement();
-			Consumer<java.awt.image.BufferedImage> show = image -> SwingUtilities.invokeLater(() ->
-			{
+			Consumer<BufferedImage> show = image -> SwingUtilities.invokeLater(() -> {
 				templateIcons.put(template, new ImageIcon(image));
 				templateList.repaint();
 			});
-			if (iconRequirement != null)
-			{
+			if (iconRequirement != null) {
 				icons.loadImage(iconRequirement, show);
-			}
-			else
-			{
+			} else {
 				icons.loadImage(template.getIcon(), show);
 			}
 		}
@@ -179,14 +142,12 @@ final class TemplateDialog
 	 * @return förslaget med användarens urbockningar, eller null om användaren avbröt
 	 */
 	@Nullable
-	static TemplateNode show(Component parent, java.util.function.Supplier<List<GoalTemplate>> templates,
+	static TemplateNode show(Component parent, Supplier<List<GoalTemplate>> templates,
 		@Nullable CustomTemplates custom, @Nullable ShareCodec shareCodec, GoalTree tree,
-		java.util.function.Supplier<GameData> liveData,
+		Supplier<GameData> liveData,
 		GoalIcons icons, QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder,
-		@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
-	{
-		if (templates.get().isEmpty())
-		{
+		@Nullable CompletionLookup completion) {
+		if (templates.get().isEmpty()) {
 			return null;
 		}
 		TemplateDialog dialog = new TemplateDialog(templates, custom, shareCodec, tree, liveData, icons, questRequirements,
@@ -202,9 +163,8 @@ final class TemplateDialog
 	 * Vad användaren valde för en import: förslaget med urbockningar, och om det ska läggas
 	 * till som mål, sparas som egen template eller båda.
 	 */
-	@lombok.Value
-	static class ImportChoice
-	{
+	@Value
+	static class ImportChoice {
 		TemplateNode node;
 		boolean add;
 		boolean save;
@@ -217,10 +177,9 @@ final class TemplateDialog
 	 */
 	@Nullable
 	static ImportChoice showImport(Component parent, ShareCodec.Payload payload, GoalTree tree,
-		java.util.function.Supplier<GameData> liveData,
+		Supplier<GameData> liveData,
 		GoalIcons icons, QuestRequirementsDb questRequirements, TemplateBuilder builder,
-		@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
-	{
+		@Nullable CompletionLookup completion) {
 		TemplateDialog dialog = new TemplateDialog(() -> List.of(payload.getTemplate()), null, null, tree, liveData, icons,
 			questRequirements, false, builder);
 		dialog.loadCompletion(completion);
@@ -228,71 +187,58 @@ final class TemplateDialog
 		dialog.merge = payload.getKind() == ShareCodec.Kind.GOALS;
 		JPanel content = new JPanel(new BorderLayout(0, 8));
 		content.add(dialog.buildContent(), BorderLayout.CENTER);
-		if (dialog.merge)
-		{
-			content.add(new JLabel("<html><body style='width:" + LIST_TEXT_WIDTH + "px'>These goals are merged with"
-				+ " yours: goals you already have are reused, and nothing is replaced.</body></html>"),
+		if (dialog.merge) {
+			content.add(Dialogs.wrapped(LIST_TEXT_WIDTH, "These goals are merged with"
+				+ " yours: goals you already have are reused, and nothing is replaced."),
 				BorderLayout.NORTH);
 		}
 		Object[] options = {"Add as goals", "Save as my template", "Both", "Cancel"};
 		int choice = dialog.showRefreshing(parent, content, "Import: " + payload.getName(), options);
-		if (choice < 0 || choice > 2 || dialog.current == null)
-		{
+		if (choice < 0 || choice > 2 || dialog.current == null) {
 			return null;
 		}
 		return new ImportChoice(dialog.current, choice != 1, choice != 0);
 	}
 
-	private int showRefreshing(Component parent, JPanel content, String title, Object[] options)
-	{
-		javax.swing.Timer refresh = new javax.swing.Timer(UNREAD_REFRESH_MS, e ->
-		{
-			if (waitingForData)
-			{
+	private int showRefreshing(Component parent, JPanel content, String title, Object[] options) {
+		Timer refresh = new Timer(UNREAD_REFRESH_MS, e -> {
+			if (waitingForData) {
 				refreshStatuses();
 			}
 		});
 		refresh.start();
-		try
-		{
+		try {
 			return showResizable(parent, content, title, options);
-		}
-		finally
-		{
+		} finally {
 			refresh.stop();
 		}
 	}
 
-	private GameData data()
-	{
+	private GameData data() {
 		GameData live = liveData.get();
 		return completionStatus == null ? live
-			: new com.gielinorgoals.model.CompletionOverlay(live, completionStatus);
+			: new CompletionOverlay(live, completionStatus);
 	}
 
 	// Som JOptionPane.showOptionDialog, men dialogen går att ändra storlek på och får inte bli
 	// högre än skärmen.
-	private static int showResizable(Component parent, JPanel content, String title, Object[] options)
-	{
+	private static int showResizable(Component parent, JPanel content, String title, Object[] options) {
 		JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null, options,
 			options[0]);
-		javax.swing.JDialog window = pane.createDialog(parent, title);
+		JDialog window = pane.createDialog(parent, title);
 		window.setResizable(true);
-		java.awt.Rectangle screen = window.getGraphicsConfiguration().getBounds();
-		java.awt.Insets insets = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(window.getGraphicsConfiguration());
+		Rectangle screen = window.getGraphicsConfiguration().getBounds();
+		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(window.getGraphicsConfiguration());
 		int maxHeight = screen.height - insets.top - insets.bottom;
-		if (window.getHeight() > maxHeight)
-		{
+		if (window.getHeight() > maxHeight) {
 			window.setSize(window.getWidth(), maxHeight);
 			window.setLocationRelativeTo(parent);
 		}
 		window.setVisible(true);
 		window.dispose();
 		Object value = pane.getValue();
-		for (int i = 0; i < options.length; i++)
-		{
-			if (options[i].equals(value))
-			{
+		for (int i = 0; i < options.length; i++) {
+			if (options[i].equals(value)) {
 				return i;
 			}
 		}
@@ -301,38 +247,30 @@ final class TemplateDialog
 
 	// Quests och diaries bevakas bara när de är mål, så förhandsvisningen läser in full status
 	// när dialogen öppnas (som redigeringsdialogen gör) och visar sedan "✓" även för dem.
-	private void loadCompletion(@Nullable com.gielinorgoals.tracking.CompletionLookup completion)
-	{
-		if (completion == null)
-		{
+	private void loadCompletion(@Nullable CompletionLookup completion) {
+		if (completion == null) {
 			return;
 		}
-		completion.load(status ->
-		{
-			if (status.isKnown())
-			{
+		completion.load(status -> {
+			if (status.isKnown()) {
 				completionStatus = status;
 				refreshStatuses();
 			}
 		});
 	}
 
-	private JPanel buildContent()
-	{
+	private JPanel buildContent() {
 		templateList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		// Raderna har olika höjd när beskrivningen bryts; ingen fast radhöjd.
 		templateList.setFixedCellHeight(-1);
-		templateList.setCellRenderer(new DefaultListCellRenderer()
-		{
+		templateList.setCellRenderer(new DefaultListCellRenderer() {
 			@Override
 			public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-				boolean isSelected, boolean cellHasFocus)
-			{
-				if (value instanceof String)
-				{
+				boolean isSelected, boolean cellHasFocus) {
+				if (value instanceof String) {
 					// Kategorirubrik; går inte att välja.
 					JLabel header = (JLabel) super.getListCellRendererComponent(list, value, index, false, false);
-					header.setFont(header.getFont().deriveFont(java.awt.Font.BOLD));
+					header.setFont(header.getFont().deriveFont(Font.BOLD));
 					header.setForeground(ColorScheme.BRAND_ORANGE);
 					header.setIcon(null);
 					header.setBorder(new EmptyBorder(6, 4, 2, 4));
@@ -340,8 +278,8 @@ final class TemplateDialog
 				}
 				GoalTemplate template = (GoalTemplate) value;
 				// Fast textbredd, så att långa beskrivningar bryts i stället för att kapas.
-				String text = "<html><body style='width:" + LIST_TEXT_WIDTH + "px'><b>" + UiText.escapeHtml(template.getName())
-					+ "</b><br><font color='#a0a0a0'>" + UiText.escapeHtml(template.getDescription()) + "</font></body></html>";
+				String text = Dialogs.wrappedHtml(LIST_TEXT_WIDTH, "<b>" + UiText.escapeHtml(template.getName())
+					+ "</b><br><font color='#a0a0a0'>" + UiText.escapeHtml(template.getDescription()) + "</font>");
 				JLabel label = (JLabel) super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
 				label.setIcon(iconFor(template));
 				label.setIconTextGap(8);
@@ -349,63 +287,36 @@ final class TemplateDialog
 				return label;
 			}
 		});
-		templateList.addListSelectionListener(e ->
-		{
-			if (e.getValueIsAdjusting())
-			{
+		templateList.addListSelectionListener(e -> {
+			if (e.getValueIsAdjusting()) {
 				return;
 			}
 			Object value = templateList.getSelectedValue();
-			if (value instanceof String)
-			{
+			if (value instanceof String) {
 				// En rubrik markerades; hoppa till första templaten under den.
 				int index = templateList.getSelectedIndex();
-				if (index + 1 < listModel.size())
-				{
+				if (index + 1 < listModel.size()) {
 					templateList.setSelectedIndex(index + 1);
 				}
 				return;
 			}
-			if (value != selected)
-			{
+			if (value != selected) {
 				selectTemplate((GoalTemplate) value);
 			}
 		});
-		templateList.addMouseListener(new java.awt.event.MouseAdapter()
-		{
+		templateList.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(java.awt.event.MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				showCustomMenu(e);
 			}
 
 			@Override
-			public void mouseReleased(java.awt.event.MouseEvent e)
-			{
+			public void mouseReleased(MouseEvent e) {
 				showCustomMenu(e);
 			}
 		});
 		searchField.putClientProperty("JTextField.placeholderText", "Search templates and tags");
-		searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener()
-		{
-			@Override
-			public void insertUpdate(javax.swing.event.DocumentEvent e)
-			{
-				fillList();
-			}
-
-			@Override
-			public void removeUpdate(javax.swing.event.DocumentEvent e)
-			{
-				fillList();
-			}
-
-			@Override
-			public void changedUpdate(javax.swing.event.DocumentEvent e)
-			{
-				fillList();
-			}
-		});
+		Dialogs.onTextChange(searchField, () -> fillList());
 
 		JScrollPane previewScroll = new JScrollPane(previewPanel);
 		previewScroll.setPreferredSize(new Dimension(PREVIEW_WIDTH, 300));
@@ -429,23 +340,19 @@ final class TemplateDialog
 		options.add(questChainBox, BorderLayout.SOUTH);
 		top.add(options, BorderLayout.SOUTH);
 
-		if (importMode)
-		{
+		if (importMode) {
 			// Bara en sak att visa; ingen lista eller sökning.
 			searchField.setVisible(false);
 			listScroll.setVisible(false);
 		}
 		JPanel content = new JPanel(new BorderLayout(0, 8));
-		if (importMode)
-		{
+		if (importMode) {
 			content.add(options, BorderLayout.NORTH);
 			content.add(previewScroll, BorderLayout.CENTER);
-		}
-		else
-		{
+		} else {
 			// Avdelaren kan dras för att ge listan eller förhandsvisningen mer plats; när dialogen
 			// görs större delas den nya höjden lika.
-			javax.swing.JSplitPane split = new javax.swing.JSplitPane(javax.swing.JSplitPane.VERTICAL_SPLIT, top,
+			JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, top,
 				previewScroll);
 			split.setResizeWeight(0.5);
 			split.setContinuousLayout(true);
@@ -459,73 +366,59 @@ final class TemplateDialog
 	}
 
 	// Fyller listan per kategori efter söktexten och behåller valet om det fortfarande syns.
-	private void fillList()
-	{
+	private void fillList() {
 		String keepId = selected == null ? null : selected.getId();
 		listModel.clear();
 		Map<String, List<GoalTemplate>> grouped = TemplateCategories.group(templates.get(), searchField.getText(),
 			ironman);
 		GoalTemplate keep = null;
-		for (Map.Entry<String, List<GoalTemplate>> entry : grouped.entrySet())
-		{
+		for (Map.Entry<String, List<GoalTemplate>> entry : grouped.entrySet()) {
 			listModel.addElement(entry.getKey());
-			for (GoalTemplate template : entry.getValue())
-			{
+			for (GoalTemplate template : entry.getValue()) {
 				listModel.addElement(template);
 				// Efter t.ex. ett namnbyte är det ett nytt objekt med samma id.
-				if (template.getId().equals(keepId))
-				{
+				if (template.getId().equals(keepId)) {
 					keep = template;
 				}
 			}
 		}
-		if (keep != null)
-		{
+		if (keep != null) {
 			templateList.setSelectedValue(keep, true);
-			if (keep != selected)
-			{
+			if (keep != selected) {
 				selectTemplate(keep);
 			}
-		}
-		else if (listModel.size() > 1)
-		{
+		} else if (listModel.size() > 1) {
 			templateList.setSelectedIndex(1);
-		}
-		else
-		{
+		} else {
 			templateList.clearSelection();
 			selectTemplate(null);
 		}
 	}
 
 	// Högerklick på en egen template: ändra uppgifter, duplicera eller ta bort.
-	private void showCustomMenu(java.awt.event.MouseEvent e)
-	{
-		if (!e.isPopupTrigger() || custom == null)
-		{
+	private void showCustomMenu(MouseEvent e) {
+		if (!e.isPopupTrigger() || custom == null) {
 			return;
 		}
 		int index = templateList.locationToIndex(e.getPoint());
-		if (index < 0 || !templateList.getCellBounds(index, index).contains(e.getPoint()))
-		{
+		if (index < 0 || !templateList.getCellBounds(index, index).contains(e.getPoint())) {
 			return;
 		}
 		Object value = listModel.get(index);
-		if (!(value instanceof GoalTemplate) || !CustomTemplates.isCustomId(((GoalTemplate) value).getId()))
-		{
+		if (!(value instanceof GoalTemplate) || !CustomTemplates.isCustomId(((GoalTemplate) value).getId())) {
 			return;
 		}
 		GoalTemplate template = (GoalTemplate) value;
 		templateList.setSelectedIndex(index);
-		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-		javax.swing.JMenuItem edit = new javax.swing.JMenuItem("Edit name, description and tags...");
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem edit = new JMenuItem("Edit name, description and tags...");
 		edit.addActionListener(event -> editDetails(template));
-		javax.swing.JMenuItem share = new javax.swing.JMenuItem("Copy share string");
+		JMenuItem share = new JMenuItem("Copy share string");
 		share.addActionListener(event -> copyShareString(template));
 		share.setEnabled(shareCodec != null);
-		javax.swing.JMenuItem duplicate = new javax.swing.JMenuItem("Duplicate");
+		JMenuItem duplicate = new JMenuItem("Duplicate");
 		duplicate.addActionListener(event -> changeCustom(() -> custom.duplicate(template.getId())));
-		javax.swing.JMenuItem delete = new javax.swing.JMenuItem("Delete...");
+		JMenuItem delete = new JMenuItem("Delete...");
 		delete.addActionListener(event -> deleteCustom(template));
 		menu.add(edit);
 		menu.add(share);
@@ -535,80 +428,55 @@ final class TemplateDialog
 		menu.show(templateList, e.getX(), e.getY());
 	}
 
-	private void copyShareString(GoalTemplate template)
-	{
+	private void copyShareString(GoalTemplate template) {
 		String share = shareCodec.encode(custom, template.getId());
-		if (share != null)
-		{
+		if (share != null) {
 			ShareDialog.show(templateList, "Share template", "the template", share, template.getName());
 		}
 	}
 
-	private void editDetails(GoalTemplate template)
-	{
-		JTextField name = new JTextField(template.getName(), 28);
-		JTextField description = new JTextField(template.getDescription(), 28);
-		JTextField tags = new JTextField(String.join(", ", template.getTags()), 28);
-		JPanel fields = new JPanel(new DynamicGridLayout(0, 2, 6, 4));
-		fields.add(new JLabel("Name"));
-		fields.add(name);
-		fields.add(new JLabel("Description"));
-		fields.add(description);
-		fields.add(new JLabel("Tags (comma separated)"));
-		fields.add(tags);
-		int choice = JOptionPane.showConfirmDialog(templateList, fields, "Edit template", JOptionPane.OK_CANCEL_OPTION,
+	private void editDetails(GoalTemplate template) {
+		TemplateDetailsForm form = new TemplateDetailsForm(template, "");
+		int choice = JOptionPane.showConfirmDialog(templateList, form, "Edit template", JOptionPane.OK_CANCEL_OPTION,
 			JOptionPane.PLAIN_MESSAGE);
-		if (choice == JOptionPane.OK_OPTION)
-		{
-			changeCustom(() -> custom.rename(template.getId(), name.getText().trim(), description.getText().trim(),
-				SaveTemplateDialog.parseTags(tags.getText())));
+		if (choice == JOptionPane.OK_OPTION) {
+			changeCustom(() -> custom.rename(template.getId(), form.templateName(), form.description(),
+				form.tags()));
 		}
 	}
 
-	private void deleteCustom(GoalTemplate template)
-	{
+	private void deleteCustom(GoalTemplate template) {
 		int choice = JOptionPane.showConfirmDialog(templateList, "Delete the template '" + template.getName() + "'?\n"
 				+ "Goals you already added from it stay; they just can't be updated from it any more.",
 			"Delete template", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
-		if (choice == JOptionPane.OK_OPTION)
-		{
+		if (choice == JOptionPane.OK_OPTION) {
 			changeCustom(() -> custom.delete(template.getId()));
 		}
 	}
 
-	private void changeCustom(Runnable change)
-	{
-		try
-		{
+	private void changeCustom(Runnable change) {
+		try {
 			change.run();
-		}
-		catch (CustomTemplates.TemplateException e)
-		{
-			JOptionPane.showMessageDialog(templateList, e.getMessage(), "Gielinor Goals", JOptionPane.WARNING_MESSAGE);
+		} catch (CustomTemplates.TemplateException e) {
+			Dialogs.warn(templateList, e.getMessage(), "Gielinor Goals");
 		}
 		fillList();
 	}
 
-	private void selectTemplate(@Nullable GoalTemplate template)
-	{
+	private void selectTemplate(@Nullable GoalTemplate template) {
 		selected = template;
 		// Standard per template: på för handplockade, av för t.ex. Quest cape (platt lista).
 		questChainBox.setSelected(template != null && template.defaultExpandQuestChains());
 		parameterPanel.removeAll();
 		spinners.clear();
 		combos.clear();
-		if (template != null)
-		{
-			for (TemplateParameter parameter : template.getParameters())
-			{
-				if (parameter.getKind() == TemplateParameter.Kind.CHOICE)
-				{
-					javax.swing.JComboBox<TemplateParameter.Option> combo = new javax.swing.JComboBox<>(
+		if (template != null) {
+			for (TemplateParameter parameter : template.getParameters()) {
+				if (parameter.getKind() == TemplateParameter.Kind.CHOICE) {
+					JComboBox<TemplateParameter.Option> combo = new JComboBox<>(
 						parameter.getOptions().toArray(new TemplateParameter.Option[0]));
-					for (TemplateParameter.Option option : parameter.getOptions())
-					{
-						if (option.getValue().equals(parameter.getDefaultChoice()))
-						{
+					for (TemplateParameter.Option option : parameter.getOptions()) {
+						if (option.getValue().equals(parameter.getDefaultChoice())) {
 							combo.setSelectedItem(option);
 						}
 					}
@@ -628,10 +496,8 @@ final class TemplateDialog
 				parameterPanel.add(new JLabel(parameter.getLabel() + " (" + parameter.getMin() + "-"
 					+ parameter.getMax() + ")"));
 				parameterPanel.add(spinner);
-				if (parameter.getHint() != null)
-				{
-					JLabel hint = new JLabel("<html><body style='width:" + HINT_WIDTH + "px'>"
-						+ UiText.escapeHtml(parameter.getHint()) + "</body></html>");
+				if (parameter.getHint() != null) {
+					JLabel hint = Dialogs.wrapped(HINT_WIDTH, UiText.escapeHtml(parameter.getHint()));
 					hint.setFont(FontManager.getRunescapeSmallFont());
 					hint.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 					parameterPanel.add(new JLabel());
@@ -643,14 +509,12 @@ final class TemplateDialog
 		rebuildPreview(template);
 	}
 
-	private void rebuildPreview(@Nullable GoalTemplate template)
-	{
+	private void rebuildPreview(@Nullable GoalTemplate template) {
 		previewPanel.removeAll();
 		rows.clear();
 		current = null;
 		int build = ++generation;
-		if (template == null)
-		{
+		if (template == null) {
 			refreshStatuses();
 			previewPanel.revalidate();
 			previewPanel.repaint();
@@ -659,30 +523,24 @@ final class TemplateDialog
 		Map<String, Integer> values = new HashMap<>();
 		spinners.forEach((key, spinner) -> values.put(key, (Integer) spinner.getValue()));
 		Map<String, String> choices = new HashMap<>();
-		combos.forEach((key, combo) ->
-		{
+		combos.forEach((key, combo) -> {
 			TemplateParameter.Option option = (TemplateParameter.Option) combo.getSelectedItem();
-			if (option != null)
-			{
+			if (option != null) {
 				choices.put(key, option.getValue());
 			}
 		});
-		if (template.needsClientData())
-		{
+		if (template.needsClientData()) {
 			// Byggs på klienttråden; svaret kommer strax.
 			showMessage("Loading...");
 		}
-		builder.build(template, values, choices, result ->
-		{
-			if (build == generation && template == selected)
-			{
+		builder.build(template, values, choices, result -> {
+			if (build == generation && template == selected) {
 				showResult(template, values, choices, result);
 			}
 		});
 	}
 
-	private void showMessage(String message)
-	{
+	private void showMessage(String message) {
 		previewPanel.removeAll();
 		rows.clear();
 		current = null;
@@ -696,10 +554,8 @@ final class TemplateDialog
 	}
 
 	private void showResult(GoalTemplate template, Map<String, Integer> values, Map<String, String> choices,
-		TemplateBuilder.Result result)
-	{
-		if (!result.isReady())
-		{
+		TemplateBuilder.Result result) {
+		if (!result.isReady()) {
 			questChainBox.setVisible(false);
 			showMessage(result.getMessage());
 			return;
@@ -710,8 +566,7 @@ final class TemplateDialog
 		boolean hasQuests = QuestChains.hasQuestNodes(current);
 		questChainBox.setVisible(hasQuests);
 		boolean chains = hasQuests && questChainBox.isSelected();
-		if (chains)
-		{
+		if (chains) {
 			QuestChains.expand(current, questRequirements, tree);
 		}
 		// Sparas på roten så att templaten kan byggas om likadant vid "Update from template".
@@ -729,12 +584,9 @@ final class TemplateDialog
 		previewPanel.repaint();
 	}
 
-	private static void markChains(TemplateNode node, boolean chains)
-	{
-		for (TemplateNode child : node.getChildren())
-		{
-			if (child.getTemplateId() != null && child.getTemplateParams() != null)
-			{
+	private static void markChains(TemplateNode node, boolean chains) {
+		for (TemplateNode child : node.getChildren()) {
+			if (child.getTemplateId() != null && child.getTemplateParams() != null) {
 				Map<String, Integer> params = new HashMap<>(child.getTemplateParams());
 				params.put(TemplateUpdates.QUEST_CHAINS_PARAM, chains ? 1 : 0);
 				child.setTemplateParams(params);
@@ -743,23 +595,19 @@ final class TemplateDialog
 		}
 	}
 
-	private void addRows(TemplateNode node, @Nullable TemplateNode parent, int depth)
-	{
+	private void addRows(TemplateNode node, @Nullable TemplateNode parent, int depth) {
 		PreviewRow row = new PreviewRow(node, parent, depth);
 		rows.put(node, row);
 		previewPanel.add(row.panel);
-		for (TemplateNode child : node.getChildren())
-		{
+		for (TemplateNode child : node.getChildren()) {
 			addRows(child, node, depth + 1);
 		}
 	}
 
 	// Räknar om förslaget (billigt) och uppdaterar markeringar och sammanfattning.
-	private void refreshStatuses()
-	{
+	private void refreshStatuses() {
 		waitingForData = false;
-		if (current == null)
-		{
+		if (current == null) {
 			summaryLabel.setText(" ");
 			return;
 		}
@@ -767,16 +615,14 @@ final class TemplateDialog
 		TemplatePlanner.Plan plan = merge ? TemplatePlanner.planMerge(tree, current, data)
 			: TemplatePlanner.plan(tree, current, data);
 		waitingForData = plan.countUnread() > 0;
-		for (PreviewRow row : rows.values())
-		{
+		for (PreviewRow row : rows.values()) {
 			row.update(plan);
 		}
 		summaryLabel.setText(plan.countUnread() == 0 ? plan.summary() : "<html>" + plan.summary()
 			+ "<br>" + plan.countUnread() + " not read yet: open your collection log, or click Search in it</html>");
 	}
 
-	private final class PreviewRow
-	{
+	private final class PreviewRow {
 		private final TemplateNode node;
 		@Nullable
 		private final TemplateNode parent;
@@ -784,20 +630,17 @@ final class TemplateDialog
 		private final JCheckBox checkBox;
 		private final JLabel status = new JLabel();
 
-		private PreviewRow(TemplateNode node, @Nullable TemplateNode parent, int depth)
-		{
+		private PreviewRow(TemplateNode node, @Nullable TemplateNode parent, int depth) {
 			this.node = node;
 			this.parent = parent;
 			checkBox = new JCheckBox(node.getDisplayTitle(), node.isIncluded());
 			checkBox.setFocusPainted(false);
-			if (parent == null)
-			{
+			if (parent == null) {
 				// Roten är själva templaten och går inte att bocka ur.
 				checkBox.setEnabled(false);
 				checkBox.setSelected(true);
 			}
-			checkBox.addActionListener(e ->
-			{
+			checkBox.addActionListener(e -> {
 				node.setIncluded(checkBox.isSelected());
 				refreshStatuses();
 			});
@@ -805,30 +648,24 @@ final class TemplateDialog
 			panel.setBorder(new EmptyBorder(0, depth * INDENT_PX, 0, 4));
 			panel.add(checkBox, BorderLayout.CENTER);
 			panel.add(status, BorderLayout.EAST);
-			if (parent != null && node.getTemplateId() != null)
-			{
+			if (parent != null && node.getTemplateId() != null) {
 				// En del-template i ett paket: dess ikon, och hela delen bockas ur med rutan.
 				JLabel icon = new JLabel();
 				checkBox.setToolTipText("Untick to leave out the whole template");
-				Consumer<java.awt.image.BufferedImage> show = image -> SwingUtilities.invokeLater(() ->
-				{
-					icon.setIcon(new ImageIcon(image.getScaledInstance(-1, 16, java.awt.Image.SCALE_SMOOTH)));
+				Consumer<BufferedImage> show = image -> SwingUtilities.invokeLater(() -> {
+					icon.setIcon(new ImageIcon(image.getScaledInstance(-1, 16, Image.SCALE_SMOOTH)));
 					panel.revalidate();
 				});
-				if (node.getIcon() != null)
-				{
+				if (node.getIcon() != null) {
 					icons.loadImage(node.getIcon(), show);
-				}
-				else if (node.getRequirement() != null)
-				{
+				} else if (node.getRequirement() != null) {
 					icons.loadImage(node.getRequirement(), show);
 				}
 				panel.add(icon, BorderLayout.WEST);
 			}
 		}
 
-		private void update(TemplatePlanner.Plan plan)
-		{
+		private void update(TemplatePlanner.Plan plan) {
 			// Delmål under en urbockad eller inkopplad nod läggs inte till och kan inte väljas.
 			// Vid en ihopslagning får även befintliga mål de delmål som saknas.
 			boolean parentAdds = parent == null || plan.statusOf(parent) == TemplatePlanner.Status.NEW
@@ -842,8 +679,7 @@ final class TemplateDialog
 			boolean done = plan.isDone(node);
 			status.setIcon(null);
 			status.setToolTipText(null);
-			switch (nodeStatus)
-			{
+			switch (nodeStatus) {
 				case LINKED:
 					status.setIcon(GoalRow.LINK_ICON);
 					status.setText(done ? "already exists ✓" : plan.isUnread(node) ? "already exists, not read yet"
@@ -856,8 +692,7 @@ final class TemplateDialog
 					break;
 				case NEW:
 					status.setText(done ? "✓ done" : plan.isUnread(node) ? "not read yet" : "");
-					if (plan.isUnread(node))
-					{
+					if (plan.isUnread(node)) {
 						status.setToolTipText(node.getRequirement().unknownHint().replace('\n', ' '));
 					}
 					status.setForeground(done ? ColorScheme.PROGRESS_COMPLETE_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
@@ -866,8 +701,7 @@ final class TemplateDialog
 					status.setText("");
 					break;
 			}
-			if (nodeStatus != TemplatePlanner.Status.NEW)
-			{
+			if (nodeStatus != TemplatePlanner.Status.NEW) {
 				status.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 			}
 		}

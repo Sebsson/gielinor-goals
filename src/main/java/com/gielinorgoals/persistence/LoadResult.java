@@ -24,10 +24,7 @@
  */
 package com.gielinorgoals.persistence;
 
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.PinnedGoals;
+import com.gielinorgoals.model.*;
 import java.util.List;
 import lombok.Value;
 
@@ -35,10 +32,8 @@ import lombok.Value;
  * Resultatet av att läsa sparade mål.
  */
 @Value
-public class LoadResult
-{
-	public enum Status
-	{
+public class LoadResult {
+	public enum Status {
 		// Inget sparat ännu eller lyckad läsning.
 		OK,
 		// Sparat av en nyare version av pluginet; listan får bara läsas.
@@ -58,13 +53,11 @@ public class LoadResult
 	/**
 	 * Rotmålen, för enkel åtkomst i tester och kod som bara bryr sig om översta nivån.
 	 */
-	public List<Goal> getGoals()
-	{
+	public List<Goal> getGoals() {
 		return tree.getRoots();
 	}
 
-	public boolean isReadOnly()
-	{
+	public boolean isReadOnly() {
 		return status == Status.NEWER_VERSION;
 	}
 }

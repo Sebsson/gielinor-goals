@@ -25,10 +25,9 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.api.Skill;
-import net.runelite.api.gameval.VarPlayerID;
-import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.*;
 
 /**
  * Aktiviteter vars poäng spelet håller i en varbit eller varp, så att ett POINTS-mål kan läsa
@@ -39,8 +38,8 @@ import net.runelite.api.gameval.VarbitID;
  * Namnen sparas i JSON och får aldrig bytas utan migrering.
  */
 @Getter
-public enum PointsActivity
-{
+@RequiredArgsConstructor
+public enum PointsActivity {
 	SLAYER("Slayer points", Source.VARBIT, VarbitID.SLAYER_POINTS, "Slayer reward point", Skill.SLAYER),
 	TITHE_FARM("Tithe Farm points", Source.VARBIT, VarbitID.HOSIDIUS_TITHE_REWARDPOINTS, "Tithe Farm", Skill.FARMING),
 	GIANTS_FOUNDRY("Giants' Foundry reputation", Source.VARP, VarPlayerID.GIANTS_FOUNDRY_REWARD_SHOP_POINTS,
@@ -54,8 +53,7 @@ public enum PointsActivity
 	/**
 	 * Var värdet finns: en varbit eller en hel varp.
 	 */
-	public enum Source
-	{
+	public enum Source {
 		VARBIT,
 		VARP
 	}
@@ -68,26 +66,15 @@ public enum PointsActivity
 	@Nullable
 	private final Skill iconSkill;
 
-	PointsActivity(String displayName, Source source, int id, String wikiPage, @Nullable Skill iconSkill)
-	{
-		this.displayName = displayName;
-		this.source = source;
-		this.id = id;
-		this.wikiPage = wikiPage;
-		this.iconSkill = iconSkill;
-	}
-
 	/**
 	 * @return poängen, eller -1 om värdet inte är läst
 	 */
-	public int read(GameData data)
-	{
+	public int read(GameData data) {
 		return source == Source.VARBIT ? data.getVarbit(id) : data.getVarp(id);
 	}
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return displayName;
 	}
 }

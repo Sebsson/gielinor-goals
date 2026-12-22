@@ -24,42 +24,16 @@
  */
 package com.gielinorgoals;
 
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.CountedGameData;
-import com.gielinorgoals.model.DiaryJournal;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.DryMeter;
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalEvaluator;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.PinnedGoals;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.persistence.GoalSerializer;
-import com.gielinorgoals.persistence.LoadResult;
-import com.gielinorgoals.persistence.SchemaMigrator;
-import com.gielinorgoals.template.TemplateInserter;
-import com.gielinorgoals.template.TemplateKeys;
-import com.gielinorgoals.template.TemplateNode;
-import com.gielinorgoals.template.TemplateUpdates;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.persistence.*;
+import com.gielinorgoals.template.*;
 import com.gielinorgoals.tracking.InitialSync;
 import com.google.gson.Gson;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
+import java.util.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import lombok.Getter;
+import javax.inject.*;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 
@@ -69,8 +43,7 @@ import net.runelite.client.config.ConfigManager;
  */
 @Slf4j
 @Singleton
-public class GoalManager
-{
+public class GoalManager {
 	static final String GOALS_KEY = "goals";
 	static final String CORRUPT_BACKUP_KEY = "goalsCorruptBackup";
 	// Kopia av datan som den såg ut före migrering till version N.
@@ -79,8 +52,7 @@ public class GoalManager
 	/**
 	 * Var målen sparas per profil. I pluginet är det ConfigManager; tester använder en karta.
 	 */
-	interface Storage
-	{
+	interface Storage {
 		@Nullable
 		String get(String profileKey, String key);
 
@@ -121,65 +93,47 @@ public class GoalManager
 	private String gameDataProfileKey;
 	private Map<String, GoalProgress> progress = Collections.emptyMap();
 
-	private Runnable listener = () ->
-	{
+	@Setter
+	private Runnable listener = () -> {
 	};
-	private Consumer<List<Goal>> completionListener = goals ->
-	{
+	/**
+	 * Anropas med mål som bockats av automatiskt när spelläget ändrats.
+	 */
+	@Setter
+	private Consumer<List<Goal>> completionListener = goals -> {
 	};
 
 	@Inject
-	GoalManager(ConfigManager configManager, Gson gson, InitialSync initialSync)
-	{
-		this(new Storage()
-		{
+	GoalManager(ConfigManager configManager, Gson gson, InitialSync initialSync) {
+		this(new Storage() {
 			@Override
-			public String get(String profileKey, String key)
-			{
+			public String get(String profileKey, String key) {
 				return configManager.getConfiguration(GielinorGoalsConfig.GROUP, profileKey, key);
 			}
 
 			@Override
-			public void set(String profileKey, String key, String value)
-			{
+			public void set(String profileKey, String key, String value) {
 				configManager.setConfiguration(GielinorGoalsConfig.GROUP, profileKey, key, value);
 			}
 		}, gson, initialSync);
 	}
 
-	GoalManager(Storage storage, Gson gson, InitialSync initialSync)
-	{
+	GoalManager(Storage storage, Gson gson, InitialSync initialSync) {
 		this.storage = storage;
 		this.serializer = new GoalSerializer(gson, new SchemaMigrator());
 		this.initialSync = initialSync;
 	}
 
-	public void setListener(Runnable listener)
-	{
-		this.listener = listener;
-	}
-
-	/**
-	 * Anropas med mål som bockats av automatiskt när spelläget ändrats.
-	 */
-	public void setCompletionListener(Consumer<List<Goal>> completionListener)
-	{
-		this.completionListener = completionListener;
-	}
-
-	public boolean hasProfile()
-	{
+	public boolean hasProfile() {
 		return profileKey != null;
 	}
 
-	public boolean isEditable()
-	{
+	public boolean isEditable() {
 		return hasProfile() && loadStatus != LoadResult.Status.NEWER_VERSION;
 	}
 
 	@Nullable
-	public GoalProgress getProgress(String goalId)
-	{
+	public GoalProgress getProgress(String goalId) {
 		return progress.get(goalId);
 	}
 
@@ -187,10 +141,8 @@ public class GoalManager
 	 * @return när banken senast sågs för den laddade profilen, eller null om det är okänt
 	 */
 	@Nullable
-	public Long getBankSeenAt()
-	{
-		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey))
-		{
+	public Long getBankSeenAt() {
+		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey)) {
 			return null;
 		}
 		return gameData.getBankSeenAt();
@@ -199,10 +151,8 @@ public class GoalManager
 	/**
 	 * @return namnen på förvaringarna vars innehåll är känt för den laddade profilen (D44)
 	 */
-	public Set<String> getKnownStorages()
-	{
-		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey))
-		{
+	public Set<String> getKnownStorages() {
+		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey)) {
 			return Collections.emptySet();
 		}
 		return gameData.getKnownStorages();
@@ -211,10 +161,8 @@ public class GoalManager
 	/**
 	 * @return namnen på förvaringarna som bärs i en variant utan Check, för den laddade profilen (D46)
 	 */
-	public Set<String> getStoragesWithoutCheck()
-	{
-		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey))
-		{
+	public Set<String> getStoragesWithoutCheck() {
+		if (!hasProfile() || !Objects.equals(profileKey, gameDataProfileKey)) {
 			return Collections.emptySet();
 		}
 		return gameData.getStoragesWithoutCheck();
@@ -224,36 +172,29 @@ public class GoalManager
 	 * Senaste spelläget om det hör till den laddade profilen, annars ett tomt läge, tillsammans
 	 * med profilens räknare.
 	 */
-	public GameData getCurrentGameData()
-	{
+	public GameData getCurrentGameData() {
 		return new CountedGameData(hasGameData() ? gameData : GameData.EMPTY, counters);
 	}
 
 	/**
 	 * @param exceptGoalId mål som inte räknas, t.ex. det som håller på att redigeras
 	 */
-	public boolean hasGoalWithRequirement(Requirement requirement, @Nullable String exceptGoalId)
-	{
-		for (Goal goal : tree.flatten())
-		{
-			if (!goal.getId().equals(exceptGoalId) && requirement.equals(goal.getRequirement()))
-			{
+	public boolean hasGoalWithRequirement(Requirement requirement, @Nullable String exceptGoalId) {
+		for (Goal goal : tree.flatten()) {
+			if (!goal.getId().equals(exceptGoalId) && requirement.equals(goal.getRequirement())) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	public boolean hasGameData()
-	{
+	public boolean hasGameData() {
 		return hasProfile() && Objects.equals(profileKey, gameDataProfileKey);
 	}
 
-	public void loadProfile(@Nullable String newProfileKey)
-	{
+	public void loadProfile(@Nullable String newProfileKey) {
 		profileKey = newProfileKey;
-		if (newProfileKey == null)
-		{
+		if (newProfileKey == null) {
 			unload();
 			return;
 		}
@@ -265,30 +206,25 @@ public class GoalManager
 		counters = result.getCounters();
 		pinned = result.getPinned();
 
-		if (result.getStatus() == LoadResult.Status.CORRUPT)
-		{
+		if (result.getStatus() == LoadResult.Status.CORRUPT) {
 			// Rådatan sparas undan innan något kan skriva över den.
 			log.warn("Could not read saved goals, keeping a backup");
 			storage.set(newProfileKey, CORRUPT_BACKUP_KEY, json);
-		}
-		else if (result.isMigrated())
-		{
+		} else if (result.isMigrated()) {
 			storage.set(newProfileKey,
 				MIGRATION_BACKUP_KEY_PREFIX + SchemaMigrator.CURRENT_VERSION, json);
 			save();
 		}
 
 		// Mål som nåtts medan pluginet var avstängt bockas av tyst, med ungefärligt datum.
-		if (markApprox(evaluate()))
-		{
+		if (markApprox(evaluate())) {
 			save();
 		}
 		revision++;
 		listener.run();
 	}
 
-	public void unload()
-	{
+	public void unload() {
 		counters = new ActivityCounters();
 		pinned = new PinnedGoals();
 		profileKey = null;
@@ -302,28 +238,22 @@ public class GoalManager
 	/**
 	 * Nytt spelläge från trackers. Data från en annan profil än den laddade ignoreras.
 	 */
-	public void updateGameData(@Nullable String dataProfileKey, GameData data)
-	{
+	public void updateGameData(@Nullable String dataProfileKey, GameData data) {
 		gameDataProfileKey = dataProfileKey;
 		gameData = data;
 
 		Map<String, GoalProgress> before = progress;
 		List<Goal> completed = evaluate();
-		if (!completed.isEmpty())
-		{
+		if (!completed.isEmpty()) {
 			// I första synken upptäcks mål som klarades offline; då är datumet ungefärligt.
-			if (initialSync.isActive())
-			{
+			if (initialSync.isActive()) {
 				markApprox(completed);
 				save();
 				completionListener.accept(completed);
-			}
-			else
-			{
+			} else {
 				List<Goal> announced = withoutFirstReadings(completed, before, data);
 				save();
-				if (!announced.isEmpty())
-				{
+				if (!announced.isEmpty()) {
 					completionListener.accept(announced);
 				}
 			}
@@ -341,32 +271,22 @@ public class GoalManager
 	 * @return målen som ska annonseras
 	 */
 	private static List<Goal> withoutFirstReadings(List<Goal> completed, Map<String, GoalProgress> before,
-		GameData data)
-	{
+		GameData data) {
 		List<Goal> announced = new ArrayList<>();
 		List<Goal> quiet = new ArrayList<>();
 		List<Goal> withoutRequirement = new ArrayList<>();
-		for (Goal goal : completed)
-		{
-			if (goal.getRequirement() == null)
-			{
+		for (Goal goal : completed) {
+			if (goal.getRequirement() == null) {
 				withoutRequirement.add(goal);
-			}
-			else if (completedNow(goal, before, data))
-			{
+			} else if (completedNow(goal, before, data)) {
 				announced.add(goal);
-			}
-			else
-			{
+			} else {
 				quiet.add(goal);
 			}
 		}
-		if (announced.isEmpty() && !quiet.isEmpty())
-		{
+		if (announced.isEmpty() && !quiet.isEmpty()) {
 			quiet.addAll(withoutRequirement);
-		}
-		else
-		{
+		} else {
 			announced.addAll(withoutRequirement);
 		}
 		markApprox(quiet);
@@ -376,8 +296,7 @@ public class GoalManager
 		return ordered;
 	}
 
-	private static boolean completedNow(Goal goal, Map<String, GoalProgress> before, GameData data)
-	{
+	private static boolean completedNow(Goal goal, Map<String, GoalProgress> before, GameData data) {
 		Boolean live = goal.getRequirement().isLive(data);
 		return live != null ? live : before.containsKey(goal.getId());
 	}
@@ -387,8 +306,7 @@ public class GoalManager
 	 *
 	 * @param dataProfileKey profilen när meddelandet kom; ignoreras om en annan profil är laddad
 	 */
-	public void recordChatCount(@Nullable String dataProfileKey, String counterKey, long value)
-	{
+	public void recordChatCount(@Nullable String dataProfileKey, String counterKey, long value) {
 		changeCounters(dataProfileKey, true, counters -> counters.applyChat(counterKey, value, System.currentTimeMillis()));
 	}
 
@@ -396,14 +314,11 @@ public class GoalManager
 	 * Värden från hiscores. Används bara där inget värde finns eller där hiscores är högre.
 	 * De säger inte när antalet nåddes, så mål som klaras får alltid ungefärligt datum.
 	 */
-	public void recordHiscores(@Nullable String dataProfileKey, Map<String, Long> values)
-	{
-		changeCounters(dataProfileKey, false, counters ->
-		{
+	public void recordHiscores(@Nullable String dataProfileKey, Map<String, Long> values) {
+		changeCounters(dataProfileKey, false, counters -> {
 			long now = System.currentTimeMillis();
 			boolean changed = false;
-			for (Map.Entry<String, Long> entry : values.entrySet())
-			{
+			for (Map.Entry<String, Long> entry : values.entrySet()) {
 				changed |= counters.applyHiscore(entry.getKey(), entry.getValue(), now);
 			}
 			return changed;
@@ -413,19 +328,15 @@ public class GoalManager
 	/**
 	 * En NPC dog och gav loot. Räknas bara om något mål följer just den NPC:n.
 	 */
-	public void recordNpcKill(@Nullable String dataProfileKey, @Nullable String npcName)
-	{
-		if (npcName == null)
-		{
+	public void recordNpcKill(@Nullable String dataProfileKey, @Nullable String npcName) {
+		if (npcName == null) {
 			return;
 		}
 		String key = KillCountRequirement.counterKey(KillCountRequirement.ActivityType.NPC, npcName);
-		if (!watchedCounterKeys().contains(key))
-		{
+		if (!watchedCounterKeys().contains(key)) {
 			return;
 		}
-		changeCounters(dataProfileKey, true, counters ->
-		{
+		changeCounters(dataProfileKey, true, counters -> {
 			counters.addLoot(key, System.currentTimeMillis());
 			return true;
 		});
@@ -434,34 +345,28 @@ public class GoalManager
 	/**
 	 * Användaren anger ett värde själv ("Set value...").
 	 */
-	public void setCounter(String counterKey, long value)
-	{
+	public void setCounter(String counterKey, long value) {
 		changeCounters(profileKey, true, counters -> counters.setManual(counterKey, value, System.currentTimeMillis()));
 	}
 
 	/**
 	 * +1/−1 från användaren.
 	 */
-	public void adjustCounter(String counterKey, long delta)
-	{
+	public void adjustCounter(String counterKey, long delta) {
 		changeCounters(profileKey, true, counters -> counters.adjustManual(counterKey, delta, System.currentTimeMillis()));
 	}
 
 	/**
 	 * Räknarnycklar som något KC-mål följer.
 	 */
-	public Set<String> watchedCounterKeys()
-	{
+	public Set<String> watchedCounterKeys() {
 		Set<String> keys = new HashSet<>();
-		for (Goal goal : tree.flatten())
-		{
-			if (goal.getRequirement() instanceof KillCountRequirement)
-			{
+		for (Goal goal : tree.flatten()) {
+			if (goal.getRequirement() instanceof KillCountRequirement) {
 				keys.add(((KillCountRequirement) goal.getRequirement()).counterKey());
 			}
 			// Torrhetsmätaren behöver räknaren även utan KC-mål på aktiviteten.
-			if (DryMeter.sourceOf(goal) != null && !goal.isCompleted())
-			{
+			if (DryMeter.sourceOf(goal) != null && !goal.isCompleted()) {
 				keys.add(goal.getDropSource().counterKey());
 			}
 		}
@@ -472,21 +377,17 @@ public class GoalManager
 	// för mål som klarades (tyst med ungefärligt datum under första synken) och sparning.
 	// exactTime: om det nya värdet nåddes just nu, till skillnad från ett som bara lästes.
 	private void changeCounters(@Nullable String dataProfileKey, boolean exactTime,
-		Predicate<ActivityCounters> change)
-	{
-		if (!isEditable() || !Objects.equals(profileKey, dataProfileKey) || !change.test(counters))
-		{
+		Predicate<ActivityCounters> change) {
+		if (!isEditable() || !Objects.equals(profileKey, dataProfileKey) || !change.test(counters)) {
 			return;
 		}
 
 		List<Goal> completed = evaluate();
-		if (!exactTime || initialSync.isActive())
-		{
+		if (!exactTime || initialSync.isActive()) {
 			markApprox(completed);
 		}
 		save();
-		if (!completed.isEmpty())
-		{
+		if (!completed.isEmpty()) {
 			completionListener.accept(completed);
 		}
 		listener.run();
@@ -499,31 +400,25 @@ public class GoalManager
 	 *
 	 * @return meddelanden att visa i chatten (tomt om inget hände)
 	 */
-	public List<String> applyDiaryJournal(DiaryJournal journal)
-	{
+	public List<String> applyDiaryJournal(DiaryJournal journal) {
 		List<String> messages = new ArrayList<>();
-		if (!isEditable())
-		{
+		if (!isEditable()) {
 			return messages;
 		}
 
 		long now = System.currentTimeMillis();
 		boolean changed = false;
-		for (Goal goal : tree.flatten())
-		{
-			if (!(goal.getRequirement() instanceof DiaryRequirement) || goal.isCompleted())
-			{
+		for (Goal goal : tree.flatten()) {
+			if (!(goal.getRequirement() instanceof DiaryRequirement) || goal.isCompleted()) {
 				continue;
 			}
 			DiaryRequirement diary = (DiaryRequirement) goal.getRequirement();
-			if (diary.getArea() != journal.getArea())
-			{
+			if (diary.getArea() != journal.getArea()) {
 				continue;
 			}
 
 			Integer mismatched = journal.getMismatchedTiers().get(diary.getTier());
-			if (mismatched != null)
-			{
+			if (mismatched != null) {
 				messages.add("Could not read the " + diary.describe() + " tasks (found " + mismatched + " of "
 					+ diary.getArea().taskTotalFor(diary.getTier()) + ").");
 				continue;
@@ -531,40 +426,32 @@ public class GoalManager
 
 			int added = 0;
 			int ticked = 0;
-			for (DiaryJournal.Task task : journal.tasks(diary.getTier()))
-			{
+			for (DiaryJournal.Task task : journal.tasks(diary.getTier())) {
 				Goal child = findChildByTitle(goal, task.getText());
-				if (child == null)
-				{
+				if (child == null) {
 					child = new Goal(task.getText());
 					// Journalen säger bara att uppgiften är gjord, inte när.
-					if (task.isDone())
-					{
+					if (task.isDone()) {
 						child.markCompleted(true, now, true);
 					}
 					tree.add(goal.getId(), child);
 					added++;
-				}
-				else if (task.isDone() && !child.isCompleted())
-				{
+				} else if (task.isDone() && !child.isCompleted()) {
 					child.markCompleted(true, now, true);
 					ticked++;
 				}
 			}
 
-			if (added > 0)
-			{
+			if (added > 0) {
 				messages.add("Added " + added + " tasks to " + goal.getDisplayTitle() + ".");
 			}
-			if (ticked > 0)
-			{
+			if (ticked > 0) {
 				messages.add("Ticked off " + ticked + " " + diary.describe() + " tasks.");
 			}
 			changed |= added > 0 || ticked > 0;
 		}
 
-		if (changed)
-		{
+		if (changed) {
 			markApprox(evaluate());
 			save();
 			listener.run();
@@ -573,20 +460,16 @@ public class GoalManager
 	}
 
 	@Nullable
-	private Goal findChildByTitle(Goal parent, String title)
-	{
-		for (Goal child : tree.getChildren(parent))
-		{
-			if (title.equalsIgnoreCase(child.getTitle()))
-			{
+	private Goal findChildByTitle(Goal parent, String title) {
+		for (Goal child : tree.getChildren(parent)) {
+			if (title.equalsIgnoreCase(child.getTitle())) {
 				return child;
 			}
 		}
 		return null;
 	}
 
-	public void addGoal(@Nullable String parentId, String title, @Nullable String note, @Nullable Requirement requirement)
-	{
+	public void addGoal(@Nullable String parentId, String title, @Nullable String note, @Nullable Requirement requirement) {
 		addGoal(parentId, title, note, requirement, false);
 	}
 
@@ -594,8 +477,7 @@ public class GoalManager
 	 * @param aggregate visa målet som räknare över sina delmål ("X/Y")
 	 */
 	public void addGoal(@Nullable String parentId, String title, @Nullable String note, @Nullable Requirement requirement,
-		boolean aggregate)
-	{
+		boolean aggregate) {
 		addGoal(parentId, title, note, requirement, aggregate, null);
 	}
 
@@ -603,11 +485,9 @@ public class GoalManager
 	 * @param dropSource var föremålet droppar; ignoreras om kravet inte är ett föremål
 	 */
 	public void addGoal(@Nullable String parentId, String title, @Nullable String note, @Nullable Requirement requirement,
-		boolean aggregate, @Nullable DropSource dropSource)
-	{
+		boolean aggregate, @Nullable DropSource dropSource) {
 		String trimmed = title.trim();
-		if (trimmed.isEmpty() && requirement == null)
-		{
+		if (trimmed.isEmpty() && requirement == null) {
 			return;
 		}
 
@@ -619,15 +499,13 @@ public class GoalManager
 		apply(tree -> tree.add(parentId, goal));
 	}
 
-	public void editGoal(String id, String title, @Nullable String note, @Nullable Requirement requirement)
-	{
+	public void editGoal(String id, String title, @Nullable String note, @Nullable Requirement requirement) {
 		Goal goal = tree.find(id);
 		editGoal(id, title, note, requirement, goal != null && goal.isAggregate());
 	}
 
 	public void editGoal(String id, String title, @Nullable String note, @Nullable Requirement requirement,
-		boolean aggregate)
-	{
+		boolean aggregate) {
 		Goal goal = tree.find(id);
 		editGoal(id, title, note, requirement, aggregate, goal == null ? null : goal.getDropSource());
 	}
@@ -636,25 +514,20 @@ public class GoalManager
 	 * @param dropSource var föremålet droppar; tas bort om kravet inte är ett föremål
 	 */
 	public void editGoal(String id, String title, @Nullable String note, @Nullable Requirement requirement,
-		boolean aggregate, @Nullable DropSource dropSource)
-	{
+		boolean aggregate, @Nullable DropSource dropSource) {
 		String trimmed = title.trim();
-		if (trimmed.isEmpty() && requirement == null)
-		{
+		if (trimmed.isEmpty() && requirement == null) {
 			return;
 		}
 
-		apply(tree ->
-		{
+		apply(tree -> {
 			Goal goal = tree.find(id);
-			if (goal == null)
-			{
+			if (goal == null) {
 				return false;
 			}
 
 			// Ett nytt krav kan vara olöst, så då börjar målet om som ej klart.
-			if (!Objects.equals(goal.getRequirement(), requirement) && requirement != null)
-			{
+			if (!Objects.equals(goal.getRequirement(), requirement) && requirement != null) {
 				goal.markCompleted(false, 0L);
 			}
 			goal.setTitle(trimmed);
@@ -670,13 +543,10 @@ public class GoalManager
 	 * Slår på eller av räknarvisningen. Påslagen fälls målet ihop, eftersom poängen är
 	 * att se "142/170" i stället för alla delmål.
 	 */
-	public void setAggregate(String id, boolean aggregate)
-	{
-		apply(tree ->
-		{
+	public void setAggregate(String id, boolean aggregate) {
+		apply(tree -> {
 			Goal goal = tree.find(id);
-			if (goal == null || goal.isAggregate() == aggregate)
-			{
+			if (goal == null || goal.isAggregate() == aggregate) {
 				return false;
 			}
 			applyAggregate(goal, aggregate);
@@ -691,24 +561,19 @@ public class GoalManager
 	 *
 	 * @param keys mål-id → nod-nyckel, från {@link com.gielinorgoals.template.TemplateExport}
 	 */
-	public void adoptTemplate(String rootId, String templateId, Map<String, String> keys)
-	{
-		apply(tree ->
-		{
+	public void adoptTemplate(String rootId, String templateId, Map<String, String> keys) {
+		apply(tree -> {
 			Goal root = tree.find(rootId);
-			if (root == null)
-			{
+			if (root == null) {
 				return false;
 			}
 			root.setTemplateId(templateId);
-			root.setTemplateParams(new java.util.LinkedHashMap<>(Map.of(TemplateUpdates.QUEST_CHAINS_PARAM, 0)));
+			root.setTemplateParams(new LinkedHashMap<>(Map.of(TemplateUpdates.QUEST_CHAINS_PARAM, 0)));
 			root.setTemplateChoices(null);
 			root.setTemplateIgnoredKeys(null);
-			for (Map.Entry<String, String> entry : keys.entrySet())
-			{
+			for (Map.Entry<String, String> entry : keys.entrySet()) {
 				Goal goal = tree.find(entry.getKey());
-				if (goal != null && goal != root && goal.getTemplateNodeKey() == null)
-				{
+				if (goal != null && goal != root && goal.getTemplateNodeKey() == null) {
 					goal.setTemplateNodeKey(entry.getValue());
 				}
 			}
@@ -719,16 +584,13 @@ public class GoalManager
 	/**
 	 * En egen template har ändrats eller tagits bort: uppdateringsmärkena räknas om.
 	 */
-	public void templatesChanged()
-	{
+	public void templatesChanged() {
 		revision++;
 		listener.run();
 	}
 
-	private static void applyAggregate(Goal goal, boolean aggregate)
-	{
-		if (aggregate && !goal.isAggregate())
-		{
+	private static void applyAggregate(Goal goal, boolean aggregate) {
+		if (aggregate && !goal.isAggregate()) {
 			goal.setExpanded(false);
 		}
 		goal.setAggregate(aggregate);
@@ -737,21 +599,18 @@ public class GoalManager
 	/**
 	 * Kopplar ett befintligt mål under ytterligare en förälder. Vägrar om det skulle bli en cykel.
 	 */
-	public void link(String parentId, String childId)
-	{
+	public void link(String parentId, String childId) {
 		apply(tree -> tree.link(parentId, childId));
 	}
 
 	/**
 	 * Tar bort kopplingen till en förälder; utan föräldrar kvar blir målet ett rotmål.
 	 */
-	public void unlink(String parentId, String childId)
-	{
+	public void unlink(String parentId, String childId) {
 		apply(tree -> tree.unlink(parentId, childId));
 	}
 
-	public void removeGoal(String id)
-	{
+	public void removeGoal(String id) {
 		apply(tree -> tree.remove(id));
 	}
 
@@ -760,42 +619,31 @@ public class GoalManager
 	 * mål går inte att avmarkera: utvärderingen skulle bocka av det igen direkt, och då med
 	 * dagens datum som ungefärligt i stället för det riktiga.
 	 */
-	public boolean isDoneByOtherGoal(Goal goal)
-	{
-		if (!goal.isCompleted() || goal.getDoneWhen() == null || goal.getDoneWhen().isEmpty())
-		{
+	public boolean isDoneByOtherGoal(Goal goal) {
+		if (!goal.isCompleted() || goal.getDoneWhen() == null || goal.getDoneWhen().isEmpty()) {
 			return false;
 		}
 		Set<String> keys = new HashSet<>(goal.getDoneWhen());
-		for (Goal other : tree.flatten())
-		{
-			if (other != goal && other.isCompleted() && keys.contains(TemplateKeys.of(other)))
-			{
+		for (Goal other : tree.flatten()) {
+			if (other != goal && other.isCompleted() && keys.contains(TemplateKeys.of(other))) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	public void setCompleted(String id, boolean completed)
-	{
+	public void setCompleted(String id, boolean completed) {
 		Goal target = tree.find(id);
-		if (!completed && target != null && isDoneByOtherGoal(target))
-		{
+		if (!completed && target != null && isDoneByOtherGoal(target)) {
 			return;
 		}
-		apply(tree ->
-		{
-			if (!tree.setCompleted(id, completed, System.currentTimeMillis()))
-			{
+		apply(tree -> {
+			if (!tree.setCompleted(id, completed, System.currentTimeMillis())) {
 				return false;
 			}
-			if (completed)
-			{
+			if (completed) {
 				recordObtainedKc(List.of(tree.find(id)));
-			}
-			else if (!isMetInGame(id))
-			{
+			} else if (!isMetInGame(id)) {
 				// Är kravet redan uppfyllt klaras målet igen direkt; då rörs inte föräldrarna,
 				// så att de varken får popup eller nytt datum.
 				reopenCounterAncestors(tree, id);
@@ -805,8 +653,7 @@ public class GoalManager
 	}
 
 	// Om målets progress från senaste utvärderingen visar att det är uppfyllt.
-	private boolean isMetInGame(String id)
-	{
+	private boolean isMetInGame(String id) {
 		GoalProgress current = progress.get(id);
 		return current != null && current.isComplete();
 	}
@@ -816,19 +663,15 @@ public class GoalManager
 	 * igen när inte längre alla deras delmål är klara, så att de klaras och annonseras
 	 * tillsammans med delmålet nästa gång. Mål med eget krav eller doneWhen rörs inte.
 	 */
-	private static void reopenCounterAncestors(GoalTree tree, String id)
-	{
+	private static void reopenCounterAncestors(GoalTree tree, String id) {
 		List<String> pending = new ArrayList<>(List.of(id));
 		Set<String> visited = new HashSet<>();
-		while (!pending.isEmpty())
-		{
-			for (Goal parent : tree.getParents(pending.remove(pending.size() - 1)))
-			{
+		while (!pending.isEmpty()) {
+			for (Goal parent : tree.getParents(pending.remove(pending.size() - 1))) {
 				if (visited.add(parent.getId()) && parent.isCompleted() && parent.isAggregate()
 					&& parent.getRequirement() == null
 					&& (parent.getDoneWhen() == null || parent.getDoneWhen().isEmpty())
-					&& !GoalEvaluator.aggregateProgress(tree, parent).isComplete())
-				{
+					&& !GoalEvaluator.aggregateProgress(tree, parent).isComplete()) {
 					parent.markCompleted(false, 0);
 					pending.add(parent.getId());
 				}
@@ -839,13 +682,10 @@ public class GoalManager
 	/**
 	 * Sparar räknarens värde på mål med drop-källa som just klarades, för "Got it at 1,240 kc".
 	 */
-	private void recordObtainedKc(List<Goal> completed)
-	{
-		for (Goal goal : completed)
-		{
+	private void recordObtainedKc(List<Goal> completed) {
+		for (Goal goal : completed) {
 			DropSource source = DryMeter.sourceOf(goal);
-			if (source != null && goal.isCompleted())
-			{
+			if (source != null && goal.isCompleted()) {
 				long kc = counters.value(source.counterKey());
 				goal.setObtainedAtKc(kc < 0 ? null : kc);
 			}
@@ -855,15 +695,11 @@ public class GoalManager
 	/**
 	 * Fäller ihop alla mål som har delmål, i en ändring och en sparning.
 	 */
-	public void collapseAll()
-	{
-		apply(tree ->
-		{
+	public void collapseAll() {
+		apply(tree -> {
 			boolean changed = false;
-			for (Goal goal : tree.flatten())
-			{
-				if (goal.hasChildren() && goal.isExpanded())
-				{
+			for (Goal goal : tree.flatten()) {
+				if (goal.hasChildren() && goal.isExpanded()) {
 					goal.setExpanded(false);
 					changed = true;
 				}
@@ -872,13 +708,10 @@ public class GoalManager
 		});
 	}
 
-	public void toggleExpanded(String id)
-	{
-		apply(tree ->
-		{
+	public void toggleExpanded(String id) {
+		apply(tree -> {
 			Goal goal = tree.find(id);
-			if (goal == null)
-			{
+			if (goal == null) {
 				return false;
 			}
 			goal.setExpanded(!goal.isExpanded());
@@ -895,8 +728,7 @@ public class GoalManager
 	 * @return vad som skapades och kopplades in, eller null om målen inte går att ändra
 	 */
 	@Nullable
-	public TemplateInserter.Result insertTemplate(TemplateNode template)
-	{
+	public TemplateInserter.Result insertTemplate(TemplateNode template) {
 		return insertTemplate(null, template);
 	}
 
@@ -904,15 +736,12 @@ public class GoalManager
 	 * Som {@link #insertTemplate(TemplateNode)}, men roten läggs under {@code parentId}.
 	 */
 	@Nullable
-	public TemplateInserter.Result insertTemplate(@Nullable String parentId, TemplateNode template)
-	{
-		if (!isEditable())
-		{
+	public TemplateInserter.Result insertTemplate(@Nullable String parentId, TemplateNode template) {
+		if (!isEditable()) {
 			return null;
 		}
 
-		if (parentId != null && tree.find(parentId) == null)
-		{
+		if (parentId != null && tree.find(parentId) == null) {
 			return null;
 		}
 		TemplateInserter.Result result = TemplateInserter.insert(tree, template, parentId);
@@ -931,10 +760,8 @@ public class GoalManager
 	 * @return vad som skapades och kopplades in, eller null om målen inte går att ändra
 	 */
 	@Nullable
-	public TemplateInserter.Result importGoals(TemplateNode container)
-	{
-		if (!isEditable())
-		{
+	public TemplateInserter.Result importGoals(TemplateNode container) {
+		if (!isEditable()) {
 			return null;
 		}
 		TemplateInserter.Result result = TemplateInserter.merge(tree, container);
@@ -953,8 +780,7 @@ public class GoalManager
 	 * @param removeGoalIds mål som ska tas bort ur templaten; bara de användaren valde
 	 */
 	public void applyTemplateUpdate(String rootId, List<TemplateUpdates.Addition> additions, List<String> removeGoalIds,
-		List<String> declinedKeys)
-	{
+		List<String> declinedKeys) {
 		applyTemplateUpdate(rootId, additions, removeGoalIds, declinedKeys, null);
 	}
 
@@ -962,8 +788,7 @@ public class GoalManager
 	 * @param templateVersion templatens version efter uppdateringen, eller null för oförändrad
 	 */
 	public void applyTemplateUpdate(String rootId, List<TemplateUpdates.Addition> additions, List<String> removeGoalIds,
-		List<String> declinedKeys, @Nullable Integer templateVersion)
-	{
+		List<String> declinedKeys, @Nullable Integer templateVersion) {
 		applyTemplateUpdate(rootId, additions, removeGoalIds, declinedKeys, templateVersion, List.of());
 	}
 
@@ -971,63 +796,50 @@ public class GoalManager
 	 * @param changes befintliga mål vars krav uppdateras där de står (t.ex. nya motsvarigheter)
 	 */
 	public void applyTemplateUpdate(String rootId, List<TemplateUpdates.Addition> additions, List<String> removeGoalIds,
-		List<String> declinedKeys, @Nullable Integer templateVersion, List<TemplateUpdates.Change> changes)
-	{
+		List<String> declinedKeys, @Nullable Integer templateVersion, List<TemplateUpdates.Change> changes) {
 		Goal root = tree.find(rootId);
-		if (!isEditable() || root == null)
-		{
+		if (!isEditable() || root == null) {
 			return;
 		}
-		for (TemplateUpdates.Change change : changes)
-		{
+		for (TemplateUpdates.Change change : changes) {
 			Goal goal = tree.find(change.getGoal().getId());
-			if (goal == null)
-			{
+			if (goal == null) {
 				continue;
 			}
 			// Samma nyckel, så kravet byts bara när det är samma mål med nya motsvarigheter.
 			if (change.getNode().getRequirement() != null && goal.getRequirement() != null
-				&& change.getNode().getRequirement().isSameGoal(goal.getRequirement()))
-			{
+				&& change.getNode().getRequirement().isSameGoal(goal.getRequirement())) {
 				goal.setRequirement(change.getNode().getRequirement());
 			}
 			goal.setDoneWhen(change.getNode().getDoneWhen() == null ? null : new ArrayList<>(change.getNode().getDoneWhen()));
 			goal.setDoneWhenAll(change.getNode().isDoneWhenAll() ? Boolean.TRUE : null);
 		}
-		if (templateVersion != null)
-		{
+		if (templateVersion != null) {
 			root.setTemplateVersion(templateVersion);
 		}
 
-		for (TemplateUpdates.Addition addition : additions)
-		{
+		for (TemplateUpdates.Addition addition : additions) {
 			Goal parent = tree.find(addition.getParentGoalId());
-			if (parent != null)
-			{
+			if (parent != null) {
 				TemplateInserter.insertUnder(tree, parent, List.of(addition.getNode()));
 			}
 		}
 
 		Set<String> inTemplate = new HashSet<>();
 		inTemplate.add(rootId);
-		for (Goal goal : descendants(root))
-		{
+		for (Goal goal : descendants(root)) {
 			inTemplate.add(goal.getId());
 		}
-		for (String id : removeGoalIds)
-		{
+		for (String id : removeGoalIds) {
 			removeFromTemplate(id, inTemplate);
 		}
 
-		if (!declinedKeys.isEmpty())
-		{
+		if (!declinedKeys.isEmpty()) {
 			List<String> ignored = root.getTemplateIgnoredKeys() == null
 				? new ArrayList<>()
 				: new ArrayList<>(root.getTemplateIgnoredKeys());
-			for (String key : declinedKeys)
-			{
-				if (!ignored.contains(key))
-				{
+			for (String key : declinedKeys) {
+				if (!ignored.contains(key)) {
 					ignored.add(key);
 				}
 			}
@@ -1041,38 +853,30 @@ public class GoalManager
 
 	// Ett mål som bara finns i templaten tas bort; finns det även under andra mål tas bara
 	// kopplingarna inom templaten bort, så att det inte försvinner därifrån.
-	private void removeFromTemplate(String goalId, Set<String> inTemplate)
-	{
+	private void removeFromTemplate(String goalId, Set<String> inTemplate) {
 		List<Goal> parents = tree.getParents(goalId);
 		List<Goal> templateParents = new ArrayList<>();
-		for (Goal parent : parents)
-		{
-			if (inTemplate.contains(parent.getId()))
-			{
+		for (Goal parent : parents) {
+			if (inTemplate.contains(parent.getId())) {
 				templateParents.add(parent);
 			}
 		}
-		if (templateParents.size() == parents.size())
-		{
+		if (templateParents.size() == parents.size()) {
 			tree.remove(goalId);
 			return;
 		}
-		for (Goal parent : templateParents)
-		{
+		for (Goal parent : templateParents) {
 			tree.unlink(parent.getId(), goalId);
 		}
 	}
 
-	private List<Goal> descendants(Goal root)
-	{
+	private List<Goal> descendants(Goal root) {
 		List<Goal> out = new ArrayList<>();
 		Set<String> visited = new HashSet<>();
-		java.util.Deque<Goal> stack = new java.util.ArrayDeque<>(tree.getChildren(root));
-		while (!stack.isEmpty())
-		{
+		Deque<Goal> stack = new ArrayDeque<>(tree.getChildren(root));
+		while (!stack.isEmpty()) {
 			Goal goal = stack.pop();
-			if (visited.add(goal.getId()))
-			{
+			if (visited.add(goal.getId())) {
 				out.add(goal);
 				stack.addAll(tree.getChildren(goal));
 			}
@@ -1085,23 +889,18 @@ public class GoalManager
 	 *
 	 * @return false om målet inte finns
 	 */
-	public boolean reveal(String id)
-	{
-		if (tree.find(id) == null)
-		{
+	public boolean reveal(String id) {
+		if (tree.find(id) == null) {
 			return false;
 		}
 		apply(tree -> expandAncestors(tree, id));
 		return true;
 	}
 
-	private static boolean expandAncestors(GoalTree tree, String id)
-	{
+	private static boolean expandAncestors(GoalTree tree, String id) {
 		boolean changed = false;
-		for (Goal parent : tree.getParents(id))
-		{
-			if (!parent.isExpanded())
-			{
+		for (Goal parent : tree.getParents(id)) {
+			if (!parent.isExpanded()) {
 				parent.setExpanded(true);
 				changed = true;
 			}
@@ -1112,13 +911,11 @@ public class GoalManager
 
 	// Flyttningarna gäller bara kopplingen i föräldern raden visas under (null = rotnivå).
 
-	public void moveUp(@Nullable String parentId, String id)
-	{
+	public void moveUp(@Nullable String parentId, String id) {
 		apply(tree -> tree.moveUp(parentId, id));
 	}
 
-	public void moveDown(@Nullable String parentId, String id)
-	{
+	public void moveDown(@Nullable String parentId, String id) {
 		apply(tree -> tree.moveDown(parentId, id));
 	}
 
@@ -1126,32 +923,26 @@ public class GoalManager
 	 * Dra och släpp: flyttar målet till platsen före {@code beforeSiblingId} (null = sist)
 	 * under föräldern raden visas under. En sparning och en ombyggnad.
 	 */
-	public void moveWithinParent(@Nullable String parentId, String id, @Nullable String beforeSiblingId)
-	{
+	public void moveWithinParent(@Nullable String parentId, String id, @Nullable String beforeSiblingId) {
 		apply(tree -> tree.moveWithinParent(parentId, id, beforeSiblingId));
 	}
 
-	public void indent(@Nullable String parentId, String id)
-	{
+	public void indent(@Nullable String parentId, String id) {
 		apply(tree -> tree.indent(parentId, id));
 	}
 
-	public void outdent(@Nullable String grandparentId, String parentId, String id)
-	{
+	public void outdent(@Nullable String grandparentId, String parentId, String id) {
 		apply(tree -> tree.outdent(grandparentId, parentId, id));
 	}
 
 	// Kör en ändring, och sparar och uppdaterar UI:t bara om något faktiskt ändrades.
 	// Mål som blir klara direkt av användarens ändring ger inget chattmeddelande.
-	private void apply(Predicate<GoalTree> change)
-	{
-		if (!isEditable())
-		{
+	private void apply(Predicate<GoalTree> change) {
+		if (!isEditable()) {
 			return;
 		}
 
-		if (change.test(tree))
-		{
+		if (change.test(tree)) {
 			// Ett mål med krav som blir klart direkt av ändringen var redan uppfyllt när det
 			// lades till, så datumet är ungefärligt. Ett räknarmål som blir klart för att
 			// användaren bockade av sista delmålet klarades däremot just nu, och får popup.
@@ -1160,21 +951,16 @@ public class GoalManager
 			List<Goal> completed = evaluate();
 			List<Goal> counters = new ArrayList<>();
 			List<Goal> others = new ArrayList<>();
-			for (Goal goal : completed)
-			{
-				if (goal.isAggregate() && goal.getRequirement() == null)
-				{
+			for (Goal goal : completed) {
+				if (goal.isAggregate() && goal.getRequirement() == null) {
 					counters.add(goal);
-				}
-				else if (!isDoneByOtherGoal(goal))
-				{
+				} else if (!isDoneByOtherGoal(goal)) {
 					others.add(goal);
 				}
 			}
 			markApprox(others);
 			save();
-			if (!counters.isEmpty())
-			{
+			if (!counters.isEmpty()) {
 				completionListener.accept(counters);
 			}
 			listener.run();
@@ -1186,10 +972,8 @@ public class GoalManager
 	 *
 	 * @return mål som just bockades av
 	 */
-	private List<Goal> evaluate()
-	{
-		if (!isEditable())
-		{
+	private List<Goal> evaluate() {
+		if (!isEditable()) {
 			progress = Collections.emptyMap();
 			return Collections.emptyList();
 		}
@@ -1214,19 +998,15 @@ public class GoalManager
 	 *
 	 * @return true om listan inte var tom
 	 */
-	private static boolean markApprox(List<Goal> completed)
-	{
-		for (Goal goal : completed)
-		{
+	private static boolean markApprox(List<Goal> completed) {
+		for (Goal goal : completed) {
 			goal.setCompletedAtApprox(true);
 		}
 		return !completed.isEmpty();
 	}
 
-	private void save()
-	{
-		if (!isEditable())
-		{
+	private void save() {
+		if (!isEditable()) {
 			return;
 		}
 
@@ -1243,29 +1023,23 @@ public class GoalManager
 	/**
 	 * Fäster målet sist bland de fästa.
 	 */
-	public PinnedGoals.PinResult pin(String id)
-	{
+	public PinnedGoals.PinResult pin(String id) {
 		Goal goal = tree.find(id);
-		if (!isEditable() || goal == null)
-		{
+		if (!isEditable() || goal == null) {
 			return PinnedGoals.PinResult.UNAVAILABLE;
 		}
-		if (goal.isCompleted())
-		{
+		if (goal.isCompleted()) {
 			return PinnedGoals.PinResult.COMPLETED;
 		}
 		PinnedGoals.PinResult result = pinned.pin(id);
-		if (result == PinnedGoals.PinResult.PINNED)
-		{
+		if (result == PinnedGoals.PinResult.PINNED) {
 			pinsChanged();
 		}
 		return result;
 	}
 
-	public boolean unpin(String id)
-	{
-		if (!isEditable() || !pinned.unpin(id))
-		{
+	public boolean unpin(String id) {
+		if (!isEditable() || !pinned.unpin(id)) {
 			return false;
 		}
 		pinsChanged();
@@ -1275,37 +1049,30 @@ public class GoalManager
 	/**
 	 * Flyttar ett fäst mål {@code delta} steg i visningsordningen (negativt = uppåt).
 	 */
-	public boolean movePin(String id, int delta)
-	{
-		if (!isEditable() || !pinned.move(id, delta))
-		{
+	public boolean movePin(String id, int delta) {
+		if (!isEditable() || !pinned.move(id, delta)) {
 			return false;
 		}
 		pinsChanged();
 		return true;
 	}
 
-	public boolean isPinned(String id)
-	{
+	public boolean isPinned(String id) {
 		return pinned.contains(id);
 	}
 
-	public boolean canPinMore()
-	{
+	public boolean canPinMore() {
 		return pinned.size() < PinnedGoals.MAX;
 	}
 
 	/**
 	 * De fästa målen i visningsordning.
 	 */
-	public List<Goal> getPinnedGoals()
-	{
+	public List<Goal> getPinnedGoals() {
 		List<Goal> goals = new ArrayList<>();
-		for (String id : pinned.getIds())
-		{
+		for (String id : pinned.getIds()) {
 			Goal goal = tree.find(id);
-			if (goal != null)
-			{
+			if (goal != null) {
 				goals.add(goal);
 			}
 		}
@@ -1315,37 +1082,30 @@ public class GoalManager
 	/**
 	 * Config unpinCompleted. Slås den på lossas fästa mål som redan är klara direkt.
 	 */
-	public void setUnpinCompleted(boolean unpinCompleted)
-	{
+	public void setUnpinCompleted(boolean unpinCompleted) {
 		boolean wasOff = !this.unpinCompleted;
 		this.unpinCompleted = unpinCompleted;
-		if (wasOff && unpinCompleted && isEditable() && releasePins())
-		{
+		if (wasOff && unpinCompleted && isEditable() && releasePins()) {
 			pinsChanged();
 		}
 	}
 
 	// Lossar borttagna mål, och klara mål om unpinCompleted är på.
-	private boolean releasePins()
-	{
-		return pinned.retainOnly(id ->
-		{
+	private boolean releasePins() {
+		return pinned.retainOnly(id -> {
 			Goal goal = tree.find(id);
 			return goal != null && !(unpinCompleted && goal.isCompleted());
 		});
 	}
 
-	private void pinsChanged()
-	{
+	private void pinsChanged() {
 		save();
 		listener.run();
 	}
 
 	@Nullable
-	private static String emptyToNull(@Nullable String value)
-	{
-		if (value == null)
-		{
+	private static String emptyToNull(@Nullable String value) {
+		if (value == null) {
 			return null;
 		}
 		String trimmed = value.trim();

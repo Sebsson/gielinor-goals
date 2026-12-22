@@ -24,21 +24,10 @@
  */
 package com.gielinorgoals.ui;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.IntConsumer;
-import java.util.function.LongSupplier;
+import java.util.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Det som visas för fästa mål (D20): raderna från {@link PinnedRows} plus visningsläget, dvs.
@@ -46,8 +35,8 @@ import lombok.Getter;
  * under pulsen. Raderna lämnas vidare bara när de faktiskt ändrats, så att overlayen och
  * infoboxarna inte görs om vid varje uppdatering. Används bara på EDT.
  */
-public final class PinnedGoalsDisplay
-{
+@RequiredArgsConstructor
+public final class PinnedGoalsDisplay {
 	// Hur länge ett klart mål pulsar, och ligger kvar om det lossats.
 	public static final int CELEBRATE_MS = 3000;
 
@@ -72,26 +61,13 @@ public final class PinnedGoalsDisplay
 	// Klara mål som just lossats → raden och platsen de stod på.
 	private final Map<String, Leaving> leaving = new LinkedHashMap<>();
 
-	private static final class Leaving
-	{
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	private static final class Leaving {
 		final PinnedRow row;
 		final int index;
-
-		Leaving(PinnedRow row, int index)
-		{
-			this.row = row;
-			this.index = index;
-		}
 	}
 
-	public PinnedGoalsDisplay(LongSupplier clock, IntConsumer scheduleExpiry)
-	{
-		this.clock = clock;
-		this.scheduleExpiry = scheduleExpiry;
-	}
-
-	public void addListener(Consumer<List<PinnedRow>> listener)
-	{
+	public void addListener(Consumer<List<PinnedRow>> listener) {
 		listeners.add(listener);
 	}
 
@@ -101,8 +77,7 @@ public final class PinnedGoalsDisplay
 	 * @param pinned        de fästa målens rader i ordning
 	 * @param rowOfUnpinned rad för ett mål som inte längre är fäst, null om målet är borta
 	 */
-	public void update(@Nullable String profileKey, List<PinnedRow> pinned, Function<String, PinnedRow> rowOfUnpinned)
-	{
+	public void update(@Nullable String profileKey, List<PinnedRow> pinned, Function<String, PinnedRow> rowOfUnpinned) {
 		update(profileKey, pinned, rowOfUnpinned, false);
 	}
 
@@ -111,41 +86,32 @@ public final class PinnedGoalsDisplay
 	 *              inte och lossade mål försvinner direkt (som popupen, D2)
 	 */
 	public void update(@Nullable String profileKey, List<PinnedRow> pinned, Function<String, PinnedRow> rowOfUnpinned,
-		boolean quiet)
-	{
+		boolean quiet) {
 		long now = clock.getAsLong();
 		boolean comparable = lastPinned != null && Objects.equals(profileKey, this.profileKey);
-		if (!comparable)
-		{
+		if (!comparable) {
 			// Första gången och efter profilbyte finns inget att jämföra med, så inget pulsar.
 			pulses.clear();
 			leaving.clear();
-		}
-		else
-		{
+		} else {
 			Set<String> ids = new HashSet<>();
 			pinned.forEach(row -> ids.add(row.getGoalId()));
 			Map<String, PinnedRow> before = new HashMap<>();
-			for (int i = 0; i < lastPinned.size(); i++)
-			{
+			for (int i = 0; i < lastPinned.size(); i++) {
 				PinnedRow old = lastPinned.get(i);
 				before.put(old.getGoalId(), old);
-				if (!quiet && !ids.contains(old.getGoalId()) && !old.isCompleted())
-				{
+				if (!quiet && !ids.contains(old.getGoalId()) && !old.isCompleted()) {
 					// Lossat för att det klarades (unpinCompleted): ligger kvar under pulsen.
 					PinnedRow now0 = rowOfUnpinned.apply(old.getGoalId());
-					if (now0 != null && now0.isCompleted())
-					{
+					if (now0 != null && now0.isCompleted()) {
 						leaving.put(old.getGoalId(), new Leaving(now0, i));
 						startPulse(old.getGoalId(), now);
 					}
 				}
 			}
-			for (PinnedRow row : pinned)
-			{
+			for (PinnedRow row : pinned) {
 				PinnedRow old = before.get(row.getGoalId());
-				if (!quiet && row.isCompleted() && old != null && !old.isCompleted())
-				{
+				if (!quiet && row.isCompleted() && old != null && !old.isCompleted()) {
 					startPulse(row.getGoalId(), now);
 				}
 			}
@@ -161,13 +127,11 @@ public final class PinnedGoalsDisplay
 	/**
 	 * Tar bort pulser och lossade rader vars tid gått ut.
 	 */
-	public void expire()
-	{
+	public void expire() {
 		long now = clock.getAsLong();
 		pulses.values().removeIf(start -> now - start >= CELEBRATE_MS);
 		leaving.keySet().removeIf(id -> !pulses.containsKey(id));
-		if (lastPinned != null)
-		{
+		if (lastPinned != null) {
 			publish(now);
 		}
 	}
@@ -175,40 +139,33 @@ public final class PinnedGoalsDisplay
 	/**
 	 * Glöm allt, t.ex. när pluginet stängs av.
 	 */
-	public void clear()
-	{
+	public void clear() {
 		pulses.clear();
 		leaving.clear();
 		lastPinned = null;
 		profileKey = null;
-		if (!rows.isEmpty())
-		{
+		if (!rows.isEmpty()) {
 			rows = Collections.emptyList();
 			publishCount++;
 			listeners.forEach(listener -> listener.accept(rows));
 		}
 	}
 
-	private void startPulse(String goalId, long now)
-	{
+	private void startPulse(String goalId, long now) {
 		pulses.put(goalId, now);
 		scheduleExpiry.accept(CELEBRATE_MS);
 	}
 
-	private void publish(long now)
-	{
+	private void publish(long now) {
 		List<PinnedRow> out = new ArrayList<>();
-		for (PinnedRow row : lastPinned)
-		{
+		for (PinnedRow row : lastPinned) {
 			out.add(withPulse(row, false));
 		}
-		for (Leaving gone : leaving.values())
-		{
+		for (Leaving gone : leaving.values()) {
 			out.add(Math.min(gone.index, out.size()), withPulse(gone.row, true));
 		}
 		List<PinnedRow> next = Collections.unmodifiableList(out);
-		if (next.equals(rows))
-		{
+		if (next.equals(rows)) {
 			return;
 		}
 		rows = next;
@@ -216,12 +173,10 @@ public final class PinnedGoalsDisplay
 		listeners.forEach(listener -> listener.accept(rows));
 	}
 
-	private PinnedRow withPulse(PinnedRow row, boolean isLeaving)
-	{
+	private PinnedRow withPulse(PinnedRow row, boolean isLeaving) {
 		Long start = pulses.get(row.getGoalId());
 		long pulseStart = start == null ? 0 : start;
-		if (row.getPulseStart() == pulseStart && row.isLeaving() == isLeaving)
-		{
+		if (row.getPulseStart() == pulseStart && row.isLeaving() == isLeaving) {
 			return row;
 		}
 		return row.toBuilder().pulseStart(pulseStart).leaving(isLeaving).build();

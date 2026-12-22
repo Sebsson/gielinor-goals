@@ -24,13 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 
@@ -38,70 +33,34 @@ import net.runelite.api.gameval.ItemID;
  * Quest point cape: ett räknarmål med ett quest-mål per quest i RuneLites {@link Quest},
  * utom miniquests och Recipe for Disasters delar (se {@link QuestCapeExclusions}).
  */
-public class QuestCapeTemplate implements GoalTemplate
-{
+public class QuestCapeTemplate extends GeneratedTemplate {
 	private final QuestCapeExclusions exclusions;
 
-	public QuestCapeTemplate(QuestCapeExclusions exclusions)
-	{
+	public QuestCapeTemplate(QuestCapeExclusions exclusions) {
+		super("quest-cape", "Quest cape", "Every quest needed for the quest point cape (no miniquests)",
+			TemplateCategories.CAPES, List.of("quest", "qpc", "cape"));
 		this.exclusions = exclusions;
 	}
 
 	@Override
-	public String getId()
-	{
-		return "quest-cape";
+	public Requirement getIconRequirement() {
+		return new QuestRequirement(Quest.COOKS_ASSISTANT);
 	}
 
 	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.CAPES;
-	}
-
-	@Override
-	public java.util.List<String> getTags()
-	{
-		return java.util.List.of("quest", "qpc", "cape");
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Quest cape";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every quest needed for the quest point cape (no miniquests)";
-	}
-
-	@Override
-	public Requirement getIconRequirement()
-	{
-		return new QuestRequirement(Quest.COOKS_ASSISTANT.getId(), Quest.COOKS_ASSISTANT.getName());
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		List<Quest> quests = new ArrayList<>();
-		for (Quest quest : Quest.values())
-		{
-			if (exclusions.countsForCape(quest))
-			{
+		for (Quest quest : Quest.values()) {
+			if (exclusions.countsForCape(quest)) {
 				quests.add(quest);
 			}
 		}
 		// Bokstavsordning, som i spelets quest-lista.
 		quests.sort(Comparator.comparing(Quest::getName, String.CASE_INSENSITIVE_ORDER));
 
-		TemplateNode root = TemplateNode.aggregate("Quest cape");
-		root.setIcon(GoalIcon.item(ItemID.SKILLCAPE_QP));
-		for (Quest quest : quests)
-		{
-			root.add(TemplateNode.requirement(new QuestRequirement(quest.getId(), quest.getName())));
+		TemplateNode root = TemplateNode.aggregate("Quest cape", GoalIcon.item(ItemID.SKILLCAPE_QP));
+		for (Quest quest : quests) {
+			root.add(TemplateNode.requirement(new QuestRequirement(quest)));
 		}
 		return root;
 	}

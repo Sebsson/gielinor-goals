@@ -25,8 +25,7 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Klara en combat achievement-uppgift. Task-id är det id spelet använder för
@@ -34,50 +33,42 @@ import lombok.Getter;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class CombatAchievementRequirement extends Requirement
-{
+public class CombatAchievementRequirement extends Requirement {
 	private int taskId;
 	private String taskName;
 	private String tierName;
 
 	// För Gson.
-	CombatAchievementRequirement()
-	{
+	CombatAchievementRequirement() {
 	}
 
-	public CombatAchievementRequirement(int taskId, String taskName, String tierName)
-	{
+	public CombatAchievementRequirement(int taskId, String taskName, String tierName) {
 		this.taskId = taskId;
 		this.taskName = taskName;
 		this.tierName = tierName;
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.COMBAT_ACHIEVEMENT;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		String name = taskName == null || taskName.isEmpty() ? "Task " + taskId : taskName;
 		return tierName == null || tierName.isEmpty() ? "CA: " + name : "CA (" + tierName + "): " + name;
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return taskId >= 0;
 	}
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		Boolean complete = data.isCombatAchievementComplete(taskId);
-		if (complete == null)
-		{
+		if (complete == null) {
 			return null;
 		}
 		return new GoalProgress(complete ? 1 : 0, 1, complete, complete ? "Done" : "Not done");
@@ -85,8 +76,7 @@ public class CombatAchievementRequirement extends Requirement
 
 	// Namn och tier är bara för visning.
 	@Override
-	public boolean isSameGoal(@Nullable Requirement other)
-	{
+	public boolean isSameGoal(@Nullable Requirement other) {
 		return other instanceof CombatAchievementRequirement && ((CombatAchievementRequirement) other).taskId == taskId;
 	}
 }

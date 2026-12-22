@@ -24,16 +24,8 @@
  */
 package com.gielinorgoals.map;
 
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import lombok.Getter;
 
 /**
@@ -50,8 +42,7 @@ import lombok.Getter;
  * Ordningen är upptäcktsordningen i en djupet-först-genomgång med användarens egen
  * ordning på delmålen, så att samma mål och vy alltid ger samma graf.
  */
-public final class MapGraph
-{
+public final class MapGraph {
 	@Getter
 	private final List<Goal> nodes;
 	@Getter
@@ -62,8 +53,7 @@ public final class MapGraph
 	private final Set<String> collapsed;
 
 	private MapGraph(List<Goal> nodes, List<String> scopeRootIds, Map<String, List<String>> children,
-		Map<String, List<String>> parents, Set<String> collapsed)
-	{
+		Map<String, List<String>> parents, Set<String> collapsed) {
 		this.nodes = Collections.unmodifiableList(nodes);
 		this.scopeRootIds = Collections.unmodifiableList(scopeRootIds);
 		this.children = children;
@@ -71,16 +61,12 @@ public final class MapGraph
 		this.collapsed = collapsed;
 	}
 
-	public static MapGraph build(GoalTree tree, MapView view)
-	{
+	public static MapGraph build(GoalTree tree, MapView view) {
 		List<Goal> roots = new ArrayList<>();
 		Goal chosen = view.getRootId() == null ? null : tree.find(view.getRootId());
-		if (chosen != null)
-		{
+		if (chosen != null) {
 			roots.add(chosen);
-		}
-		else
-		{
+		} else {
 			// Ett borttaget rotmål faller tillbaka på "Alla mål".
 			roots.addAll(tree.getRoots());
 		}
@@ -90,16 +76,14 @@ public final class MapGraph
 		// 1. Allt som nås genom utfällda mål, i upptäcktsordning.
 		Map<String, Goal> reached = new LinkedHashMap<>();
 		Set<String> expanded = new HashSet<>();
-		for (Goal root : roots)
-		{
+		for (Goal root : roots) {
 			reach(tree, view, rootIds, root, reached, expanded);
 		}
 
 		// 2. "Dölj klara": barn före föräldrar, så att ett klart mål med synliga barn syns.
 		Map<String, Boolean> visible = new HashMap<>();
 		Map<String, Boolean> open = new HashMap<>();
-		for (Goal goal : reached.values())
-		{
+		for (Goal goal : reached.values()) {
 			isVisible(tree, view, rootIds, expanded, goal, visible, open);
 		}
 
@@ -108,30 +92,23 @@ public final class MapGraph
 		Map<String, List<String>> children = new HashMap<>();
 		Map<String, List<String>> parents = new HashMap<>();
 		Set<String> collapsed = new HashSet<>();
-		for (Goal goal : reached.values())
-		{
-			if (!visible.get(goal.getId()))
-			{
+		for (Goal goal : reached.values()) {
+			if (!visible.get(goal.getId())) {
 				continue;
 			}
 			nodes.add(goal);
 			children.put(goal.getId(), new ArrayList<>());
 			parents.putIfAbsent(goal.getId(), new ArrayList<>());
-			if (!expanded.contains(goal.getId()) && goal.hasChildren())
-			{
+			if (!expanded.contains(goal.getId()) && goal.hasChildren()) {
 				collapsed.add(goal.getId());
 			}
 		}
-		for (Goal goal : nodes)
-		{
-			if (!expanded.contains(goal.getId()))
-			{
+		for (Goal goal : nodes) {
+			if (!expanded.contains(goal.getId())) {
 				continue;
 			}
-			for (Goal child : tree.getChildren(goal))
-			{
-				if (Boolean.TRUE.equals(visible.get(child.getId())))
-				{
+			for (Goal child : tree.getChildren(goal)) {
+				if (Boolean.TRUE.equals(visible.get(child.getId()))) {
 					children.get(goal.getId()).add(child.getId());
 					parents.get(child.getId()).add(goal.getId());
 				}
@@ -144,38 +121,30 @@ public final class MapGraph
 	}
 
 	private static void reach(GoalTree tree, MapView view, Set<String> rootIds, Goal goal,
-		Map<String, Goal> reached, Set<String> expanded)
-	{
-		if (reached.containsKey(goal.getId()))
-		{
+		Map<String, Goal> reached, Set<String> expanded) {
+		if (reached.containsKey(goal.getId())) {
 			return;
 		}
 		reached.put(goal.getId(), goal);
-		if (!view.isExpanded(goal, rootIds.contains(goal.getId())))
-		{
+		if (!view.isExpanded(goal, rootIds.contains(goal.getId()))) {
 			return;
 		}
 		expanded.add(goal.getId());
-		for (Goal child : tree.getChildren(goal))
-		{
+		for (Goal child : tree.getChildren(goal)) {
 			reach(tree, view, rootIds, child, reached, expanded);
 		}
 	}
 
 	private static boolean isVisible(GoalTree tree, MapView view, Set<String> rootIds, Set<String> expanded,
-		Goal goal, Map<String, Boolean> memo, Map<String, Boolean> open)
-	{
+		Goal goal, Map<String, Boolean> memo, Map<String, Boolean> open) {
 		Boolean known = memo.get(goal.getId());
-		if (known != null)
-		{
+		if (known != null) {
 			return known;
 		}
 		boolean visible = !view.isHideCompleted() || !goal.isCompleted()
 			|| (rootIds.contains(goal.getId()) && MapRoots.isShown(tree, goal, true, open));
-		if (expanded.contains(goal.getId()))
-		{
-			for (Goal child : tree.getChildren(goal))
-			{
+		if (expanded.contains(goal.getId())) {
+			for (Goal child : tree.getChildren(goal)) {
 				// Alla barn utvärderas, så att varje synligt barn finns i memo till steg 3.
 				visible |= isVisible(tree, view, rootIds, expanded, child, memo, open);
 			}
@@ -184,28 +153,23 @@ public final class MapGraph
 		return visible;
 	}
 
-	public List<String> childrenOf(String id)
-	{
+	public List<String> childrenOf(String id) {
 		return children.getOrDefault(id, List.of());
 	}
 
-	public List<String> parentsOf(String id)
-	{
+	public List<String> parentsOf(String id) {
 		return parents.getOrDefault(id, List.of());
 	}
 
-	public boolean isCollapsed(String id)
-	{
+	public boolean isCollapsed(String id) {
 		return collapsed.contains(id);
 	}
 
-	public boolean contains(String id)
-	{
+	public boolean contains(String id) {
 		return children.containsKey(id);
 	}
 
-	public int size()
-	{
+	public int size() {
 		return nodes.size();
 	}
 }

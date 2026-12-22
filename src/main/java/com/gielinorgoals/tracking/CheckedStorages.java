@@ -24,25 +24,14 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.IntFunction;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.regex.*;
 import javax.annotation.Nullable;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Skill;
-import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.*;
 import net.runelite.client.util.Text;
 
 /**
@@ -57,8 +46,7 @@ import net.runelite.client.util.Text;
  * klick som kan flytta föremål ({@link #addTo}). Vanlig insamling till inventory räknas direkt. Klienttråden.
  */
 @Slf4j
-class CheckedStorages
-{
+class CheckedStorages {
 	// Menyval på själva förvaringen som aldrig tar ut något. Allt annat glömmer innehållet.
 	private static final Set<String> SAFE_OPTIONS = Set.of("check", "open", "close", "fill", "use", "examine",
 		"wear", "wield", "equip", "remove", "cancel", "view");
@@ -159,8 +147,7 @@ class CheckedStorages
 	private List<Gathered> toConfirm = Collections.emptyList();
 
 	@Value
-	private static class Gathered
-	{
+	private static class Gathered {
 		StorageType type;
 		int itemId;
 		String text;
@@ -169,13 +156,11 @@ class CheckedStorages
 	/**
 	 * @param itemName föremålets namn i spelet för ett item-id
 	 */
-	CheckedStorages(IntFunction<String> itemName)
-	{
+	CheckedStorages(IntFunction<String> itemName) {
 		this.itemName = itemName;
 	}
 
-	void reset()
-	{
+	void reset() {
 		forgetAll();
 		lastXp.clear();
 		previousWithoutCargo = null;
@@ -203,40 +188,32 @@ class CheckedStorages
 	/**
 	 * @return true om något innehåll glömdes, så att ett svar som ännu inte lästs inte heller gäller
 	 */
-	boolean onMenuOptionClicked(String option, String target, int itemId, int componentId)
-	{
+	boolean onMenuOptionClicked(String option, String target, int itemId, int componentId) {
 		String action = Text.removeTags(option).toLowerCase(Locale.ROOT);
 		String cleanTarget = Text.removeTags(target);
-		if (cleanTarget.isEmpty() && (forestryCarried || FORESTRY_BASKET_IDS.contains(itemId)))
-		{
+		if (cleanTarget.isEmpty() && (forestryCarried || FORESTRY_BASKET_IDS.contains(itemId))) {
 			// Visar undervalens värden i spelet, så att igenkänningen kan skärpas (TESTGUIDE §20).
 			log.debug("Click without target while a forestry basket is carried: option={}, itemId={}, param1={}",
 				action, itemId, componentId);
 		}
 
 		StorageType filled = filledBy(option, target, itemId);
-		if (filled != null)
-		{
+		if (filled != null) {
 			fills.onFillClicked(filled);
 			return false;
 		}
-		if (componentId == InterfaceID.Chatmenu.OPTIONS)
-		{
-			if (fills.onDialogOption())
-			{
+		if (componentId == InterfaceID.Chatmenu.OPTIONS) {
+			if (fills.onDialogOption()) {
 				// Valet i dialogen som Fill öppnade flyttar föremålen. Ökningar i inventory dras ändå av, som
 				// efter andra Continue-klick (D44).
 				unknownClickTicks = UNKNOWN_CLICK_TICKS;
 				return false;
 			}
-		}
-		else
-		{
+		} else {
 			fills.onOtherDialogEnded();
 		}
 
-		if (isForestrySubmenu(action, cleanTarget, itemId, FORESTRY_EMPTY))
-		{
+		if (isForestrySubmenu(action, cleanTarget, itemId, FORESTRY_EMPTY)) {
 			// Stockarna hamnar i inventory. Korgen blir känd som tom först när svaret kommer.
 			fills.onItemsMayLeave();
 			unknownClickTicks = UNKNOWN_CLICK_TICKS;
@@ -246,32 +223,26 @@ class CheckedStorages
 		}
 
 		int arrow = cleanTarget.indexOf("->");
-		if (arrow >= 0)
-		{
+		if (arrow >= 0) {
 			// Används förvaringen på något annat än dess innehåll kan den tömmas.
 			fills.onItemsMayLeave();
 			unknownClickTicks = UNKNOWN_CLICK_TICKS;
 			StorageType source = StorageType.ofItemName(cleanTarget.substring(0, arrow));
-			if (source != null)
-			{
+			if (source != null) {
 				forget(source);
 			}
 			return source != null;
 		}
 
 		StorageType type = StorageType.ofItemId(itemId);
-		if (type == null)
-		{
+		if (type == null) {
 			type = StorageType.ofItemName(cleanTarget);
 		}
-		if (type == null)
-		{
-			if (!emptiesAll(action, componentId))
-			{
+		if (type == null) {
+			if (!emptiesAll(action, componentId)) {
 				boolean selectsItem = action.equals("use");
 				fills.onOtherClick(action, selectsItem);
-				if (StorageFills.mayMoveItems(action, selectsItem))
-				{
+				if (StorageFills.mayMoveItems(action, selectsItem)) {
 					unknownClickTicks = UNKNOWN_CLICK_TICKS;
 				}
 				return false;
@@ -282,19 +253,16 @@ class CheckedStorages
 			return true;
 		}
 
-		if (action.equals("check"))
-		{
+		if (action.equals("check")) {
 			checked = type;
 			checkTicksLeft = CHECK_TICKS;
 			coalEmptied &= type != StorageType.COAL_BAG;
 			return false;
 		}
-		if (SAFE_OPTIONS.contains(action))
-		{
+		if (SAFE_OPTIONS.contains(action)) {
 			return false;
 		}
-		if (type == StorageType.COAL_BAG)
-		{
+		if (type == StorageType.COAL_BAG) {
 			// Kan ett svar på Check vara på väg går svaren inte att skilja åt.
 			coalEmptied = checked != StorageType.COAL_BAG;
 		}
@@ -307,36 +275,30 @@ class CheckedStorages
 	/**
 	 * @return true om klicket kan flytta föremål från inventory till en av förvaringarna
 	 */
-	boolean isFilling(String option, String target, int itemId)
-	{
+	boolean isFilling(String option, String target, int itemId) {
 		return filledBy(option, target, itemId) != null;
 	}
 
 	@Nullable
-	private StorageType filledBy(String option, String target, int itemId)
-	{
+	private StorageType filledBy(String option, String target, int itemId) {
 		String cleanTarget = Text.removeTags(target);
 		int arrow = cleanTarget.indexOf("->");
-		if (arrow >= 0)
-		{
+		if (arrow >= 0) {
 			// "Use X -> Y" på två föremål: ordningen spelar ingen roll.
 			String used = cleanTarget.substring(0, arrow);
 			String usedOn = cleanTarget.substring(arrow + 2);
 			StorageType type = StorageType.ofItemName(usedOn);
-			if (type != null)
-			{
+			if (type != null) {
 				return type;
 			}
 			type = StorageType.ofItemName(used);
 			return type != null && findContent(type, usedOn) != null ? type : null;
 		}
 		String action = Text.removeTags(option).toLowerCase(Locale.ROOT);
-		if (isForestrySubmenu(action, cleanTarget, itemId, FORESTRY_FILL))
-		{
+		if (isForestrySubmenu(action, cleanTarget, itemId, FORESTRY_FILL)) {
 			return StorageType.LOG_BASKET;
 		}
-		if (!action.startsWith("fill"))
-		{
+		if (!action.startsWith("fill")) {
 			return null;
 		}
 		StorageType type = StorageType.ofItemId(itemId);
@@ -348,17 +310,14 @@ class CheckedStorages
 	 * också förvaringens namn, så det räcker inte med texten; klicket måste gälla en forestry basket eller ske
 	 * medan en sådan bärs eller ligger i inventory.
 	 */
-	private boolean isForestrySubmenu(String action, String cleanTarget, int itemId, String submenu)
-	{
+	private boolean isForestrySubmenu(String action, String cleanTarget, int itemId, String submenu) {
 		return action.equals(submenu) && cleanTarget.isEmpty()
 			&& (FORESTRY_BASKET_IDS.contains(itemId) || forestryCarried);
 	}
 
 	// Bankens och deposit boxens knappar för att tömma alla behållare.
-	private static boolean emptiesAll(String action, int componentId)
-	{
-		if (componentId == InterfaceID.Bankmain.DEPOSITCONTAINERS)
-		{
+	private static boolean emptiesAll(String action, int componentId) {
+		if (componentId == InterfaceID.Bankmain.DEPOSITCONTAINERS) {
 			return true;
 		}
 		int group = componentId >>> 16;
@@ -370,11 +329,9 @@ class CheckedStorages
 	/**
 	 * Ett meddelande i chatten eller en textruta. Bara kända format används.
 	 */
-	void onMessage(String message)
-	{
+	void onMessage(String message) {
 		String text = Text.removeTags(message.replace("<br>", " ")).replaceAll("\\s+", " ").trim();
-		if (messagesNow.size() < MAX_LOGGED_MESSAGES)
-		{
+		if (messagesNow.size() < MAX_LOGGED_MESSAGES) {
 			messagesNow.add(text);
 		}
 
@@ -383,79 +340,52 @@ class CheckedStorages
 		Matcher list = LIST.matcher(text);
 		Matcher coal = COAL.matcher(text);
 		Matcher gems = GEMS.matcher(text);
-		if (empty.matches())
-		{
+		if (empty.matches()) {
 			// Känt tomt, så att det som samlas sedan räknas och Check inte efterfrågas (D44).
 			set(ofMessageName(empty.group(1)), Collections.emptyMap(), text);
-		}
-		else if (emptied.matches())
-		{
+		} else if (emptied.matches()) {
 			StorageType type = ofMessageName(emptied.group(1));
-			if (type == StorageType.LOG_BASKET && forestryEmptyTicks > 0)
-			{
+			if (type == StorageType.LOG_BASKET && forestryEmptyTicks > 0) {
 				// Svaret på View › Empty basket: forestry basket har inget Check, så det här är sättet att göra
 				// innehållet känt (D46). Stockarna som tömdes ut ligger redan i inventory.
 				forestryEmptyTicks = 0;
 				set(type, Collections.emptyMap(), text);
-			}
-			else
-			{
+			} else {
 				forget(type);
 			}
-		}
-		else if (text.startsWith(ALL_EMPTIED))
-		{
+		} else if (text.startsWith(ALL_EMPTIED)) {
 			// Bankens Empty containers: det som bärs eller ligger i inventory är tomt (D46). Blir något kvar,
 			// t.ex. vid full bank, räknas det för lågt, aldrig för högt.
-			for (StorageType type : StorageType.values())
-			{
-				if (Collections.disjoint(type.getItemIds(), lastCarried))
-				{
+			for (StorageType type : StorageType.values()) {
+				if (Collections.disjoint(type.getItemIds(), lastCarried)) {
 					forget(type);
-				}
-				else
-				{
+				} else {
 					set(type, Collections.emptyMap(), text);
 				}
 			}
-		}
-		else if (list.matches())
-		{
+		} else if (list.matches()) {
 			StorageType type = ofMessageName(list.group(1));
 			set(type, parseList(type, list.group(2)), text);
-		}
-		else if (coal.matches())
-		{
+		} else if (coal.matches()) {
 			long amount = coal.group(1).equals("one") ? 1 : Long.parseLong(coal.group(1));
 			set(StorageType.COAL_BAG, Map.of(ItemID.COAL, amount), text);
 			coalExact = coalEmptied;
-		}
-		else if (gems.matches() && checked == StorageType.GEM_BAG)
-		{
+		} else if (gems.matches() && checked == StorageType.GEM_BAG) {
 			// Raden nämner inte vilken påse den gäller, så den används bara efter Check på gem bagen.
 			Map<Integer, Long> found = new HashMap<>();
-			for (int i = 0; i < GEM_ORDER.length; i++)
-			{
+			for (int i = 0; i < GEM_ORDER.length; i++) {
 				found.put(GEM_ORDER[i], Long.parseLong(gems.group(i + 1)));
 			}
 			set(StorageType.GEM_BAG, found, text);
-		}
-		else if (text.startsWith(HERB_HEADER))
-		{
+		} else if (text.startsWith(HERB_HEADER)) {
 			herbs = new HashMap<>();
 			herbsValid = true;
 			addHerbs(text.substring(HERB_HEADER.length()).trim());
-		}
-		else if (herbs != null && text.matches("\\d+ ?x .*"))
-		{
+		} else if (herbs != null && text.matches("\\d+ ?x .*")) {
 			addHerbs(text);
-		}
-		else if (onGathered(text))
-		{
+		} else if (onGathered(text)) {
 			return;
-		}
-		else if (checked != null && text.toLowerCase(Locale.ROOT).contains(checked.getMessageName()))
-		{
+		} else if (checked != null && text.toLowerCase(Locale.ROOT).contains(checked.getMessageName())) {
 			log.debug("Unknown answer to Check on {}: {}", checked, text);
 		}
 	}
@@ -465,23 +395,17 @@ class CheckedStorages
 	 *
 	 * @return true om meddelandet var ett fångstmeddelande
 	 */
-	private boolean onGathered(String text)
-	{
-		for (Map.Entry<StorageType, Pattern> entry : GATHERED.entrySet())
-		{
+	private boolean onGathered(String text) {
+		for (Map.Entry<StorageType, Pattern> entry : GATHERED.entrySet()) {
 			Matcher matcher = entry.getValue().matcher(text);
-			if (!matcher.matches())
-			{
+			if (!matcher.matches()) {
 				continue;
 			}
 			StorageType type = entry.getKey();
 			Integer itemId = findContent(type, matcher.group(1));
-			if (itemId == null)
-			{
+			if (itemId == null) {
 				log.debug("Unknown item in gathering message for {}: {}", type, text);
-			}
-			else
-			{
+			} else {
 				gatheredNow.add(new Gathered(type, itemId, text));
 			}
 			return true;
@@ -489,15 +413,12 @@ class CheckedStorages
 		return false;
 	}
 
-	private void addHerbs(String text)
-	{
-		if (text.isEmpty())
-		{
+	private void addHerbs(String text) {
+		if (text.isEmpty()) {
 			return;
 		}
 		Map<Integer, Long> found = parseList(StorageType.HERB_SACK, text);
-		if (found == null)
-		{
+		if (found == null) {
 			log.debug("Unknown herb sack contents: {}", text);
 			herbsValid = false;
 			return;
@@ -509,19 +430,15 @@ class CheckedStorages
 	 * @return null om någon del av listan inte går att tolka
 	 */
 	@Nullable
-	private Map<Integer, Long> parseList(StorageType type, String list)
-	{
+	private Map<Integer, Long> parseList(StorageType type, String list) {
 		Map<Integer, Long> found = new HashMap<>();
-		for (String part : list.split(ENTRY_START))
-		{
-			if (part.isBlank())
-			{
+		for (String part : list.split(ENTRY_START)) {
+			if (part.isBlank()) {
 				continue;
 			}
 			Matcher entry = ENTRY.matcher(part.trim());
 			Integer itemId = entry.matches() ? findContent(type, entry.group(2)) : null;
-			if (itemId == null)
-			{
+			if (itemId == null) {
 				return null;
 			}
 			found.merge(itemId, Long.parseLong(entry.group(1)), Long::sum);
@@ -530,13 +447,10 @@ class CheckedStorages
 	}
 
 	@Nullable
-	private Integer findContent(StorageType type, String name)
-	{
+	private Integer findContent(StorageType type, String name) {
 		String wanted = normalize(name);
-		for (int itemId : type.getContentIds())
-		{
-			if (normalize(itemName.apply(itemId)).equals(wanted))
-			{
+		for (int itemId : type.getContentIds()) {
+			if (normalize(itemName.apply(itemId)).equals(wanted)) {
 				return itemId;
 			}
 		}
@@ -544,17 +458,13 @@ class CheckedStorages
 	}
 
 	// Spelets listor och meddelanden kan sakna "raw" och "uncut" och blanda singular och plural.
-	private static String normalize(String name)
-	{
+	private static String normalize(String name) {
 		return name.toLowerCase(Locale.ROOT).trim().replaceFirst("^(?:raw|uncut) ", "").replaceFirst("s$", "");
 	}
 
-	private static StorageType ofMessageName(String messageName)
-	{
-		for (StorageType type : StorageType.values())
-		{
-			if (type.getMessageName().equals(messageName))
-			{
+	private static StorageType ofMessageName(String messageName) {
+		for (StorageType type : StorageType.values()) {
+			if (type.getMessageName().equals(messageName)) {
 				return type;
 			}
 		}
@@ -565,22 +475,17 @@ class CheckedStorages
 	 * XP i en skill som kan ha förbrukat innehållet. Även ett första värde glömmer: vid inloggning finns
 	 * inget att glömma, och slås pluginet på mitt i spelet är det första värdet en riktig ökning.
 	 */
-	void onXp(Skill skill, int xp)
-	{
+	void onXp(Skill skill, int xp) {
 		Integer before = lastXp.put(skill, xp);
-		if (before != null && xp <= before)
-		{
+		if (before != null && xp <= before) {
 			return;
 		}
-		if (before != null)
-		{
+		if (before != null) {
 			xpNow.add(skill);
 		}
 		fills.onXpGained(skill);
-		for (StorageType type : StorageType.values())
-		{
-			if (type.getConsumingSkills().contains(skill))
-			{
+		for (StorageType type : StorageType.values()) {
+			if (type.getConsumingSkills().contains(skill)) {
 				forget(type);
 			}
 		}
@@ -591,8 +496,7 @@ class CheckedStorages
 	 *
 	 * @param carried id på allt i inventory och utrustning
 	 */
-	void onGameTick(Set<Integer> carried)
-	{
+	void onGameTick(Set<Integer> carried) {
 		fills.onGameTick();
 		forestryCarried = !Collections.disjoint(FORESTRY_BASKET_IDS, carried);
 		lastCarried = Set.copyOf(carried);
@@ -610,25 +514,20 @@ class CheckedStorages
 		// Summera även när inget annat ändrats, så att fångster prövas och räknas.
 		boolean gatheringXp = Arrays.stream(StorageType.values())
 			.anyMatch(type -> type.getGatheringSkill() != null && tickXp.contains(type.getGatheringSkill()));
-		if (!tickGathered.isEmpty() || !toConfirm.isEmpty() || gatheringXp)
-		{
+		if (!tickGathered.isEmpty() || !toConfirm.isEmpty() || gatheringXp) {
 			changed = true;
 		}
-		if (herbs != null)
-		{
+		if (herbs != null) {
 			Map<Integer, Long> found = herbs;
 			herbs = null;
 			set(StorageType.HERB_SACK, herbsValid && !found.isEmpty() ? found : null, "herb sack list");
 		}
-		if (checked != null && --checkTicksLeft <= 0)
-		{
+		if (checked != null && --checkTicksLeft <= 0) {
 			log.debug("No known answer to Check on {}", checked);
 			forget(checked);
 		}
-		for (StorageType type : StorageType.values())
-		{
-			if (contents.containsKey(type) && Collections.disjoint(type.getItemIds(), carried))
-			{
+		for (StorageType type : StorageType.values()) {
+			if (contents.containsKey(type) && Collections.disjoint(type.getItemIds(), carried)) {
 				forget(type);
 			}
 		}
@@ -645,12 +544,10 @@ class CheckedStorages
 	 * @param cargoReadable om lastrummet räknas nu (ombord)
 	 */
 	Map<Integer, Long> addTo(Map<Integer, Long> carried, Map<Integer, Long> withoutCargo,
-		Map<Integer, Long> cargo, boolean cargoReadable)
-	{
+		Map<Integer, Long> cargo, boolean cargoReadable) {
 		Map<Integer, Long> elsewhere = ItemTracker.sum(Arrays.asList(withoutCargo, cargo));
 		Map<Integer, Long> increases = Collections.emptyMap();
-		if (previousWithoutCargo != null)
-		{
+		if (previousWithoutCargo != null) {
 			// Att lastrummet börjar räknas är ingen flytt; jämför då utan det.
 			boolean sameCargo = previousCargoReadable == cargoReadable;
 			Map<Integer, Long> before = sameCargo ? previousElsewhere : previousWithoutCargo;
@@ -669,13 +566,10 @@ class CheckedStorages
 		return ItemTracker.sum(Arrays.asList(elsewhere, ItemTracker.sum(contents.values())));
 	}
 
-	private void addFilled(Map<Integer, Long> carried, Map<Integer, Long> lostInTotal)
-	{
+	private void addFilled(Map<Integer, Long> carried, Map<Integer, Long> lostInTotal) {
 		fills.takeMoved(ItemTracker.excess(previousCarried, carried), ItemTracker.excess(carried, previousCarried),
-			lostInTotal, carried.keySet()).forEach((type, moved) ->
-		{
-			if (justRead.contains(type) || Collections.disjoint(type.getItemIds(), carried.keySet()))
-			{
+			lostInTotal, carried.keySet()).forEach((type, moved) -> {
+			if (justRead.contains(type) || Collections.disjoint(type.getItemIds(), carried.keySet())) {
 				return;
 			}
 			Map<Integer, Long> filled = new HashMap<>(
@@ -691,16 +585,13 @@ class CheckedStorages
 	 *     efter en tömning vi inte sett. Insättningar och uttag ändrar inte summan och ger ingen ökning.
 	 */
 	private Map<Integer, Long> outsideCarried(Map<Integer, Long> increases, Map<Integer, Long> now,
-		Map<Integer, Long> before, Map<Integer, Long> carried)
-	{
+		Map<Integer, Long> before, Map<Integer, Long> carried) {
 		Map<Integer, Long> grown = ItemTracker.excess(ItemTracker.excess(now, carried),
 			ItemTracker.excess(before, previousCarried));
 		Map<Integer, Long> result = new HashMap<>();
-		increases.forEach((id, increase) ->
-		{
+		increases.forEach((id, increase) -> {
 			Long outside = grown.get(id);
-			if (outside != null)
-			{
+			if (outside != null) {
 				result.put(id, Math.min(increase, outside));
 			}
 		});
@@ -712,17 +603,13 @@ class CheckedStorages
 	 * insamlingsskillen samma tick, förvaringen öppen och buren, känt innehåll, plats kvar, och föremålet har
 	 * inte ökat någon annanstans varken samma tick eller nästa. Varje meddelande ger högst ett föremål.
 	 */
-	private void addGathered(Set<Integer> carried, Map<Integer, Long> increases)
-	{
-		for (Gathered gathered : toConfirm)
-		{
+	private void addGathered(Set<Integer> carried, Map<Integer, Long> increases) {
+		for (Gathered gathered : toConfirm) {
 			String reason = whyNotGathered(gathered, carried, increases);
-			if (reason == null)
-			{
+			if (reason == null) {
 				Map<Integer, Long> added = new HashMap<>(contents.get(gathered.getType()));
 				added.merge(gathered.getItemId(), 1L, Long::sum);
-				if (gathered.getType().fits(added, carried))
-				{
+				if (gathered.getType().fits(added, carried)) {
 					contents.put(gathered.getType(), added);
 					log.debug("{} gathered: {}", gathered.getType(), gathered.getText());
 					continue;
@@ -733,26 +620,20 @@ class CheckedStorages
 		}
 		toConfirm = Collections.emptyList();
 
-		for (Gathered gathered : tickGathered)
-		{
+		for (Gathered gathered : tickGathered) {
 			Skill skill = gathered.getType().getGatheringSkill();
 			String reason = tickXp.contains(skill) ? whyNotGathered(gathered, carried, increases) : "no " + skill + " XP";
-			if (reason == null)
-			{
+			if (reason == null) {
 				pendingGathered.add(gathered);
-			}
-			else
-			{
+			} else {
 				log.debug("Not counted as gathered into {} ({}): {}", gathered.getType(), reason, gathered.getText());
 			}
 		}
 
 		// XP utan känt meddelande: visa ticketets meddelanden, så att mönstren kan rättas (TESTGUIDE §19).
-		for (StorageType type : GATHERED.keySet())
-		{
+		for (StorageType type : GATHERED.keySet()) {
 			if (tickXp.contains(type.getGatheringSkill()) && isOpen(type, carried) && contents.containsKey(type)
-				&& tickGathered.stream().noneMatch(gathered -> gathered.getType() == type))
-			{
+				&& tickGathered.stream().noneMatch(gathered -> gathered.getType() == type)) {
 				log.debug("{} XP with an open {} but no known gathering message: {}", type.getGatheringSkill(),
 					type, tickMessages);
 			}
@@ -763,38 +644,31 @@ class CheckedStorages
 	}
 
 	@Nullable
-	private String whyNotGathered(Gathered gathered, Set<Integer> carried, Map<Integer, Long> increases)
-	{
+	private String whyNotGathered(Gathered gathered, Set<Integer> carried, Map<Integer, Long> increases) {
 		StorageType type = gathered.getType();
-		if (!contents.containsKey(type))
-		{
+		if (!contents.containsKey(type)) {
 			return "contents unknown";
 		}
-		if (!isOpen(type, carried))
-		{
+		if (!isOpen(type, carried)) {
 			return "not open";
 		}
-		if (justRead.contains(type))
-		{
+		if (justRead.contains(type)) {
 			return "just checked";
 		}
-		if (increases.containsKey(gathered.getItemId()))
-		{
+		if (increases.containsKey(gathered.getItemId())) {
 			return "also arrived elsewhere";
 		}
 		return null;
 	}
 
-	private static boolean isOpen(StorageType type, Set<Integer> carried)
-	{
+	private static boolean isOpen(StorageType type, Set<Integer> carried) {
 		return !Collections.disjoint(type.getOpenIds(), carried);
 	}
 
 	/**
 	 * @return förvaringarna vars innehåll är känt, även som tomt
 	 */
-	Set<StorageType> knownStorages()
-	{
+	Set<StorageType> knownStorages() {
 		return contents.isEmpty() ? EnumSet.noneOf(StorageType.class) : EnumSet.copyOf(contents.keySet());
 	}
 
@@ -802,33 +676,24 @@ class CheckedStorages
 	 * @return förvaringarna som bärs eller ligger i inventory i en variant utan Check, så att tipset om Check
 	 *     ska säga hur innehållet blir känt i stället (D46)
 	 */
-	Set<StorageType> storagesWithoutCheck()
-	{
+	Set<StorageType> storagesWithoutCheck() {
 		return forestryCarried ? EnumSet.of(StorageType.LOG_BASKET) : EnumSet.noneOf(StorageType.class);
 	}
 
-	private void removeIncreases(Map<Integer, Long> increases)
-	{
-		for (Map.Entry<StorageType, Map<Integer, Long>> entry : contents.entrySet())
-		{
-			if (entry.getKey() == StorageType.COAL_BAG && coalExact)
-			{
+	private void removeIncreases(Map<Integer, Long> increases) {
+		for (Map.Entry<StorageType, Map<Integer, Long>> entry : contents.entrySet()) {
+			if (entry.getKey() == StorageType.COAL_BAG && coalExact) {
 				continue;
 			}
 			Map<Integer, Long> stored = entry.getValue();
-			increases.forEach((id, increase) ->
-			{
+			increases.forEach((id, increase) -> {
 				Long quantity = stored.get(id);
-				if (quantity == null)
-				{
+				if (quantity == null) {
 					return;
 				}
-				if (quantity > increase)
-				{
+				if (quantity > increase) {
 					stored.put(id, quantity - increase);
-				}
-				else
-				{
+				} else {
 					stored.remove(id);
 				}
 			});
@@ -838,17 +703,14 @@ class CheckedStorages
 	/**
 	 * @return true om innehållet ändrats sedan förra anropet
 	 */
-	boolean takeChanged()
-	{
+	boolean takeChanged() {
 		boolean result = changed;
 		changed = false;
 		return result;
 	}
 
-	private void set(StorageType type, @Nullable Map<Integer, Long> found, String text)
-	{
-		if (found == null)
-		{
+	private void set(StorageType type, @Nullable Map<Integer, Long> found, String text) {
+		if (found == null) {
 			log.debug("Could not read {}: {}", type, text);
 			forget(type);
 			return;
@@ -860,38 +722,30 @@ class CheckedStorages
 		changed = true;
 	}
 
-	void onDeath()
-	{
+	void onDeath() {
 		fills.onItemsMayLeave();
 		forgetAll();
 	}
 
-	private void forgetAll()
-	{
-		for (StorageType type : StorageType.values())
-		{
+	private void forgetAll() {
+		for (StorageType type : StorageType.values()) {
 			forget(type);
 		}
 	}
 
-	private void answered(StorageType type)
-	{
-		if (checked == type)
-		{
+	private void answered(StorageType type) {
+		if (checked == type) {
 			checked = null;
 		}
 	}
 
-	private void forget(StorageType type)
-	{
+	private void forget(StorageType type) {
 		answered(type);
-		if (type == StorageType.HERB_SACK)
-		{
+		if (type == StorageType.HERB_SACK) {
 			herbs = null;
 		}
 		pendingGathered.removeIf(gathered -> gathered.getType() == type);
-		if (contents.remove(type) != null)
-		{
+		if (contents.remove(type) != null) {
 			changed = true;
 		}
 	}

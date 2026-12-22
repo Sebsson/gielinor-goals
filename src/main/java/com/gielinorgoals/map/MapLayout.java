@@ -24,12 +24,9 @@
  */
 package com.gielinorgoals.map;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.Value;
+import lombok.*;
 
 /**
  * Färdig layout för kartan: en ruta per mål och en kant per förälder-barn-par, i
@@ -37,11 +34,9 @@ import lombok.Value;
  * aldrig; målningen läser bara.
  */
 @Getter
-public final class MapLayout
-{
+public final class MapLayout {
 	@Value
-	public static class Node
-	{
+	public static class Node {
 		String goalId;
 		// Övre vänstra hörnet.
 		double x;
@@ -52,8 +47,7 @@ public final class MapLayout
 		// Plats i lagret från vänster, 0-baserad.
 		int order;
 
-		public double centerX()
-		{
+		public double centerX() {
 			return x + width / 2;
 		}
 	}
@@ -63,8 +57,7 @@ public final class MapLayout
 	 * ({@code span} > 1) ritas som mjuka kurvor.
 	 */
 	@Value
-	public static class Edge
-	{
+	public static class Edge {
 		String fromId;
 		String toId;
 		double x1;
@@ -80,8 +73,7 @@ public final class MapLayout
 	private final double width;
 	private final double height;
 
-	MapLayout(List<Node> nodes, List<Edge> edges, Map<String, Node> byId, double width, double height)
-	{
+	MapLayout(List<Node> nodes, List<Edge> edges, Map<String, Node> byId, double width, double height) {
 		this.nodes = Collections.unmodifiableList(nodes);
 		this.edges = Collections.unmodifiableList(edges);
 		this.byId = Collections.unmodifiableMap(byId);
@@ -90,8 +82,7 @@ public final class MapLayout
 	}
 
 	@Nullable
-	public Node node(String goalId)
-	{
+	public Node node(String goalId) {
 		return byId.get(goalId);
 	}
 }

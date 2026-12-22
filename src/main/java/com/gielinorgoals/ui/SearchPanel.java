@@ -24,28 +24,13 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.*;
 import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.Function;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
-import javax.swing.Icon;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.Timer;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import javax.swing.*;
+import lombok.*;
+import net.runelite.client.ui.*;
 
 /**
  * Sökfält som söker medan man skriver, en resultatlista och vilket objekt som är valt.
@@ -53,8 +38,7 @@ import net.runelite.client.ui.FontManager;
  * på EDT (den kan köra på klienttråden emellan). Med {@code minQueryLength} 0 visas
  * hela listan direkt, vilket passar korta listor som quests och diaries.
  */
-class SearchPanel<T> extends JPanel
-{
+class SearchPanel<T> extends JPanel {
 	private static final int SEARCH_DELAY_MS = 250;
 
 	private final BiConsumer<String, Consumer<List<T>>> searcher;
@@ -66,12 +50,13 @@ class SearchPanel<T> extends JPanel
 	private final JList<T> resultList = new JList<>(resultModel);
 	private final JLabel hintLabel = new JLabel(" ");
 	private final Timer searchTimer;
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private T selected;
 	private String baseHint = " ";
 	private boolean lastSearchEmpty;
-	private Consumer<T> onSelect = value ->
-	{
+	@Setter(AccessLevel.PACKAGE)
+	private Consumer<T> onSelect = value -> {
 	};
 	// Räknas upp vid varje sökning så att gamla svar som kommer sent ignoreras.
 	private int searchGeneration;
@@ -80,8 +65,7 @@ class SearchPanel<T> extends JPanel
 	 * @param icon ikon per objekt i listan, eller null för objekt utan ikon
 	 */
 	SearchPanel(String placeholder, BiConsumer<String, Consumer<List<T>>> searcher, Function<T, String> label,
-		Function<T, Icon> icon, int minQueryLength)
-	{
+		Function<T, Icon> icon, int minQueryLength) {
 		super(new BorderLayout(0, 4));
 		this.searcher = searcher;
 		this.label = label;
@@ -93,36 +77,15 @@ class SearchPanel<T> extends JPanel
 
 		searchTimer = new Timer(SEARCH_DELAY_MS, e -> runSearch());
 		searchTimer.setRepeats(false);
-		searchField.getDocument().addDocumentListener(new DocumentListener()
-		{
-			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
-				searchTimer.restart();
-			}
-
-			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
-				searchTimer.restart();
-			}
-
-			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
-				searchTimer.restart();
-			}
-		});
+		Dialogs.onTextChange(searchField, () -> searchTimer.restart());
 		searchField.addActionListener(e -> runSearch());
 
 		resultList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		resultList.setVisibleRowCount(7);
-		resultList.setCellRenderer(new DefaultListCellRenderer()
-		{
+		resultList.setCellRenderer(new DefaultListCellRenderer() {
 			@Override
 			public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-				boolean isSelected, boolean cellHasFocus)
-			{
+				boolean isSelected, boolean cellHasFocus) {
 				@SuppressWarnings("unchecked")
 				T item = (T) value;
 				JLabel cell = (JLabel) super.getListCellRendererComponent(list, label.apply(item), index,
@@ -131,10 +94,8 @@ class SearchPanel<T> extends JPanel
 				return cell;
 			}
 		});
-		resultList.addListSelectionListener(e ->
-		{
-			if (!e.getValueIsAdjusting() && resultList.getSelectedValue() != null)
-			{
+		resultList.addListSelectionListener(e -> {
+			if (!e.getValueIsAdjusting() && resultList.getSelectedValue() != null) {
 				selected = resultList.getSelectedValue();
 				updateHint();
 				onSelect.accept(selected);
@@ -151,18 +112,11 @@ class SearchPanel<T> extends JPanel
 		add(hintLabel, BorderLayout.SOUTH);
 	}
 
-	@Nullable
-	T getSelected()
-	{
-		return selected;
-	}
-
 	/**
 	 * Förval vid redigering. Objektet läggs överst och markeras, även om det inte
 	 * skulle matcha en sökning (t.ex. en quest som redan är klar).
 	 */
-	void preselect(T value)
-	{
+	void preselect(T value) {
 		selected = value;
 		resultModel.clear();
 		resultModel.addElement(value);
@@ -170,66 +124,48 @@ class SearchPanel<T> extends JPanel
 		updateHint();
 	}
 
-	void setOnSelect(Consumer<T> onSelect)
-	{
-		this.onSelect = onSelect;
-	}
-
 	/**
 	 * Kör om sökningen med nuvarande text, t.ex. när status för klara mål har laddats.
 	 */
-	void refresh()
-	{
+	void refresh() {
 		runSearch();
 	}
 
 	/**
 	 * Hjälptext som visas när inget är valt, t.ex. att klara quests är dolda.
 	 */
-	void setHint(String text)
-	{
+	void setHint(String text) {
 		baseHint = text;
 		updateHint();
 	}
 
-	private void updateHint()
-	{
-		if (selected != null)
-		{
+	private void updateHint() {
+		if (selected != null) {
 			hintLabel.setText("Selected: " + label.apply(selected));
-		}
-		else if (lastSearchEmpty)
-		{
+		} else if (lastSearchEmpty) {
 			hintLabel.setText("Nothing found.");
-		}
-		else
-		{
+		} else {
 			hintLabel.setText(baseHint);
 		}
 	}
 
-	private void runSearch()
-	{
+	private void runSearch() {
 		searchTimer.stop();
 		String query = searchField.getText().trim();
-		if (query.length() < minQueryLength)
-		{
+		if (query.length() < minQueryLength) {
 			return;
 		}
 
 		int generation = ++searchGeneration;
-		searcher.accept(query, results ->
-		{
-			if (generation != searchGeneration)
-			{
+		searcher.accept(query, results -> {
+			if (generation != searchGeneration) {
 				return;
 			}
 
 			T previous = selected;
 			resultModel.clear();
 			results.forEach(resultModel::addElement);
-			if (previous != null && results.contains(previous))
-			{
+			if (previous != null && results.contains(previous)) {
 				resultList.setSelectedValue(previous, true);
 			}
 			lastSearchEmpty = results.isEmpty();
@@ -240,8 +176,7 @@ class SearchPanel<T> extends JPanel
 	/**
 	 * Ritar om listan, t.ex. när en ikon har laddats klart.
 	 */
-	void repaintList()
-	{
+	void repaintList() {
 		resultList.repaint();
 	}
 }

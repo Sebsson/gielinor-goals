@@ -25,30 +25,20 @@
 package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.template.QuestRequirementsDb;
-import com.gielinorgoals.template.CustomTemplates;
-import com.gielinorgoals.template.ShareCodec;
-import com.gielinorgoals.template.TemplateBuilder;
-import com.gielinorgoals.tracking.AccountStatus;
-import com.gielinorgoals.template.TemplateUpdates;
-import com.gielinorgoals.tracking.CollectionLogCatalog;
-import com.gielinorgoals.tracking.CompletionLookup;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
+import com.gielinorgoals.tracking.*;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import lombok.Getter;
+import javax.inject.*;
+import lombok.*;
 
 /**
  * Samlar tjänster som dialogerna och raderna behöver, så att de inte måste skickas en och en.
  * Används på EDT.
  */
 @Singleton
-public class DialogServices
-{
+public class DialogServices {
 	@Getter
 	private final ItemSearch itemSearch;
 	@Getter
@@ -76,8 +66,8 @@ public class DialogServices
 	private final ShareCodec shareCodec;
 	private final GoalManager goalManager;
 	// Sätts av pluginet, som äger kartfönstret.
-	private Consumer<String> mapOpener = id ->
-	{
+	@Setter
+	private Consumer<String> mapOpener = id -> {
 	};
 
 	@Inject
@@ -85,8 +75,7 @@ public class DialogServices
 		CompletionLookup completionLookup, GoalIcons icons, GoalManager goalManager,
 		QuestRequirementsDb questRequirements, TemplateUpdates templateUpdates, AccountStatus accountStatus,
 		TemplateBuilder templateBuilder, CustomTemplates customTemplates, ShareCodec shareCodec,
-		CollectionLogCatalog collectionLog)
-	{
+		CollectionLogCatalog collectionLog) {
 		this.shareCodec = shareCodec;
 		this.collectionLog = collectionLog;
 		this.templateBuilder = templateBuilder;
@@ -104,34 +93,25 @@ public class DialogServices
 	/**
 	 * Senaste spelläget för den laddade profilen (XP, föremål), eller tomt om det inte är känt.
 	 */
-	public GameData currentGameData()
-	{
+	public GameData currentGameData() {
 		return goalManager.getCurrentGameData();
 	}
 
 	/**
 	 * Profilens räknare (kill count, clues, NPC-kills, egna räknare).
 	 */
-	public ActivityCounters counters()
-	{
+	public ActivityCounters counters() {
 		return goalManager.getCounters();
-	}
-
-	public void setMapOpener(Consumer<String> mapOpener)
-	{
-		this.mapOpener = mapOpener;
 	}
 
 	/**
 	 * "Show on map": öppnar kartan och centrerar och markerar målet.
 	 */
-	public void showOnMap(String goalId)
-	{
+	public void showOnMap(String goalId) {
 		mapOpener.accept(goalId);
 	}
 
-	public boolean isDuplicate(Requirement requirement, @Nullable String exceptGoalId)
-	{
+	public boolean isDuplicate(Requirement requirement, @Nullable String exceptGoalId) {
 		return goalManager.hasGoalWithRequirement(requirement, exceptGoalId);
 	}
 }

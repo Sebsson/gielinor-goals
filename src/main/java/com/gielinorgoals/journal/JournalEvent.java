@@ -32,10 +32,8 @@ import net.runelite.api.Skill;
  * En händelse i dagboken: en milstolpe eller ett klart mål, eller båda om de gäller samma sak.
  */
 @Value
-class JournalEvent
-{
-	enum Kind
-	{
+class JournalEvent {
+	enum Kind {
 		QUEST,
 		DIARY,
 		COMBAT_TIER,
@@ -47,8 +45,7 @@ class JournalEvent
 	/**
 	 * Vad tiden betyder. I ordning efter hur mycket den säger.
 	 */
-	enum Timing
-	{
+	enum Timing {
 		// Hände då.
 		EXACT,
 		// Hände någon gång innan, medan pluginet inte såg det.

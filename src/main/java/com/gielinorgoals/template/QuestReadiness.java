@@ -24,22 +24,10 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.AccountLevels;
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.RequirementCheck;
-import com.gielinorgoals.model.SkillRequirement;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.function.Function;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Kontrollerar ett quest-måls krav i {@link QuestRequirementsDb} mot spelläget: skills, quest
@@ -51,8 +39,7 @@ import net.runelite.api.Skill;
  * bockat av ett nivåmål som täcker kravet räknas det som uppfyllt. Det som inte går
  * att läsa (före inloggning, quest som saknas i databasen) blir okänt, aldrig uppfyllt.
  */
-public final class QuestReadiness implements Function<Goal, RequirementCheck>
-{
+public final class QuestReadiness implements Function<Goal, RequirementCheck> {
 	private final QuestRequirementsDb db;
 	private final GameData data;
 	// Quest-mål som är klara i listan; används när spelet inte har sagt något om questet.
@@ -61,21 +48,15 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 	// tänkt boosta; det gäller bara krav som går att boosta.
 	private final Map<Skill, Long> completedLevelGoals = new EnumMap<>(Skill.class);
 
-	public QuestReadiness(QuestRequirementsDb db, GameData data, GoalTree tree)
-	{
+	public QuestReadiness(QuestRequirementsDb db, GameData data, GoalTree tree) {
 		this.db = db;
 		this.data = data;
-		tree.forEach(goal ->
-		{
-			if (goal.isCompleted() && goal.getRequirement() instanceof QuestRequirement)
-			{
+		tree.forEach(goal -> {
+			if (goal.isCompleted() && goal.getRequirement() instanceof QuestRequirement) {
 				completedQuestGoals.add(((QuestRequirement) goal.getRequirement()).getQuestId());
-			}
-			else if (goal.isCompleted() && goal.getRequirement() instanceof SkillRequirement)
-			{
+			} else if (goal.isCompleted() && goal.getRequirement() instanceof SkillRequirement) {
 				SkillRequirement skill = (SkillRequirement) goal.getRequirement();
-				if (skill.getMode() == SkillRequirement.Mode.LEVEL)
-				{
+				if (skill.getMode() == SkillRequirement.Mode.LEVEL) {
 					completedLevelGoals.merge(skill.getSkill(), skill.getTarget(), Math::max);
 				}
 			}
@@ -83,60 +64,47 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 	}
 
 	@Override
-	public RequirementCheck apply(Goal goal)
-	{
-		if (!(goal.getRequirement() instanceof QuestRequirement))
-		{
+	public RequirementCheck apply(Goal goal) {
+		if (!(goal.getRequirement() instanceof QuestRequirement)) {
 			return RequirementCheck.NOT_APPLICABLE;
 		}
 		int questId = ((QuestRequirement) goal.getRequirement()).getQuestId();
 		QuestRequirementsDb.Entry entry = db.get(questId);
-		if (entry == null)
-		{
+		if (entry == null) {
 			return RequirementCheck.of(List.of(), List.of("No requirement data for this quest"));
 		}
 
 		List<RequirementCheck.Missing> missing = new ArrayList<>();
 		List<String> unknown = new ArrayList<>();
-		for (QuestRequirementsDb.SkillReq req : entry.getSkills())
-		{
+		for (QuestRequirementsDb.SkillReq req : entry.getSkills()) {
 			checkSkill(req, missing, unknown);
 		}
-		if (entry.getQuestPoints() != null)
-		{
+		if (entry.getQuestPoints() != null) {
 			checkNumber(entry.getQuestPoints(), data.getQuestPoints(), entry.getQuestPoints() + " quest points",
 				missing, unknown);
 		}
-		for (QuestRequirementsDb.Ref ref : entry.getQuests())
-		{
+		for (QuestRequirementsDb.Ref ref : entry.getQuests()) {
 			QuestState state = state(ref.getId());
-			if (state == null)
-			{
+			if (state == null) {
 				unknown.add(ref.getName());
-			}
-			else if (state != QuestState.FINISHED)
-			{
+			} else if (state != QuestState.FINISHED) {
 				missing.add(new RequirementCheck.Missing(ref.getName(), null));
 			}
 		}
-		for (QuestRequirementsDb.Partial partial : entry.getPartial())
-		{
+		for (QuestRequirementsDb.Partial partial : entry.getPartial()) {
 			checkPartial(partial, missing, unknown);
 		}
 		RequirementCheck check = RequirementCheck.of(missing, unknown);
 		return data.getQuestState(questId) == QuestState.IN_PROGRESS ? check.started() : check;
 	}
 
-	private void checkSkill(QuestRequirementsDb.SkillReq req, List<RequirementCheck.Missing> missing, List<String> unknown)
-	{
+	private void checkSkill(QuestRequirementsDb.SkillReq req, List<RequirementCheck.Missing> missing, List<String> unknown) {
 		Skill skill = QuestChains.skill(req.getSkill());
-		if (skill == null)
-		{
+		if (skill == null) {
 			unknown.add(req.getLevel() + " " + req.getSkill());
 			return;
 		}
-		if (req.isBoostable() && completedLevelGoals.getOrDefault(skill, 0L) >= req.getLevel())
-		{
+		if (req.isBoostable() && completedLevelGoals.getOrDefault(skill, 0L) >= req.getLevel()) {
 			return;
 		}
 		checkNumber(req.getLevel(), AccountLevels.realLevel(data, skill),
@@ -145,14 +113,10 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 
 	// have är -1 när värdet inte är läst.
 	private static void checkNumber(int needed, int have, String text, List<RequirementCheck.Missing> missing,
-		List<String> unknown)
-	{
-		if (have < 0)
-		{
+		List<String> unknown) {
+		if (have < 0) {
 			unknown.add(text);
-		}
-		else if (have < needed)
-		{
+		} else if (have < needed) {
 			missing.add(new RequirementCheck.Missing(text, "you have " + have));
 		}
 	}
@@ -160,22 +124,17 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 	// "Started X" går att avgöra från questets status. Andra delkrav ("up until ...") är kända
 	// bara när questet är klart eller inte påbörjat.
 	private void checkPartial(QuestRequirementsDb.Partial partial, List<RequirementCheck.Missing> missing,
-		List<String> unknown)
-	{
+		List<String> unknown) {
 		QuestState state = state(partial.getId());
-		if (state == QuestState.NOT_STARTED)
-		{
+		if (state == QuestState.NOT_STARTED) {
 			missing.add(new RequirementCheck.Missing(partial.getText(), null));
-		}
-		else if (state == null
-			|| state == QuestState.IN_PROGRESS && !partial.getText().equals("Started " + partial.getName()))
-		{
+		} else if (state == null
+			|| state == QuestState.IN_PROGRESS && !partial.getText().equals("Started " + partial.getName())) {
 			unknown.add(partial.getText());
 		}
 	}
 
-	private QuestState state(int questId)
-	{
+	private QuestState state(int questId) {
 		QuestState state = data.getQuestState(questId);
 		return state == null && completedQuestGoals.contains(questId) ? QuestState.FINISHED : state;
 	}
@@ -183,12 +142,10 @@ public final class QuestReadiness implements Function<Goal, RequirementCheck>
 	/**
 	 * Quests vars status behövs för att kontrollera ett quest-mål, så att de läses från spelet.
 	 */
-	public static Set<Integer> prerequisites(QuestRequirementsDb db, int questId)
-	{
+	public static Set<Integer> prerequisites(QuestRequirementsDb db, int questId) {
 		Set<Integer> ids = new HashSet<>();
 		QuestRequirementsDb.Entry entry = db.get(questId);
-		if (entry != null)
-		{
+		if (entry != null) {
 			entry.getQuests().forEach(ref -> ids.add(ref.getId()));
 			entry.getPartial().forEach(partial -> ids.add(partial.getId()));
 		}

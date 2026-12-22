@@ -24,13 +24,8 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.Dimension;
-import java.awt.LayoutManager;
-import java.awt.Rectangle;
-import javax.swing.JPanel;
-import javax.swing.JViewport;
-import javax.swing.Scrollable;
-import javax.swing.SwingConstants;
+import java.awt.*;
+import javax.swing.*;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -40,8 +35,7 @@ import lombok.extern.slf4j.Slf4j;
  * rullningslisten är avstängd, och raderna sticker ut till höger (#26).
  */
 @Slf4j
-class ViewportWidthPanel extends JPanel implements Scrollable
-{
+class ViewportWidthPanel extends JPanel implements Scrollable {
 	private static final int UNIT_INCREMENT = 16;
 
 	private final String listName;
@@ -51,59 +45,48 @@ class ViewportWidthPanel extends JPanel implements Scrollable
 	/**
 	 * @param listName vilken lista det är, bara för loggen
 	 */
-	ViewportWidthPanel(LayoutManager layout, String listName)
-	{
+	ViewportWidthPanel(LayoutManager layout, String listName) {
 		super(layout);
 		this.listName = listName;
 	}
 
 	@Override
-	public void doLayout()
-	{
+	public void doLayout() {
 		super.doLayout();
 		int wanted = getPreferredSize().width;
-		if (getParent() instanceof JViewport && wanted > getWidth() && getWidth() > 0)
-		{
-			if (wanted != loggedWanted)
-			{
+		if (getParent() instanceof JViewport && wanted > getWidth() && getWidth() > 0) {
+			if (wanted != loggedWanted) {
 				loggedWanted = wanted;
 				log.debug("{} list wants {} px but the viewport is {} px; rows are narrowed to fit",
 					listName, wanted, getWidth());
 			}
-		}
-		else
-		{
+		} else {
 			loggedWanted = -1;
 		}
 	}
 
 	@Override
-	public Dimension getPreferredScrollableViewportSize()
-	{
+	public Dimension getPreferredScrollableViewportSize() {
 		return getPreferredSize();
 	}
 
 	@Override
-	public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction)
-	{
+	public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
 		return UNIT_INCREMENT;
 	}
 
 	@Override
-	public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction)
-	{
+	public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
 		return orientation == SwingConstants.VERTICAL ? visibleRect.height : visibleRect.width;
 	}
 
 	@Override
-	public boolean getScrollableTracksViewportWidth()
-	{
+	public boolean getScrollableTracksViewportWidth() {
 		return true;
 	}
 
 	@Override
-	public boolean getScrollableTracksViewportHeight()
-	{
+	public boolean getScrollableTracksViewportHeight() {
 		// Fyller vyporten när listan är kort, så att bakgrunden täcker hela ytan.
 		return getParent() instanceof JViewport && getParent().getHeight() > getPreferredSize().height;
 	}

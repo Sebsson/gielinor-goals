@@ -27,22 +27,14 @@ package com.gielinorgoals.tracking;
 import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.persistence.CollectionLogCache;
 import com.google.gson.Gson;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
-import net.runelite.api.ScriptEvent;
-import net.runelite.api.ScriptID;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.api.events.ScriptPreFired;
-import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.VarClientID;
-import net.runelite.api.gameval.VarPlayerID;
-import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.util.Text;
@@ -60,8 +52,8 @@ import net.runelite.client.util.Text;
  * <li>chattraden och popupen om nya föremål, om spelaren har dem på.</li>
  * </ul>
  */
-public class CollectionLogTracker
-{
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
+public class CollectionLogTracker {
 	static final String CACHE_KEY = "collectionLogCache";
 
 	// Körs av spelet en gång per föremål i loggen vid sökning: (item-id, antal, ...).
@@ -89,17 +81,7 @@ public class CollectionLogTracker
 	private boolean popupStarted;
 	private boolean dirty;
 
-	@Inject
-	CollectionLogTracker(Client client, ConfigManager configManager, Gson gson, CollectionLogCatalog catalog)
-	{
-		this.client = client;
-		this.configManager = configManager;
-		this.gson = gson;
-		this.catalog = catalog;
-	}
-
-	public void reset()
-	{
+	public void reset() {
 		reader.reset();
 		cacheProfileKey = null;
 		pageChanged = false;
@@ -107,35 +89,27 @@ public class CollectionLogTracker
 		dirty = true;
 	}
 
-	public void onGameStateChanged(GameState state)
-	{
+	public void onGameStateChanged(GameState state) {
 		// Efter båda kan man vara inne på en annan RS-profil (annat konto eller annan världstyp).
-		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING)
-		{
+		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING) {
 			reset();
 		}
 	}
 
-	public void onItemContainerChanged(int containerId, @Nullable ItemContainer container)
-	{
-		if (containerId != InventoryID.COLLECTION_TRANSMIT || container == null)
-		{
+	public void onItemContainerChanged(int containerId, @Nullable ItemContainer container) {
+		if (containerId != InventoryID.COLLECTION_TRANSMIT || container == null) {
 			return;
 		}
-		for (int itemId : contents(container))
-		{
+		for (int itemId : contents(container)) {
 			reader.observeItem(itemId, 1);
 		}
 		pageChanged = true;
 	}
 
-	private static Set<Integer> contents(ItemContainer container)
-	{
+	private static Set<Integer> contents(ItemContainer container) {
 		Set<Integer> itemIds = new HashSet<>();
-		for (Item item : container.getItems())
-		{
-			if (item != null && item.getId() > 0 && item.getQuantity() > 0)
-			{
+		for (Item item : container.getItems()) {
+			if (item != null && item.getId() > 0 && item.getQuantity() > 0) {
 				itemIds.add(item.getId());
 			}
 		}
@@ -145,28 +119,22 @@ public class CollectionLogTracker
 	/**
 	 * Värdet tas ur eventet och aldrig ur klientens gamla värden, som kan vara ett annat kontos.
 	 */
-	public void onVarpChanged(int varpId, int value)
-	{
-		if (varpId == VarPlayerID.COLLECTION_COUNT)
-		{
+	public void onVarpChanged(int varpId, int value) {
+		if (varpId == VarPlayerID.COLLECTION_COUNT) {
 			reader.observeCount(value);
 			return;
 		}
-		for (int slot = 0; slot < LATEST_ITEM_VARPS.length; slot++)
-		{
-			if (LATEST_ITEM_VARPS[slot] == varpId)
-			{
+		for (int slot = 0; slot < LATEST_ITEM_VARPS.length; slot++) {
+			if (LATEST_ITEM_VARPS[slot] == varpId) {
 				reader.observeLatest(slot, value);
 				return;
 			}
 		}
 	}
 
-	public void onChatMessage(String message)
-	{
+	public void onChatMessage(String message) {
 		String name = CollectionLogMessages.parseChat(message);
-		if (name != null)
-		{
+		if (name != null) {
 			reader.observeUnlock(name);
 		}
 	}
@@ -174,10 +142,8 @@ public class CollectionLogTracker
 	/**
 	 * Kommer för varje script spelet kör, så allt utom de fyra intressanta avfärdas direkt.
 	 */
-	public void onScriptPreFired(ScriptPreFired event)
-	{
-		switch (event.getScriptId())
-		{
+	public void onScriptPreFired(ScriptPreFired event) {
+		switch (event.getScriptId()) {
 			case ScriptID.COLLECTION_DRAW_LIST:
 				pageChanged = true;
 				break;
@@ -195,27 +161,22 @@ public class CollectionLogTracker
 	}
 
 	// Argumenten börjar med scriptets eget id.
-	private void onSearchItem(@Nullable ScriptEvent event)
-	{
+	private void onSearchItem(@Nullable ScriptEvent event) {
 		Object[] arguments = event == null ? null : event.getArguments();
 		if (arguments != null && arguments.length >= 3 && arguments[1] instanceof Integer
-			&& arguments[2] instanceof Integer)
-		{
+			&& arguments[2] instanceof Integer) {
 			reader.observeItem((Integer) arguments[1], (Integer) arguments[2]);
 		}
 	}
 
-	private void onPopup()
-	{
-		if (!popupStarted)
-		{
+	private void onPopup() {
+		if (!popupStarted) {
 			return;
 		}
 		popupStarted = false;
 		String name = CollectionLogMessages.parsePopup(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE),
 			client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN));
-		if (name != null)
-		{
+		if (name != null) {
 			reader.observeUnlock(name);
 		}
 	}
@@ -224,22 +185,18 @@ public class CollectionLogTracker
 	 * @return ny data om något har ändrats sedan förra anropet, annars null
 	 */
 	@Nullable
-	public CollectionLogSnapshot onGameTick(@Nullable String profileKey)
-	{
+	public CollectionLogSnapshot onGameTick(@Nullable String profileKey) {
 		CollectionLogStructure structure = profileKey == null || client.getGameState() != GameState.LOGGED_IN
 			? null : catalog.structure();
-		if (structure == null)
-		{
-			if (!dirty || cacheProfileKey != null)
-			{
+		if (structure == null) {
+			if (!dirty || cacheProfileKey != null) {
 				return null;
 			}
 			dirty = false;
 			return CollectionLogSnapshot.UNKNOWN;
 		}
 
-		if (!profileKey.equals(cacheProfileKey))
-		{
+		if (!profileKey.equals(cacheProfileKey)) {
 			cacheProfileKey = profileKey;
 			reader.load(CollectionLogCache.fromJson(gson,
 				configManager.getConfiguration(GielinorGoalsConfig.GROUP, profileKey, CACHE_KEY)));
@@ -247,23 +204,19 @@ public class CollectionLogTracker
 		}
 
 		boolean otherLog = client.getVarbitValue(VarbitID.COLLECTION_POH_HOST_BOOK_OPEN) != 0;
-		if (pageChanged)
-		{
+		if (pageChanged) {
 			pageChanged = false;
-			if (!otherLog)
-			{
+			if (!otherLog) {
 				readOpenPage(structure);
 			}
 		}
-		if (reader.tick(structure, otherLog))
-		{
+		if (reader.tick(structure, otherLog)) {
 			configManager.setConfiguration(GielinorGoalsConfig.GROUP, profileKey, CACHE_KEY,
 				reader.toCache(System.currentTimeMillis()).toJson(gson));
 			dirty = true;
 		}
 
-		if (!dirty)
-		{
+		if (!dirty) {
 			return null;
 		}
 		dirty = false;
@@ -271,12 +224,10 @@ public class CollectionLogTracker
 	}
 
 	// Sidan som visas just nu, enligt dess rubrik.
-	private void readOpenPage(CollectionLogStructure structure)
-	{
+	private void readOpenPage(CollectionLogStructure structure) {
 		Widget header = client.getWidget(InterfaceID.Collection.HEADER_TEXT);
 		Widget title = header == null ? null : header.getChild(0);
-		if (title == null || title.getText() == null)
-		{
+		if (title == null || title.getText() == null) {
 			return;
 		}
 		// Den egna loggen är öppen och visar räknaren, så här är klientens värde säkert det egna.

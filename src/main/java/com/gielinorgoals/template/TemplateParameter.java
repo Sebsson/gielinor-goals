@@ -24,13 +24,11 @@
  */
 package com.gielinorgoals.template;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.Value;
+import lombok.*;
 
 /**
  * Ett val som användaren gör innan templaten byggs: en siffra (t.ex. N i Base N) eller ett av
@@ -39,10 +37,9 @@ import lombok.Value;
  */
 @Getter
 @EqualsAndHashCode
-public final class TemplateParameter
-{
-	public enum Kind
-	{
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+public final class TemplateParameter {
+	public enum Kind {
 		NUMBER,
 		CHOICE
 	}
@@ -51,14 +48,12 @@ public final class TemplateParameter
 	 * Ett värde i ett val: det som sparas (stabilt, t.ex. "ATTACK") och det som visas.
 	 */
 	@Value
-	public static class Option
-	{
+	public static class Option {
 		String value;
 		String label;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return label;
 		}
 	}
@@ -76,37 +71,27 @@ public final class TemplateParameter
 	@Nullable
 	private final String hint;
 
-	private TemplateParameter(Kind kind, String key, String label, int min, int max, int defaultValue,
-		List<Option> options, @Nullable String defaultChoice, @Nullable String hint)
-	{
-		this.kind = kind;
-		this.key = key;
-		this.label = label;
-		this.min = min;
-		this.max = max;
-		this.defaultValue = defaultValue;
-		this.options = options;
-		this.defaultChoice = defaultChoice;
-		this.hint = hint;
-	}
-
-	public TemplateParameter withHint(String hint)
-	{
+	public TemplateParameter withHint(String hint) {
 		return new TemplateParameter(kind, key, label, min, max, defaultValue, options, defaultChoice, hint);
 	}
 
-	public static TemplateParameter number(String key, String label, int min, int max, int defaultValue)
-	{
+	/**
+	 * Ett val per värde, i samma ordning.
+	 */
+	static <T> List<Option> options(Collection<T> values, Function<T, String> value, Function<T, String> label) {
+		return values.stream().map(item -> new Option(value.apply(item), label.apply(item)))
+			.collect(Collectors.toList());
+	}
+
+	public static TemplateParameter number(String key, String label, int min, int max, int defaultValue) {
 		return new TemplateParameter(Kind.NUMBER, key, label, min, max, defaultValue, Collections.emptyList(), null, null);
 	}
 
 	/**
 	 * @param defaultChoice värdet som är valt från början; måste finnas bland {@code options}
 	 */
-	public static TemplateParameter choice(String key, String label, List<Option> options, String defaultChoice)
-	{
-		if (options.isEmpty() || options.stream().noneMatch(option -> option.getValue().equals(defaultChoice)))
-		{
+	public static TemplateParameter choice(String key, String label, List<Option> options, String defaultChoice) {
+		if (options.isEmpty() || options.stream().noneMatch(option -> option.getValue().equals(defaultChoice))) {
 			throw new IllegalArgumentException("The default must be one of the options");
 		}
 		return new TemplateParameter(Kind.CHOICE, key, label, 0, 0, 0, List.copyOf(options), defaultChoice, null);
@@ -115,11 +100,9 @@ public final class TemplateParameter
 	/**
 	 * Siffran från parameterkartan, inom gränserna; standardvärdet om den saknas.
 	 */
-	public int valueIn(Map<String, Integer> values)
-	{
+	public int valueIn(Map<String, Integer> values) {
 		Integer value = values.get(key);
-		if (value == null)
-		{
+		if (value == null) {
 			return defaultValue;
 		}
 		return Math.max(min, Math.min(max, value));
@@ -129,13 +112,10 @@ public final class TemplateParameter
 	 * Valet från valkartan, eller standardvalet om det saknas eller inte längre finns bland
 	 * alternativen (t.ex. i äldre sparad data).
 	 */
-	public String choiceIn(Map<String, String> choices)
-	{
+	public String choiceIn(Map<String, String> choices) {
 		String value = choices.get(key);
-		for (Option option : options)
-		{
-			if (option.getValue().equals(value))
-			{
+		for (Option option : options) {
+			if (option.getValue().equals(value)) {
 				return value;
 			}
 		}

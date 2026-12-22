@@ -26,18 +26,13 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.template.CombatAchievementSource;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Consumer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import java.util.*;
+import java.util.function.*;
+import javax.annotation.Nullable;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
 import lombok.Value;
-import net.runelite.api.Client;
-import net.runelite.api.EnumComposition;
-import net.runelite.api.GameState;
-import net.runelite.api.StructComposition;
+import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 
 /**
@@ -47,8 +42,7 @@ import net.runelite.client.callback.ClientThread;
  * param 1306 är uppgiftens id, 1308 namnet och 1309 beskrivningen.
  */
 @Singleton
-public class CombatAchievementCatalog implements CombatAchievementSource
-{
+public class CombatAchievementCatalog implements CombatAchievementSource {
 	static final int[] TIER_ENUMS = {3981, 3982, 3983, 3984, 3985, 3986};
 	static final String[] TIER_NAMES = {"Easy", "Medium", "Hard", "Elite", "Master", "Grandmaster"};
 	static final int PARAM_TASK_ID = 1306;
@@ -56,38 +50,34 @@ public class CombatAchievementCatalog implements CombatAchievementSource
 	static final int PARAM_DESCRIPTION = 1309;
 
 	@Value
-	public static class Task
-	{
+	public static class Task {
 		int id;
 		String name;
 		String description;
 		String tier;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return name + " (" + tier + ")";
 		}
 	}
 
 	private final Client client;
 	private final ClientThread clientThread;
-	private final java.util.function.Supplier<List<Task>> loader;
+	private final Supplier<List<Task>> loader;
 
 	// Byggs och läses bara på klienttråden. Null tills uppgifterna har gått att läsa.
 	private List<Task> tasks;
 
 	@Inject
-	CombatAchievementCatalog(Client client, ClientThread clientThread)
-	{
+	CombatAchievementCatalog(Client client, ClientThread clientThread) {
 		this.client = client;
 		this.clientThread = clientThread;
 		this.loader = this::load;
 	}
 
 	// För tester: en egen källa i stället för spelets cache.
-	CombatAchievementCatalog(java.util.function.Supplier<List<Task>> loader)
-	{
+	CombatAchievementCatalog(Supplier<List<Task>> loader) {
 		this.client = null;
 		this.clientThread = null;
 		this.loader = loader;
@@ -96,10 +86,8 @@ public class CombatAchievementCatalog implements CombatAchievementSource
 	/**
 	 * Söker asynkront; resultatet levereras på EDT.
 	 */
-	public void search(String query, int maxResults, Consumer<List<Task>> callback)
-	{
-		clientThread.invokeLater(() ->
-		{
+	public void search(String query, int maxResults, Consumer<List<Task>> callback) {
+		clientThread.invokeLater(() -> {
 			List<Task> results = SearchRanking.rank(tasks(), Task::getName, query, maxResults);
 			SwingUtilities.invokeLater(() -> callback.accept(results));
 		});
@@ -110,15 +98,12 @@ public class CombatAchievementCatalog implements CombatAchievementSource
 	 * sparas inte, så att nästa sökning försöker igen i stället för att vara tom för gott.
 	 * Klienttråden.
 	 */
-	List<Task> tasks()
-	{
-		if (tasks != null)
-		{
+	List<Task> tasks() {
+		if (tasks != null) {
 			return tasks;
 		}
 		List<Task> loaded = loader.get();
-		if (!loaded.isEmpty())
-		{
+		if (!loaded.isEmpty()) {
 			tasks = loaded;
 		}
 		return loaded;
@@ -129,42 +114,33 @@ public class CombatAchievementCatalog implements CombatAchievementSource
 	 * templaten då inte kan visa vilka som redan är klara. Klienttråden.
 	 */
 	@Override
-	@javax.annotation.Nullable
-	public List<CombatAchievementRequirement> tasksIfLoggedIn()
-	{
-		if (client != null && client.getGameState() != GameState.LOGGED_IN)
-		{
+	@Nullable
+	public List<CombatAchievementRequirement> tasksIfLoggedIn() {
+		if (client != null && client.getGameState() != GameState.LOGGED_IN) {
 			return null;
 		}
 		List<Task> all = tasks();
-		if (all.isEmpty())
-		{
+		if (all.isEmpty()) {
 			return null;
 		}
 		List<CombatAchievementRequirement> requirements = new ArrayList<>(all.size());
-		for (Task task : all)
-		{
+		for (Task task : all) {
 			requirements.add(new CombatAchievementRequirement(task.getId(), task.getName(), task.getTier()));
 		}
 		return requirements;
 	}
 
-	private List<Task> load()
-	{
+	private List<Task> load() {
 		List<Task> loaded = new ArrayList<>();
-		for (int tier = 0; tier < TIER_ENUMS.length; tier++)
-		{
+		for (int tier = 0; tier < TIER_ENUMS.length; tier++) {
 			EnumComposition tierEnum = client.getEnum(TIER_ENUMS[tier]);
-			if (tierEnum == null)
-			{
+			if (tierEnum == null) {
 				continue;
 			}
 
-			for (int structId : tierEnum.getIntVals())
-			{
+			for (int structId : tierEnum.getIntVals()) {
 				StructComposition struct = client.getStructComposition(structId);
-				if (struct == null)
-				{
+				if (struct == null) {
 					continue;
 				}
 				loaded.add(new Task(

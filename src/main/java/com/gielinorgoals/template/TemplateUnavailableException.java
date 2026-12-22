@@ -28,12 +28,10 @@ package com.gielinorgoals.template;
  * En template som behöver spelets data kan inte byggas just nu, t.ex. för att man inte är
  * inloggad. Meddelandet visas i template-dialogen.
  */
-public class TemplateUnavailableException extends RuntimeException
-{
+public class TemplateUnavailableException extends RuntimeException {
 	public static final String LOG_IN = "Log in to use this template";
 
-	public TemplateUnavailableException(String message)
-	{
+	public TemplateUnavailableException(String message) {
 		super(message);
 	}
 }

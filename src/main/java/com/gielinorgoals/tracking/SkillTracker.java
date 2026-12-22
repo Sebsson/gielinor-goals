@@ -24,17 +24,12 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.function.Supplier;
-import java.util.function.ToIntFunction;
+import java.util.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Skill;
+import javax.inject.*;
+import lombok.*;
+import net.runelite.api.*;
 
 /**
  * Håller koll på XP per skill. Alla metoder körs på klienttråden. Ändringar samlas
@@ -42,8 +37,8 @@ import net.runelite.api.Skill;
  * ~24 StatChanged-eventen vid inloggning bara ger en utvärdering.
  */
 @Singleton
-public class SkillTracker
-{
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public class SkillTracker {
 	// Klientens läge och XP; utbytbart i tester.
 	private final Supplier<GameState> gameState;
 	private final ToIntFunction<Skill> experience;
@@ -52,39 +47,26 @@ public class SkillTracker
 	private boolean needFullRead;
 
 	@Inject
-	SkillTracker(Client client)
-	{
+	SkillTracker(Client client) {
 		this(client::getGameState, client::getSkillExperience);
 	}
 
-	SkillTracker(Supplier<GameState> gameState, ToIntFunction<Skill> experience)
-	{
-		this.gameState = gameState;
-		this.experience = experience;
-	}
-
-	public void reset(boolean loggedIn)
-	{
+	public void reset(boolean loggedIn) {
 		xp.clear();
 		dirty = true;
 		needFullRead = loggedIn;
 	}
 
-	public void onStatChanged(Skill skill, int newXp)
-	{
+	public void onStatChanged(Skill skill, int newXp) {
 		xp.put(skill, (long) newXp);
 		dirty = true;
 	}
 
-	public void onGameStateChanged(GameState state)
-	{
-		if (state == GameState.LOGGED_IN)
-		{
+	public void onGameStateChanged(GameState state) {
+		if (state == GameState.LOGGED_IN) {
 			// Statsen kommer inte alltid som events, så läs allt vid nästa tick.
 			needFullRead = true;
-		}
-		else if (state == GameState.LOGIN_SCREEN)
-		{
+		} else if (state == GameState.LOGIN_SCREEN) {
 			// Glöm förra kontots värden så att de aldrig utvärderas mot en ny profil.
 			reset(false);
 		}
@@ -94,14 +76,10 @@ public class SkillTracker
 	 * @return en ny ögonblicksbild om något har ändrats sedan förra anropet, annars null
 	 */
 	@Nullable
-	public Map<Skill, Long> onGameTick()
-	{
-		if (needFullRead && gameState.get() == GameState.LOGGED_IN)
-		{
-			for (Skill skill : Skill.values())
-			{
-				if (isTrackable(skill))
-				{
+	public Map<Skill, Long> onGameTick() {
+		if (needFullRead && gameState.get() == GameState.LOGGED_IN) {
+			for (Skill skill : Skill.values()) {
+				if (isTrackable(skill)) {
 					xp.put(skill, (long) experience.applyAsInt(skill));
 				}
 			}
@@ -109,8 +87,7 @@ public class SkillTracker
 			dirty = true;
 		}
 
-		if (!dirty)
-		{
+		if (!dirty) {
 			return null;
 		}
 
@@ -119,8 +96,7 @@ public class SkillTracker
 	}
 
 	@SuppressWarnings("deprecation")
-	public static boolean isTrackable(Skill skill)
-	{
+	public static boolean isTrackable(Skill skill) {
 		// OVERALL är ingen riktig skill och saknar egen XP i klienten.
 		return skill != Skill.OVERALL;
 	}

@@ -24,21 +24,19 @@
  */
 package com.gielinorgoals;
 
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.ReadyGoals;
-import com.gielinorgoals.template.QuestReadiness;
-import com.gielinorgoals.template.QuestRequirementsDb;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Det gemensamma urvalet av mål som går att göra nu, för fliken Ready, overlayn och kartan.
  * Räknas om högst en gång per ändring i målen eller spelläget. Används på EDT.
  */
 @Singleton
-public class ReadyGoalsSource
-{
+@RequiredArgsConstructor(onConstructor = @__(@Inject))
+public class ReadyGoalsSource {
 	private final GoalManager goalManager;
 	private final QuestRequirementsDb questRequirements;
 
@@ -48,19 +46,10 @@ public class ReadyGoalsSource
 	private GameData data;
 	private ReadyGoals current = ReadyGoals.EMPTY;
 
-	@Inject
-	public ReadyGoalsSource(GoalManager goalManager, QuestRequirementsDb questRequirements)
-	{
-		this.goalManager = goalManager;
-		this.questRequirements = questRequirements;
-	}
-
-	public ReadyGoals get()
-	{
+	public ReadyGoals get() {
 		// Spellägen är oföränderliga, så samma objekt betyder samma värden.
 		GameData now = goalManager.getCurrentGameData();
-		if (now != data || goalManager.getRevision() != revision)
-		{
+		if (now != data || goalManager.getRevision() != revision) {
 			current = ReadyGoals.build(goalManager.getTree(),
 				new QuestReadiness(questRequirements, now, goalManager.getTree()));
 			data = now;

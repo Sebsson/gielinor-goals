@@ -25,8 +25,7 @@
 package com.gielinorgoals.tracking;
 
 import java.util.function.IntUnaryOperator;
-import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.*;
 
 /**
  * Lastrummen på spelarens båtar (Sailing). Innehållet räknas bara medan spelaren är ombord på
@@ -39,8 +38,7 @@ import net.runelite.api.gameval.VarbitID;
  * Containern uppdateras såvitt känt bara medan lastrummet är öppet; klienten behåller den sedan.
  * Den kan komma både med och utan flaggan {@link #NOT_OWN_INVENTORY}.
  */
-final class CargoHold
-{
+final class CargoHold {
 	static final int[] CONTAINERS = {
 		InventoryID.SAILING_BOAT_1_CARGOHOLD,
 		InventoryID.SAILING_BOAT_2_CARGOHOLD,
@@ -63,25 +61,20 @@ final class CargoHold
 	// Serverns flagga på containrar som inte är spelarens eget inventory.
 	static final int NOT_OWN_INVENTORY = 0x8000;
 
-	private CargoHold()
-	{
+	private CargoHold() {
 	}
 
-	static boolean isCargoHold(int containerId)
-	{
+	static boolean isCargoHold(int containerId) {
 		int id = containerId & ~NOT_OWN_INVENTORY;
-		for (int container : CONTAINERS)
-		{
-			if (id == container)
-			{
+		for (int container : CONTAINERS) {
+			if (id == container) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	static boolean isBoatVarbit(int varbitId)
-	{
+	static boolean isBoatVarbit(int varbitId) {
 		return varbitId == VarbitID.SAILING_PLAYER_IS_ON_PLAYER_BOAT || varbitId == VarbitID.SAILING_BOAT_SPAWNED;
 	}
 
@@ -89,12 +82,9 @@ final class CargoHold
 	 * @return lastrummets container-id (utan flagga) för båten som varbiten gäller, om den just har
 	 * kapsejsat och lasten gått förlorad; annars -1
 	 */
-	static int capsized(int varbitId, IntUnaryOperator varbits)
-	{
-		for (int i = 0; i < CONTAINERS.length; i++)
-		{
-			if (varbitId == PORT_VARBITS[i] || varbitId == HP_VARBITS[i])
-			{
+	static int capsized(int varbitId, IntUnaryOperator varbits) {
+		for (int i = 0; i < CONTAINERS.length; i++) {
+			if (varbitId == PORT_VARBITS[i] || varbitId == HP_VARBITS[i]) {
 				boolean lost = varbits.applyAsInt(PORT_VARBITS[i]) == PORT_CAPSIZED
 					&& varbits.applyAsInt(HP_VARBITS[i]) == 0;
 				return lost ? CONTAINERS[i] : -1;
@@ -107,10 +97,8 @@ final class CargoHold
 	 * @return lastrummets container-id (utan flagga) för båten spelaren står på, eller -1 om
 	 * spelaren inte är ombord på en egen båt
 	 */
-	static int containerFor(int onPlayerBoat, int spawnedBoat)
-	{
-		if (onPlayerBoat != 1 || spawnedBoat < 1 || spawnedBoat > CONTAINERS.length)
-		{
+	static int containerFor(int onPlayerBoat, int spawnedBoat) {
+		if (onPlayerBoat != 1 || spawnedBoat < 1 || spawnedBoat > CONTAINERS.length) {
 			return -1;
 		}
 		return CONTAINERS[spawnedBoat - 1];

@@ -26,9 +26,9 @@ package com.gielinorgoals.model;
 
 import java.util.Locale;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.client.hiscore.HiscoreSkill;
+import net.runelite.client.util.QuantityFormatter;
 
 /**
  * Var ett föremål droppar och hur ofta: en KC-aktivitet (samma tre slag som
@@ -38,8 +38,7 @@ import net.runelite.client.hiscore.HiscoreSkill;
  */
 @Getter
 @EqualsAndHashCode
-public class DropSource
-{
+public class DropSource {
 	public static final int MAX_RATE = 100_000_000;
 
 	private KillCountRequirement.ActivityType activityType;
@@ -63,14 +62,11 @@ public class DropSource
 	public static final int MAX_NOTE_LENGTH = 200;
 
 	// För Gson.
-	DropSource()
-	{
+	DropSource() {
 	}
 
-	private DropSource(KillCountRequirement.ActivityType activityType, String activityId, String activityName, int rate)
-	{
-		if (rate < 1 || rate > MAX_RATE)
-		{
+	private DropSource(KillCountRequirement.ActivityType activityType, String activityId, String activityName, int rate) {
+		if (rate < 1 || rate > MAX_RATE) {
 			throw new IllegalArgumentException("Drop rate must be between 1/1 and 1/" + MAX_RATE);
 		}
 		this.activityType = activityType;
@@ -84,10 +80,8 @@ public class DropSource
 	/**
 	 * Samma källa med ett annat antal föremål per drop.
 	 */
-	public DropSource withPerDrop(int perDrop)
-	{
-		if (perDrop < 1 || perDrop > MAX_PER_DROP)
-		{
+	public DropSource withPerDrop(int perDrop) {
+		if (perDrop < 1 || perDrop > MAX_PER_DROP) {
 			throw new IllegalArgumentException("perDrop must be between 1 and " + MAX_PER_DROP);
 		}
 		DropSource copy = copy();
@@ -99,11 +93,9 @@ public class DropSource
 	 * Samma källa med en ungefärlig rate. Torrhetsmätaren visar då "≈" och hover-texten
 	 * förklarar varför med {@code note} (eller en standardtext om den är tom).
 	 */
-	public DropSource withApproximate(@Nullable String note)
-	{
+	public DropSource withApproximate(@Nullable String note) {
 		String trimmed = note == null ? null : note.trim();
-		if (trimmed != null && trimmed.length() > MAX_NOTE_LENGTH)
-		{
+		if (trimmed != null && trimmed.length() > MAX_NOTE_LENGTH) {
 			throw new IllegalArgumentException("The approximate note can be at most " + MAX_NOTE_LENGTH + " characters");
 		}
 		DropSource copy = copy();
@@ -112,8 +104,7 @@ public class DropSource
 		return copy;
 	}
 
-	private DropSource copy()
-	{
+	private DropSource copy() {
 		DropSource copy = new DropSource(activityType, activityId, activityName, rate);
 		copy.perDrop = perDrop;
 		copy.approximate = approximate;
@@ -121,8 +112,7 @@ public class DropSource
 		return copy;
 	}
 
-	public boolean isApproximate()
-	{
+	public boolean isApproximate() {
 		return Boolean.TRUE.equals(approximate);
 	}
 
@@ -130,37 +120,30 @@ public class DropSource
 	 * Förklaringen till en ungefärlig rate, eller null för en exakt.
 	 */
 	@Nullable
-	public String getApproximateNote()
-	{
-		if (!isApproximate())
-		{
+	public String getApproximateNote() {
+		if (!isApproximate()) {
 			return null;
 		}
 		return approximateNote == null ? DEFAULT_APPROXIMATE_NOTE : approximateNote;
 	}
 
-	public static DropSource hiscore(HiscoreSkill skill, int rate)
-	{
+	public static DropSource hiscore(HiscoreSkill skill, int rate) {
 		return new DropSource(KillCountRequirement.ActivityType.HISCORE, skill.name(), skill.getName(), rate);
 	}
 
-	public static DropSource npc(String npcName, int rate)
-	{
+	public static DropSource npc(String npcName, int rate) {
 		String name = requireName(npcName, "Enter the NPC's name");
 		return new DropSource(KillCountRequirement.ActivityType.NPC, name.toLowerCase(Locale.ROOT), name, rate);
 	}
 
-	public static DropSource manual(String counterName, int rate)
-	{
+	public static DropSource manual(String counterName, int rate) {
 		String name = requireName(counterName, "Give the counter a name");
 		return new DropSource(KillCountRequirement.ActivityType.MANUAL, name.toLowerCase(Locale.ROOT), name, rate);
 	}
 
-	private static String requireName(String name, String message)
-	{
+	private static String requireName(String name, String message) {
 		String trimmed = name == null ? "" : name.trim();
-		if (trimmed.isEmpty())
-		{
+		if (trimmed.isEmpty()) {
 			throw new IllegalArgumentException(message);
 		}
 		return trimmed;
@@ -169,39 +152,30 @@ public class DropSource
 	/**
 	 * Samma nyckel som ett KC-mål på aktiviteten, t.ex. "hiscore:ZULRAH".
 	 */
-	public String counterKey()
-	{
+	public String counterKey() {
 		return KillCountRequirement.counterKey(activityType, activityId);
 	}
 
 	@Nullable
-	public HiscoreSkill hiscoreSkill()
-	{
-		if (activityType != KillCountRequirement.ActivityType.HISCORE)
-		{
+	public HiscoreSkill hiscoreSkill() {
+		if (activityType != KillCountRequirement.ActivityType.HISCORE) {
 			return null;
 		}
-		try
-		{
+		try {
 			return HiscoreSkill.valueOf(activityId);
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			return null;
 		}
 	}
 
 	// Äldre sparad data utan fältet räknas som 1 per drop.
-	public int getPerDrop()
-	{
+	public int getPerDrop() {
 		return Math.max(1, perDrop);
 	}
 
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		if (activityType == null || activityId == null || activityId.isEmpty() || activityName == null
-			|| rate < 1 || rate > MAX_RATE)
-		{
+			|| rate < 1 || rate > MAX_RATE) {
 			return false;
 		}
 		return activityType != KillCountRequirement.ActivityType.HISCORE || hiscoreSkill() != null;
@@ -211,14 +185,11 @@ public class DropSource
 	 * Chansen att ha fått minst en drop efter {@code kc} försök: 1 − (1 − 1/rate)^kc.
 	 * Räknas med log1p/expm1 så att stora rates och stora kc inte tappar precision.
 	 */
-	public static double chanceByNow(long kc, int rate)
-	{
-		if (kc <= 0 || rate < 1)
-		{
+	public static double chanceByNow(long kc, int rate) {
+		if (kc <= 0 || rate < 1) {
 			return 0;
 		}
-		if (rate == 1)
-		{
+		if (rate == 1) {
 			return 1;
 		}
 		return -Math.expm1(kc * Math.log1p(-1.0 / rate));
@@ -228,25 +199,20 @@ public class DropSource
 	 * Chansen att ha fått minst {@code drops} drops efter {@code kc} försök (binomialfördelning).
 	 * Termerna räknas fram en i taget från P(0) = (1 − p)^kc, så att stora kc inte svämmar över.
 	 */
-	public static double chanceAtLeast(long kc, int rate, int drops)
-	{
-		if (drops <= 1)
-		{
+	public static double chanceAtLeast(long kc, int rate, int drops) {
+		if (drops <= 1) {
 			return chanceByNow(kc, rate);
 		}
-		if (kc < drops || rate < 1)
-		{
+		if (kc < drops || rate < 1) {
 			return 0;
 		}
-		if (rate == 1)
-		{
+		if (rate == 1) {
 			return 1;
 		}
 		double p = 1.0 / rate;
 		double term = Math.exp(kc * Math.log1p(-p));
 		double fewer = 0;
-		for (int k = 0; k < drops; k++)
-		{
+		for (int k = 0; k < drops; k++) {
 			fewer += term;
 			term *= (kc - k) / (double) (k + 1) * p / (1 - p);
 		}
@@ -256,17 +222,15 @@ public class DropSource
 	/**
 	 * Hur många gånger raten man har gjort, t.ex. 1.6 för 8 000 kc på 1/5000.
 	 */
-	public static double rateMultiple(long kc, int rate)
-	{
+	public static double rateMultiple(long kc, int rate) {
 		return rate < 1 ? 0 : Math.max(0, kc) / (double) rate;
 	}
 
 	/**
 	 * T.ex. "1/5,000 from Zulrah", eller "≈1/500 from Chambers of Xeric" för en ungefärlig rate.
 	 */
-	public String describe()
-	{
-		return (isApproximate() ? "\u2248" : "") + "1/" + net.runelite.client.util.QuantityFormatter.formatNumber(rate) + " from " + activityName
+	public String describe() {
+		return (isApproximate() ? "\u2248" : "") + "1/" + QuantityFormatter.formatNumber(rate) + " from " + activityName
 			+ (getPerDrop() > 1 ? ", " + getPerDrop() + " per drop" : "");
 	}
 }

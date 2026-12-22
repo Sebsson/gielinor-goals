@@ -24,92 +24,31 @@
  */
 package com.gielinorgoals;
 
-import com.gielinorgoals.journal.JournalDays;
-import com.gielinorgoals.journal.JournalView;
-import com.gielinorgoals.model.DiaryJournal;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.NextGoals;
-import com.gielinorgoals.template.CustomTemplates;
-import com.gielinorgoals.template.QuestReadiness;
-import com.gielinorgoals.template.QuestRequirementsDb;
-import com.gielinorgoals.tracking.AccountStatus;
-import com.gielinorgoals.tracking.AchievementTracker;
-import com.gielinorgoals.tracking.CollectionLogCatalog;
-import com.gielinorgoals.tracking.CollectionLogSnapshot;
-import com.gielinorgoals.tracking.CollectionLogStructure;
-import com.gielinorgoals.tracking.CollectionLogTracker;
-import com.gielinorgoals.tracking.DiaryJournalParser;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.tracking.GameSnapshot;
-import com.gielinorgoals.tracking.HiscoreFetcher;
-import com.gielinorgoals.tracking.KillCountMessages;
-import com.gielinorgoals.tracking.InitialSync;
-import com.gielinorgoals.tracking.ItemTracker;
-import com.gielinorgoals.tracking.MilestoneTracker;
-import com.gielinorgoals.tracking.SkillTracker;
-import com.gielinorgoals.tracking.WatchedAchievements;
-import com.gielinorgoals.ui.GielinorGoalsPanel;
-import com.gielinorgoals.ui.GoalCompletedOverlay;
-import com.gielinorgoals.ui.GoalCompletionNotifier;
-import com.gielinorgoals.ui.DialogServices;
-import com.gielinorgoals.ui.GoalMapWindow;
-import com.gielinorgoals.ui.JournalWindow;
-import com.gielinorgoals.ui.NextGoalOverlay;
-import com.gielinorgoals.ui.PinnedGoalInfoBoxes;
-import com.gielinorgoals.ui.PinnedGoalsDisplay;
-import com.gielinorgoals.ui.PinnedGoalsOverlay;
-import com.gielinorgoals.ui.PinnedIcons;
-import com.gielinorgoals.ui.PinnedRow;
-import com.gielinorgoals.ui.PinnedRows;
+import com.gielinorgoals.journal.*;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
+import com.gielinorgoals.tracking.*;
+import com.gielinorgoals.ui.*;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import javax.inject.Inject;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
+import javax.swing.Timer;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.ChatMessageType;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Quest;
-import net.runelite.api.Skill;
-import net.runelite.api.events.ActorDeath;
-import net.runelite.api.events.ChatMessage;
-import net.runelite.api.events.GameStateChanged;
-import net.runelite.api.events.GameTick;
-import net.runelite.api.events.ItemContainerChanged;
-import net.runelite.api.events.MenuOptionClicked;
-import net.runelite.api.events.ScriptPreFired;
-import net.runelite.api.events.StatChanged;
-import net.runelite.api.events.VarbitChanged;
-import net.runelite.api.events.WidgetLoaded;
-import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.*;
+import net.runelite.api.events.*;
+import net.runelite.api.gameval.*;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
-import net.runelite.client.chat.ChatColorType;
-import net.runelite.client.chat.ChatMessageBuilder;
-import net.runelite.client.chat.ChatMessageManager;
-import net.runelite.client.chat.QueuedMessage;
+import net.runelite.client.chat.*;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.events.ConfigChanged;
-import net.runelite.client.events.InfoBoxMenuClicked;
-import net.runelite.client.events.NpcLootReceived;
-import net.runelite.client.events.OverlayMenuClicked;
-import net.runelite.client.events.RuneScapeProfileChanged;
-import net.runelite.client.plugins.Plugin;
-import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.ui.ClientToolbar;
-import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.events.*;
+import net.runelite.client.plugins.*;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.OverlayManager;
-import net.runelite.client.util.ImageUtil;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
 
 @Slf4j
 @PluginDescriptor(
@@ -119,8 +58,7 @@ import net.runelite.client.util.Text;
 	description = "Goals that tick themselves off, ironman templates, kill count goals and a goal map",
 	tags = {"goals", "todo", "checklist", "ironman", "progress", "templates", "kill count", "map"}
 )
-public class GielinorGoalsPlugin extends Plugin
-{
+public class GielinorGoalsPlugin extends Plugin {
 	@Inject
 	private ClientToolbar clientToolbar;
 
@@ -229,8 +167,7 @@ public class GielinorGoalsPlugin extends Plugin
 	private CollectionLogSnapshot latestCollectionLog = CollectionLogSnapshot.UNKNOWN;
 
 	@Override
-	protected void startUp() throws Exception
-	{
+	protected void startUp() throws Exception {
 		panel = injector.getInstance(GielinorGoalsPanel.class);
 		panel.setOpenMap(this::openMap);
 		panel.setOpenJournal(this::openJournal);
@@ -241,12 +178,10 @@ public class GielinorGoalsPlugin extends Plugin
 		customTemplates.addListener(onTemplatesChanged);
 
 		// Läs alla stats vid nästa tick om pluginet slås på medan man är inloggad.
-		clientThread.invokeLater(() ->
-		{
+		clientThread.invokeLater(() -> {
 			boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
 			// Pluginet kan slås på efter inloggning, då kommer inget VarbitChanged för kontotypen.
-			if (loggedIn)
-			{
+			if (loggedIn) {
 				accountStatus.update(client.getVarbitValue(VarbitID.IRONMAN));
 				// Ingen inloggning kommer som startar hämtningen.
 				hiscoreFetchPending = true;
@@ -284,35 +219,28 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	@Override
-	protected void shutDown() throws Exception
-	{
+	protected void shutDown() throws Exception {
 		clientToolbar.removeNavigation(navigationButton);
-		if (mapWindow != null)
-		{
+		if (mapWindow != null) {
 			mapWindow.close();
 			mapWindow = null;
 		}
-		milestoneTracker.setListener(view ->
-		{
+		milestoneTracker.setListener(view -> {
 		});
-		if (journalWindow != null)
-		{
+		if (journalWindow != null) {
 			journalWindow.close();
 			journalWindow = null;
 		}
-		injector.getInstance(DialogServices.class).setMapOpener(id ->
-		{
+		injector.getInstance(DialogServices.class).setMapOpener(id -> {
 		});
 		overlayManager.remove(nextGoalOverlay);
 		overlayManager.remove(goalCompletedOverlay);
 		stopPinnedGoals();
 		completionNotifier.clear();
 		nextGoalOverlay.setView(NextGoals.View.EMPTY);
-		goalManager.setListener(() ->
-		{
+		goalManager.setListener(() -> {
 		});
-		goalManager.setCompletionListener(goals ->
-		{
+		goalManager.setCompletionListener(goals -> {
 		});
 		customTemplates.removeListener(onTemplatesChanged);
 		goalManager.unload();
@@ -322,12 +250,10 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
-	{
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event) {
 		// Eventet kan komma från klienttråden; modellen ägs av EDT.
 		String newProfile = event.getNewProfile();
-		SwingUtilities.invokeLater(() ->
-		{
+		SwingUtilities.invokeLater(() -> {
 			// Notiser från förra profilen visas inte, och första synken för den nya är tyst.
 			completionNotifier.clear();
 			initialSync.start();
@@ -336,32 +262,27 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onStatChanged(StatChanged event)
-	{
+	public void onStatChanged(StatChanged event) {
 		skillTracker.onStatChanged(event.getSkill(), event.getXp());
 		itemTracker.onStatChanged(event.getSkill(), event.getXp());
 		milestoneTracker.onStatChanged();
 	}
 
 	@Subscribe
-	public void onMenuOptionClicked(MenuOptionClicked event)
-	{
+	public void onMenuOptionClicked(MenuOptionClicked event) {
 		itemTracker.onMenuOptionClicked(event.getMenuOption(), event.getMenuTarget(), event.getItemId(),
 			event.getParam1());
 	}
 
 	@Subscribe
-	public void onActorDeath(ActorDeath event)
-	{
-		if (event.getActor() == client.getLocalPlayer())
-		{
+	public void onActorDeath(ActorDeath event) {
+		if (event.getActor() == client.getLocalPlayer()) {
 			itemTracker.onLocalPlayerDeath();
 		}
 	}
 
 	@Subscribe
-	public void onGameStateChanged(GameStateChanged event)
-	{
+	public void onGameStateChanged(GameStateChanged event) {
 		skillTracker.onGameStateChanged(event.getGameState());
 		itemTracker.onGameStateChanged(event.getGameState());
 		achievementTracker.onGameStateChanged(event.getGameState());
@@ -370,12 +291,9 @@ public class GielinorGoalsPlugin extends Plugin
 
 		// Första synken efter inloggning, världsbyte och återanslutning ska bara bocka av tyst.
 		// En regionladdning (LOADING → LOGGED_IN) startar inget nytt fönster.
-		if (initialSync.onGameStateChanged(event.getGameState()))
-		{
+		if (initialSync.onGameStateChanged(event.getGameState())) {
 			hiscoreFetchPending = true;
-		}
-		else if (event.getGameState() == GameState.LOGIN_SCREEN)
-		{
+		} else if (event.getGameState() == GameState.LOGIN_SCREEN) {
 			completionNotifier.clear();
 			accountStatus.reset();
 		}
@@ -386,58 +304,48 @@ public class GielinorGoalsPlugin extends Plugin
 	 * så att texten läses innan den pluginen lägger till sina krav i raderna.
 	 */
 	@Subscribe(priority = 1)
-	public void onWidgetLoaded(WidgetLoaded event)
-	{
-		if (event.getGroupId() == InterfaceID.OBJECTBOX)
-		{
+	public void onWidgetLoaded(WidgetLoaded event) {
+		if (event.getGroupId() == InterfaceID.OBJECTBOX) {
 			itemTracker.onTextBoxOpened();
 			return;
 		}
-		if (event.getGroupId() != InterfaceID.JOURNALSCROLL)
-		{
+		if (event.getGroupId() != InterfaceID.JOURNALSCROLL) {
 			return;
 		}
 
 		Widget title = client.getWidget(InterfaceID.Journalscroll.TITLE);
 		Widget textLayer = client.getWidget(InterfaceID.Journalscroll.TEXTLAYER);
 		if (title == null || textLayer == null
-			|| !Text.removeTags(title.getText()).toLowerCase(Locale.ROOT).startsWith("achievement diary"))
-		{
+			|| !Text.removeTags(title.getText()).toLowerCase(Locale.ROOT).startsWith("achievement diary")) {
 			return;
 		}
 
 		Widget[] children = textLayer.getStaticChildren();
-		if (children == null || children.length < 2)
-		{
+		if (children == null || children.length < 2) {
 			return;
 		}
 
 		// Första raden är områdets rubrik, resten är nivåer och uppgifter.
 		List<String> lines = new ArrayList<>();
-		for (int i = 1; i < children.length; i++)
-		{
+		for (int i = 1; i < children.length; i++) {
 			lines.add(children[i].getText());
 		}
 		DiaryJournal journal = DiaryJournalParser.parse(children[0].getText(), lines);
-		if (journal != null && !journal.getMismatchedTiers().isEmpty())
-		{
+		if (journal != null && !journal.getMismatchedTiers().isEmpty()) {
 			// Felsökning om Jagex ändrar journalens format: vilka nivåer som inte gick att läsa.
 			log.debug("Diary journal {} could not be read for tiers {}", journal.getArea(), journal.getMismatchedTiers());
 		}
-		if (journal == null)
-		{
+		if (journal == null) {
 			return;
 		}
 
-		SwingUtilities.invokeLater(() ->
-		{
+		SwingUtilities.invokeLater(() -> {
 			List<String> messages = goalManager.applyDiaryJournal(journal);
 			messages.forEach(this::sendChatMessage);
 		});
 	}
 
-	private void sendChatMessage(String text)
-	{
+	private void sendChatMessage(String text) {
 		String message = new ChatMessageBuilder()
 			.append(ChatColorType.HIGHLIGHT)
 			.append("Gielinor Goals: ")
@@ -455,17 +363,14 @@ public class GielinorGoalsPlugin extends Plugin
 	 * nya föremål i collection loggen.
 	 */
 	@Subscribe
-	public void onChatMessage(ChatMessage event)
-	{
-		if (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM)
-		{
+	public void onChatMessage(ChatMessage event) {
+		if (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM) {
 			return;
 		}
 		itemTracker.onChatMessage(event.getMessage());
 		collectionLogTracker.onChatMessage(event.getMessage());
 		KillCountMessages.Count count = KillCountMessages.parse(event.getMessage());
-		if (count == null)
-		{
+		if (count == null) {
 			return;
 		}
 		String profile = configManager.getRSProfileKey();
@@ -477,8 +382,7 @@ public class GielinorGoalsPlugin extends Plugin
 	 * En NPC dog och gav loot; räknar upp NPC-mål med samma namn.
 	 */
 	@Subscribe
-	public void onNpcLootReceived(NpcLootReceived event)
-	{
+	public void onNpcLootReceived(NpcLootReceived event) {
 		String profile = configManager.getRSProfileKey();
 		String name = event.getNpc().getName();
 		SwingUtilities.invokeLater(() -> goalManager.recordNpcKill(profile, name));
@@ -486,29 +390,23 @@ public class GielinorGoalsPlugin extends Plugin
 
 	// Körs på EDT efter varje ändring i målen. Har ett KC-mål för en hiscore-aktivitet
 	// tillkommit hämtas hiscores, så att målet får ett startvärde.
-	private void requestHiscoresForNewGoals()
-	{
+	private void requestHiscoresForNewGoals() {
 		Set<String> keys = new HashSet<>();
-		for (String key : goalManager.watchedCounterKeys())
-		{
-			if (key.startsWith("hiscore:"))
-			{
+		for (String key : goalManager.watchedCounterKeys()) {
+			if (key.startsWith("hiscore:")) {
 				keys.add(key);
 			}
 		}
 		boolean added = watchedHiscoreKeys != null && !watchedHiscoreKeys.containsAll(keys);
 		watchedHiscoreKeys = keys;
-		if (added)
-		{
+		if (added) {
 			clientThread.invokeLater(() -> hiscoreFetcher.request(configManager.getRSProfileKey(), true));
 		}
 	}
 
 	@Subscribe
-	public void onVarbitChanged(VarbitChanged event)
-	{
-		if (event.getVarbitId() == VarbitID.IRONMAN)
-		{
+	public void onVarbitChanged(VarbitChanged event) {
+		if (event.getVarbitId() == VarbitID.IRONMAN) {
 			accountStatus.update(event.getValue());
 		}
 		// Kommer mycket ofta; trackern läser först vid nästa tick.
@@ -516,35 +414,30 @@ public class GielinorGoalsPlugin extends Plugin
 		itemTracker.onVarbitChanged(event.getVarbitId());
 		milestoneTracker.onVarbitChanged(event.getVarbitId());
 		// Varbit-event bär också varpens id men med varbitens värde.
-		if (event.getVarbitId() == -1)
-		{
+		if (event.getVarbitId() == -1) {
 			collectionLogTracker.onVarpChanged(event.getVarpId(), event.getValue());
 		}
 	}
 
 	@Subscribe
-	public void onScriptPreFired(ScriptPreFired event)
-	{
+	public void onScriptPreFired(ScriptPreFired event) {
 		collectionLogTracker.onScriptPreFired(event);
 	}
 
 	@Subscribe
-	public void onItemContainerChanged(ItemContainerChanged event)
-	{
+	public void onItemContainerChanged(ItemContainerChanged event) {
 		itemTracker.onItemContainerChanged(event.getContainerId(), event.getItemContainer());
 		collectionLogTracker.onItemContainerChanged(event.getContainerId(), event.getItemContainer());
 	}
 
 	@Subscribe
-	public void onGameTick(GameTick event)
-	{
+	public void onGameTick(GameTick event) {
 		// Profilen fångas här på klienttråden, tillsammans med datan den hör till.
 		String profile = configManager.getRSProfileKey();
 
 		// Spelarens namn finns först en bit efter inloggningen; cooldownen sköts av hämtaren.
 		if (hiscoreFetchPending && profile != null && client.getLocalPlayer() != null
-			&& client.getLocalPlayer().getName() != null)
-		{
+			&& client.getLocalPlayer().getName() != null) {
 			hiscoreFetchPending = false;
 			hiscoreFetcher.request(profile, false);
 		}
@@ -554,25 +447,20 @@ public class GielinorGoalsPlugin extends Plugin
 		AchievementTracker.Achievements achievements = achievementTracker.onGameTick();
 		CollectionLogSnapshot collectionLog = collectionLogTracker.onGameTick(profile);
 		milestoneTracker.onGameTick(profile, collectionLog);
-		if (xp == null && items == null && achievements == null && collectionLog == null)
-		{
+		if (xp == null && items == null && achievements == null && collectionLog == null) {
 			return;
 		}
 
-		if (xp != null)
-		{
+		if (xp != null) {
 			latestXp = xp;
 		}
-		if (items != null)
-		{
+		if (items != null) {
 			latestItems = items;
 		}
-		if (achievements != null)
-		{
+		if (achievements != null) {
 			latestAchievements = achievements;
 		}
-		if (collectionLog != null)
-		{
+		if (collectionLog != null) {
 			latestCollectionLog = collectionLog;
 		}
 
@@ -582,18 +470,14 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	// Körs på EDT efter varje ändring i målen eller spelläget.
-	private void onGoalsChanged()
-	{
-		if (panel != null)
-		{
+	private void onGoalsChanged() {
+		if (panel != null) {
 			panel.rebuild();
 		}
-		if (mapWindow != null)
-		{
+		if (mapWindow != null) {
 			mapWindow.refresh();
 		}
-		if (journalWindow != null)
-		{
+		if (journalWindow != null) {
 			journalWindow.refresh();
 		}
 		achievementTracker.setWatched(WatchedAchievements.from(goalManager.getTree(),
@@ -606,15 +490,11 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	// Fästa mål. Lossning av klara mål styrs av config, som måste vara satt innan profilen laddas.
-	private void startPinnedGoals(BufferedImage icon)
-	{
+	private void startPinnedGoals(BufferedImage icon) {
 		goalManager.setUnpinCompleted(config.unpinCompleted());
-		pinnedDisplay = new PinnedGoalsDisplay(System::currentTimeMillis, delay ->
-		{
-			javax.swing.Timer timer = new javax.swing.Timer(delay + 50, e ->
-			{
-				if (pinnedDisplay != null)
-				{
+		pinnedDisplay = new PinnedGoalsDisplay(System::currentTimeMillis, delay -> {
+			Timer timer = new Timer(delay + 50, e -> {
+				if (pinnedDisplay != null) {
 					pinnedDisplay.expire();
 				}
 			});
@@ -628,13 +508,11 @@ public class GielinorGoalsPlugin extends Plugin
 		overlayManager.add(pinnedGoalsOverlay);
 	}
 
-	private void stopPinnedGoals()
-	{
+	private void stopPinnedGoals() {
 		overlayManager.remove(pinnedGoalsOverlay);
 		pinnedGoalsOverlay.setRows(Collections.emptyList());
 		pinnedGoalInfoBoxes.clear();
-		pinnedIcons.setOnLoaded((id, image) ->
-		{
+		pinnedIcons.setOnLoaded((id, image) -> {
 		});
 		pinnedIcons.clear();
 		// En väntande timer gör inget när visningen är borta.
@@ -643,21 +521,17 @@ public class GielinorGoalsPlugin extends Plugin
 
 	// Räknas om när målen eller progressen ändras (t.ex. när inventory ändras vid crafting),
 	// aldrig per frame. Oförändrade rader lämnas inte vidare. EDT.
-	private void updatePinnedGoals()
-	{
-		if (pinnedDisplay == null)
-		{
+	private void updatePinnedGoals() {
+		if (pinnedDisplay == null) {
 			return;
 		}
-		if (!goalManager.hasProfile())
-		{
+		if (!goalManager.hasProfile()) {
 			pinnedDisplay.update(null, Collections.emptyList(), id -> null);
 			return;
 		}
 		List<PinnedRow> rows = PinnedRows.build(goalManager.getPinnedGoals(), goalManager.getTree(),
 			goalManager::getProgress, goalManager.getCounters()::value);
-		pinnedDisplay.update(goalManager.getProfileKey(), rows, id ->
-		{
+		pinnedDisplay.update(goalManager.getProfileKey(), rows, id -> {
 			Goal goal = goalManager.getTree().find(id);
 			return goal == null ? null : PinnedRows.row(goal, goalManager.getTree(), goalManager::getProgress,
 				goalManager.getCounters()::value);
@@ -665,47 +539,37 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	// Nya rader till den visningsform som är vald. EDT.
-	private void showPinnedRows(List<PinnedRow> rows)
-	{
+	private void showPinnedRows(List<PinnedRow> rows) {
 		pinnedIcons.prepare(rows);
 		pinnedGoalsOverlay.setRows(rows);
-		if (config.pinnedDisplay() == PinnedDisplay.INFOBOX)
-		{
+		if (config.pinnedDisplay() == PinnedDisplay.INFOBOX) {
 			pinnedGoalInfoBoxes.show(rows);
-		}
-		else
-		{
+		} else {
 			pinnedGoalInfoBoxes.clear();
 		}
 	}
 
 	@Subscribe
-	public void onInfoBoxMenuClicked(InfoBoxMenuClicked event)
-	{
+	public void onInfoBoxMenuClicked(InfoBoxMenuClicked event) {
 		if (event.getInfoBox() instanceof PinnedGoalInfoBoxes.PinnedInfoBox
-			&& PinnedGoalInfoBoxes.UNPIN.equals(event.getEntry().getOption()))
-		{
+			&& PinnedGoalInfoBoxes.UNPIN.equals(event.getEntry().getOption())) {
 			String goalId = ((PinnedGoalInfoBoxes.PinnedInfoBox) event.getInfoBox()).getRow().getGoalId();
 			SwingUtilities.invokeLater(() -> goalManager.unpin(goalId));
 		}
 	}
 
 	// Knappen "Map" i panelen; ett nytt klick tar fram det befintliga fönstret. EDT.
-	private void openMap()
-	{
+	private void openMap() {
 		mapWindow().open();
 	}
 
 	// "Show on map" från panelens meny och popupen. EDT.
-	private void showOnMap(String goalId)
-	{
+	private void showOnMap(String goalId) {
 		mapWindow().showGoal(goalId);
 	}
 
-	private GoalMapWindow mapWindow()
-	{
-		if (mapWindow == null)
-		{
+	private GoalMapWindow mapWindow() {
+		if (mapWindow == null) {
 			mapWindow = new GoalMapWindow(goalManager, readyGoals, config, configManager,
 				injector.getInstance(DialogServices.class), pluginIcon);
 		}
@@ -713,22 +577,17 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	// Knappen "Journal" i Completed-fliken. EDT.
-	private void openJournal()
-	{
-		if (journalWindow == null)
-		{
-			journalWindow = new JournalWindow(goalManager, () -> journalView, new JournalDays.Names()
-			{
+	private void openJournal() {
+		if (journalWindow == null) {
+			journalWindow = new JournalWindow(goalManager, () -> journalView, new JournalDays.Names() {
 				@Override
-				public String quest(int questId)
-				{
+				public String quest(int questId) {
 					Quest quest = AchievementTracker.questsById().get(questId);
 					return quest == null ? null : quest.getName();
 				}
 
 				@Override
-				public int logItem(int itemId)
-				{
+				public int logItem(int itemId) {
 					CollectionLogStructure structure = collectionLogCatalog.structureIfRead();
 					return structure == null ? -1 : structure.canonical(itemId);
 				}
@@ -737,41 +596,33 @@ public class GielinorGoalsPlugin extends Plugin
 		journalWindow.open();
 	}
 
-	private void onJournalChanged(JournalView view)
-	{
+	private void onJournalChanged(JournalView view) {
 		journalView = view;
-		if (journalWindow != null)
-		{
+		if (journalWindow != null) {
 			journalWindow.refresh();
 		}
 	}
 
 	@Subscribe
-	public void onOverlayMenuClicked(OverlayMenuClicked event)
-	{
+	public void onOverlayMenuClicked(OverlayMenuClicked event) {
 		if (event.getOverlay() != goalCompletedOverlay
-			|| !GoalCompletedOverlay.SHOW_ON_MAP.equals(event.getEntry().getOption()))
-		{
+			|| !GoalCompletedOverlay.SHOW_ON_MAP.equals(event.getEntry().getOption())) {
 			return;
 		}
 		String goalId = goalCompletedOverlay.getShownGoalId();
-		if (goalId != null)
-		{
+		if (goalId != null) {
 			SwingUtilities.invokeLater(() -> showOnMap(goalId));
 		}
 	}
 
 	// Anropas bara för automatiskt klarade mål; manuella bockar i panelen går inte hit.
-	private void announceCompleted(List<Goal> goals)
-	{
+	private void announceCompleted(List<Goal> goals) {
 		completionNotifier.onAutoCompleted(goalManager.getTree(), goals);
-		if (!config.notifyOnCompletion())
-		{
+		if (!config.notifyOnCompletion()) {
 			return;
 		}
 
-		for (Goal goal : goals)
-		{
+		for (Goal goal : goals) {
 			String message = new ChatMessageBuilder()
 				.append(ChatColorType.HIGHLIGHT)
 				.append("Goal completed: ")
@@ -787,23 +638,18 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onConfigChanged(ConfigChanged event)
-	{
+	public void onConfigChanged(ConfigChanged event) {
 		if (GielinorGoalsConfig.GROUP.equals(event.getGroup())
 			&& (GielinorGoalsConfig.PINNED_DISPLAY_KEY.equals(event.getKey())
-			|| GielinorGoalsConfig.UNPIN_COMPLETED_KEY.equals(event.getKey())))
-		{
+			|| GielinorGoalsConfig.UNPIN_COMPLETED_KEY.equals(event.getKey()))) {
 			SwingUtilities.invokeLater(this::pinnedConfigChanged);
 		}
 		if (GielinorGoalsConfig.GROUP.equals(event.getGroup())
 			&& (GielinorGoalsConfig.HIDE_COMPLETED_KEY.equals(event.getKey())
 			|| GielinorGoalsConfig.OVERLAY_GOAL_COUNT_KEY.equals(event.getKey())
-			|| GielinorGoalsConfig.SHOW_TIME_TO_COMPLETE_KEY.equals(event.getKey())))
-		{
-			SwingUtilities.invokeLater(() ->
-			{
-				if (panel != null)
-				{
+			|| GielinorGoalsConfig.SHOW_TIME_TO_COMPLETE_KEY.equals(event.getKey()))) {
+			SwingUtilities.invokeLater(() -> {
+				if (panel != null) {
 					onGoalsChanged();
 				}
 			});
@@ -811,10 +657,8 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	// Byte av visningsform eller unpinCompleted. EDT.
-	private void pinnedConfigChanged()
-	{
-		if (pinnedDisplay == null)
-		{
+	private void pinnedConfigChanged() {
+		if (pinnedDisplay == null) {
 			return;
 		}
 		pinnedGoalsOverlay.setEnabled(config.pinnedDisplay() == PinnedDisplay.OVERLAY);
@@ -824,8 +668,7 @@ public class GielinorGoalsPlugin extends Plugin
 	}
 
 	@Provides
-	GielinorGoalsConfig provideConfig(ConfigManager configManager)
-	{
+	GielinorGoalsConfig provideConfig(ConfigManager configManager) {
 		return configManager.getConfig(GielinorGoalsConfig.class);
 	}
 }

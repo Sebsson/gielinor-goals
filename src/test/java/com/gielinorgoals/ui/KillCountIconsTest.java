@@ -19,7 +19,7 @@ public class KillCountIconsTest
 	@Test
 	public void everyBossHasItsOwnIcon()
 	{
-		// En ny boss i RuneLite utan rad i listan märks här i stället för att tyst få combat-ikonen.
+		// En ny boss som RuneLite saknar ikon för märks här i stället för att tyst få combat-ikonen.
 		List<HiscoreSkill> missing = new ArrayList<>();
 		for (HiscoreSkill skill : HiscoreSkill.values())
 		{

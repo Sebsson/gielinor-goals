@@ -24,12 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 
 /**
  * Alla combat achievements i en nivå, ett mål per uppgift. Uppgifterna läses ur spelets
@@ -37,112 +33,49 @@ import java.util.Map;
  * kunna se vilka som redan är klara). Katalogen vet inte vilken boss en uppgift hör till,
  * så listan är platt, i spelets ordning.
  */
-public class CombatAchievementTemplate implements GoalTemplate
-{
+public class CombatAchievementTemplate extends GeneratedTemplate {
 	// Samma namn som CombatAchievementCatalog ger uppgifterna.
 	static final List<String> TIERS = List.of("Easy", "Medium", "Hard", "Elite", "Master", "Grandmaster");
-	static final TemplateParameter TIER = TemplateParameter.choice("tier", "Tier", options(), "Easy");
+	static final TemplateParameter TIER = TemplateParameter.choice("tier", "Tier", TemplateParameter.options(TIERS, tier -> tier, tier -> tier), "Easy");
 
 	private final CombatAchievementSource source;
 
-	public CombatAchievementTemplate(CombatAchievementSource source)
-	{
+	public CombatAchievementTemplate(CombatAchievementSource source) {
+		super("combat-achievements", "Combat Achievements tier",
+			"Every combat achievement in one tier, e.g. all Hard tasks", TemplateCategories.BOSSES, List.of("ca",
+				"combat achievements", "combat achievement", "cas", "tasks", "easy", "medium", "hard", "elite", "master",
+				"grandmaster", "gm"), TIER);
 		this.source = source;
 	}
 
-	private static List<TemplateParameter.Option> options()
-	{
-		List<TemplateParameter.Option> options = new ArrayList<>();
-		for (String tier : TIERS)
-		{
-			options.add(new TemplateParameter.Option(tier, tier));
-		}
-		return options;
-	}
-
 	@Override
-	public String getId()
-	{
-		return "combat-achievements";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Combat Achievements tier";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every combat achievement in one tier, e.g. all Hard tasks";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.BOSSES;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		List<String> tags = new ArrayList<>(List.of("ca", "combat achievements", "combat achievement", "cas", "tasks"));
-		for (String tier : TIERS)
-		{
-			tags.add(tier.toLowerCase(java.util.Locale.ROOT));
-		}
-		tags.add("gm");
-		return tags;
-	}
-
-	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return new CombatAchievementRequirement(0, "", TIERS.get(0));
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(TIER);
-	}
-
-	@Override
-	public boolean needsClientData()
-	{
+	public boolean needsClientData() {
 		return true;
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
 	}
 
 	// Klienttråden, via TemplateBuilder.
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		String tier = TIER.choiceIn(choices);
 		List<CombatAchievementRequirement> tasks = source.tasksIfLoggedIn();
-		if (tasks == null || tasks.isEmpty())
-		{
+		if (tasks == null || tasks.isEmpty()) {
 			throw new TemplateUnavailableException(TemplateUnavailableException.LOG_IN);
 		}
 
-		TemplateNode root = TemplateNode.aggregate("Combat Achievements: " + tier);
-		root.setIcon(GoalIcon.side(GoalIcon.SideIcon.COMBAT));
+		TemplateNode root = TemplateNode.aggregate("Combat Achievements: " + tier,
+			GoalIcon.side(GoalIcon.SideIcon.COMBAT));
 		root.setWikiPage(tier + " Combat Achievements");
-		for (CombatAchievementRequirement task : tasks)
-		{
-			if (tier.equals(task.getTierName()))
-			{
+		for (CombatAchievementRequirement task : tasks) {
+			if (tier.equals(task.getTierName())) {
 				root.add(TemplateNode.requirement(task));
 			}
 		}
-		if (root.getChildren().isEmpty())
-		{
+		if (root.getChildren().isEmpty()) {
 			// Nivån gick inte att läsa; hellre ett meddelande än ett tomt mål.
 			throw new TemplateUnavailableException(TemplateUnavailableException.LOG_IN);
 		}

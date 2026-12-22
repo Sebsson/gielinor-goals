@@ -24,19 +24,12 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Toolkit;
+import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
+import javax.swing.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.util.Filepath;
 
@@ -45,18 +38,15 @@ import net.runelite.client.util.Filepath;
  * Inget skickas någonstans; delningen sker bara via urklipp eller fil.
  */
 @Slf4j
-final class ShareDialog
-{
+final class ShareDialog {
 	static final String FILE_EXTENSION = "txt";
 	// Längre strängar visas förkortade; urklippet och filen får alltid hela.
 	private static final int SHOWN_CHARS = 20_000;
 
-	private ShareDialog()
-	{
+	private ShareDialog() {
 	}
 
-	static void show(Component owner, String title, String what, String share, String fileName)
-	{
+	static void show(Component owner, String title, String what, String share, String fileName) {
 		copyToClipboard(share);
 		JTextArea area = new JTextArea(share.length() > SHOWN_CHARS ? share.substring(0, SHOWN_CHARS) + "..." : share);
 		area.setEditable(false);
@@ -67,27 +57,24 @@ final class ShareDialog
 		scroll.setPreferredSize(new Dimension(380, 140));
 
 		JPanel content = new JPanel(new BorderLayout(0, 8));
-		content.add(new JLabel("<html><body style='width:360px'>" + UiText.escapeHtml("Copied " + what
+		content.add(Dialogs.wrapped(360, UiText.escapeHtml("Copied " + what
 			+ " to the clipboard (" + share.length() + " characters). Paste it in Import... on any account, or"
-			+ " save it as a file.") + "</body></html>"), BorderLayout.NORTH);
+			+ " save it as a file.")), BorderLayout.NORTH);
 		content.add(scroll, BorderLayout.CENTER);
 
 		Object[] options = {"Save as file...", "Close"};
 		int choice = JOptionPane.showOptionDialog(owner, content, title, JOptionPane.DEFAULT_OPTION,
 			JOptionPane.PLAIN_MESSAGE, null, options, options[1]);
-		if (choice == 0)
-		{
+		if (choice == 0) {
 			saveToFile(owner, share, fileName);
 		}
 	}
 
-	static void copyToClipboard(String text)
-	{
+	static void copyToClipboard(String text) {
 		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
 	}
 
-	private static void saveToFile(Component owner, String share, String fileName)
-	{
+	private static void saveToFile(Component owner, String share, String fileName) {
 		List<Filepath> chosen = new Filepath.Chooser()
 			.setIsSave()
 			.setAcceptsFiles()
@@ -96,32 +83,24 @@ final class ShareDialog
 			.setDefaultExtension(FILE_EXTENSION)
 			.setFileName(safeFileName(fileName))
 			.showDialog(owner);
-		if (chosen.isEmpty())
-		{
+		if (chosen.isEmpty()) {
 			return;
 		}
-		try
-		{
+		try {
 			chosen.get(0).write(share);
-			JOptionPane.showMessageDialog(owner, "Saved " + chosen.get(0).getFileName() + ".", "Gielinor Goals",
-				JOptionPane.INFORMATION_MESSAGE);
-		}
-		catch (IOException e)
-		{
+			Dialogs.info(owner, "Saved " + chosen.get(0).getFileName() + ".", "Gielinor Goals");
+		} catch (IOException e) {
 			log.warn("Could not save the share string", e);
-			JOptionPane.showMessageDialog(owner, "Could not save the file: " + e.getMessage(), "Gielinor Goals",
-				JOptionPane.WARNING_MESSAGE);
+			Dialogs.warn(owner, "Could not save the file: " + e.getMessage(), "Gielinor Goals");
 		}
 	}
 
 	/**
 	 * Ett filnamn med bara bokstäver, siffror och bindestreck, t.ex. "gielinor-goals-raid-prep.txt".
 	 */
-	static String safeFileName(String name)
-	{
+	static String safeFileName(String name) {
 		String slug = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
-		if (slug.length() > 40)
-		{
+		if (slug.length() > 40) {
 			slug = slug.substring(0, 40).replaceAll("-+$", "");
 		}
 		return "gielinor-goals" + (slug.isEmpty() ? "" : "-" + slug) + "." + FILE_EXTENSION;

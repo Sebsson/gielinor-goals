@@ -24,45 +24,29 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CombatLevelRequirement;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.function.IntFunction;
 
 /**
  * Ett enda mål för total level eller combat level, för snabb åtkomst från dialogen.
  * Finns målet redan kopplas templaten till det i stället för att skapa en dubblett.
  */
-public final class AccountLevelTemplate implements GoalTemplate
-{
+public final class AccountLevelTemplate extends GeneratedTemplate {
 	// Spec: 500 som lägsta; högsta följer antalet skills (2376 med Sailing).
 	static final int MIN_TOTAL = 500;
 
-	private final String id;
-	private final String name;
-	private final String description;
-	private final String category;
-	private final List<String> tags;
 	private final TemplateParameter level;
 	private final IntFunction<Requirement> requirement;
 
 	private AccountLevelTemplate(String id, String name, String description, String category, List<String> tags,
-		TemplateParameter level, IntFunction<Requirement> requirement)
-	{
-		this.id = id;
-		this.name = name;
-		this.description = description;
-		this.category = category;
-		this.tags = tags;
+		TemplateParameter level, IntFunction<Requirement> requirement) {
+		super(id, name, description, category, tags, level);
 		this.level = level;
 		this.requirement = requirement;
 	}
 
-	public static AccountLevelTemplate totalLevel()
-	{
+	public static AccountLevelTemplate totalLevel() {
 		return new AccountLevelTemplate("total-level", "Total level N", "Reach a total level, e.g. 1500",
 			TemplateCategories.SKILLS,
 			List.of("total", "total level", "total lvl", "skill total"),
@@ -70,8 +54,7 @@ public final class AccountLevelTemplate implements GoalTemplate
 			TotalLevelRequirement::new);
 	}
 
-	public static AccountLevelTemplate combatLevel()
-	{
+	public static AccountLevelTemplate combatLevel() {
 		return new AccountLevelTemplate("combat-level", "Combat level N", "Reach a combat level, e.g. 100",
 			TemplateCategories.SKILLS,
 			List.of("combat", "combat level", "cb", "cmb", "cb level"),
@@ -80,8 +63,7 @@ public final class AccountLevelTemplate implements GoalTemplate
 			CombatLevelRequirement::new);
 	}
 
-	public static AccountLevelTemplate collectionLogSlots()
-	{
+	public static AccountLevelTemplate collectionLogSlots() {
 		return new AccountLevelTemplate("collection-log-slots", "Collection log slots",
 			"Reach a number of slots in the collection log, e.g. 500", TemplateCategories.COLLECTION_LOG,
 			List.of("collection log", "clog", "slots", "log slots", "collections logged"),
@@ -91,50 +73,12 @@ public final class AccountLevelTemplate implements GoalTemplate
 	}
 
 	@Override
-	public String getId()
-	{
-		return id;
-	}
-
-	@Override
-	public String getName()
-	{
-		return name;
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return description;
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return category;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return tags;
-	}
-
-	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return requirement.apply(level.getDefaultValue());
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(level);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		return TemplateNode.requirement(requirement.apply(level.valueIn(parameters)));
 	}
 }

@@ -30,8 +30,7 @@ import javax.annotation.Nullable;
  * Ett automatiskt krav som avgör när ett mål är klart. Varje subklass registreras
  * med ett typnamn i {@link RequirementType} så att den kan sparas som JSON.
  */
-public abstract class Requirement
-{
+public abstract class Requirement {
 	public abstract RequirementType getType();
 
 	/**
@@ -56,8 +55,7 @@ public abstract class Requirement
 	 * @return texten, eller null om kravet inte har några siffror att visa
 	 */
 	@Nullable
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		return null;
 	}
 
@@ -67,8 +65,7 @@ public abstract class Requirement
 	 * @return texten, en rad per radbrytning, eller null om det inte finns något att göra
 	 */
 	@Nullable
-	public String unknownHint()
-	{
+	public String unknownHint() {
 		return null;
 	}
 
@@ -79,8 +76,7 @@ public abstract class Requirement
 	 * @return null om datan inte säger vilket; då räknas det som nytt om progressen var känd innan
 	 */
 	@Nullable
-	public Boolean isLive(GameData data)
-	{
+	public Boolean isLive(GameData data) {
 		return null;
 	}
 
@@ -89,8 +85,7 @@ public abstract class Requirement
 	 * befintliga mål i stället för att skapa dubbletter. Bara visningsfält (t.ex. ett
 	 * sparat namn) får skilja; liknande krav (Attack 85 och Attack 80) är olika mål.
 	 */
-	public boolean isSameGoal(@Nullable Requirement other)
-	{
+	public boolean isSameGoal(@Nullable Requirement other) {
 		return equals(other);
 	}
 }

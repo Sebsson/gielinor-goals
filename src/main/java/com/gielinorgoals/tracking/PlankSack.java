@@ -24,18 +24,15 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.function.IntUnaryOperator;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.*;
 
 /**
  * Plank sackens innehåll, ett antal per planksort i varbits. Räknas oavsett var säcken finns,
  * precis som rune pouchen: varbitarna hör till spelaren och inte till föremålet.
  */
-final class PlankSack
-{
+final class PlankSack {
 	private static final int[][] VARBIT_TO_PLANK = {
 		{VarbitID.PLANK_SACK_PLAIN, ItemID.WOODPLANK},
 		{VarbitID.PLANK_SACK_OAK, ItemID.PLANK_OAK},
@@ -46,30 +43,23 @@ final class PlankSack
 		{VarbitID.PLANK_SACK_ROSEWOOD, ItemID.PLANK_ROSEWOOD},
 	};
 
-	private PlankSack()
-	{
+	private PlankSack() {
 	}
 
-	static boolean isVarbit(int varbitId)
-	{
-		for (int[] entry : VARBIT_TO_PLANK)
-		{
-			if (entry[0] == varbitId)
-			{
+	static boolean isVarbit(int varbitId) {
+		for (int[] entry : VARBIT_TO_PLANK) {
+			if (entry[0] == varbitId) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	static Map<Integer, Long> contents(IntUnaryOperator varbits)
-	{
+	static Map<Integer, Long> contents(IntUnaryOperator varbits) {
 		Map<Integer, Long> contents = new HashMap<>();
-		for (int[] entry : VARBIT_TO_PLANK)
-		{
+		for (int[] entry : VARBIT_TO_PLANK) {
 			int quantity = varbits.applyAsInt(entry[0]);
-			if (quantity > 0)
-			{
+			if (quantity > 0) {
 				contents.put(entry[1], (long) quantity);
 			}
 		}

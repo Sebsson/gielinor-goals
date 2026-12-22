@@ -24,17 +24,9 @@
  */
 package com.gielinorgoals.tracking;
 
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryJournal;
-import com.gielinorgoals.model.DiaryTier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import com.gielinorgoals.model.*;
+import java.util.*;
+import java.util.regex.*;
 import javax.annotation.Nullable;
 import net.runelite.client.util.Text;
 
@@ -50,14 +42,12 @@ import net.runelite.client.util.Text;
  * Som säkerhet används bara nivåer där antalet hittade uppgifter stämmer med spelets
  * totalsiffra; annars kan t.ex. en layoutändring ge fel delmål.
  */
-public final class DiaryJournalParser
-{
+public final class DiaryJournalParser {
 	private static final Pattern TIER_HEADER = Pattern.compile("^(easy|medium|hard|elite)( tasks)?:?$");
 	// RuneLites inbyggda Diary Requirements-plugin lägger till krav i den här formen.
 	private static final String RUNELITE_REQUIREMENT_MARKER = "<col=ffffff>(";
 
-	private DiaryJournalParser()
-	{
+	private DiaryJournalParser() {
 	}
 
 	/**
@@ -66,11 +56,9 @@ public final class DiaryJournalParser
 	 * @return null om rubriken inte är en diary-journal
 	 */
 	@Nullable
-	public static DiaryJournal parse(String title, List<String> lines)
-	{
+	public static DiaryJournal parse(String title, List<String> lines) {
 		DiaryArea area = DiaryArea.fromJournalTitle(Text.removeTags(title));
-		if (area == null)
-		{
+		if (area == null) {
 			return null;
 		}
 
@@ -80,35 +68,28 @@ public final class DiaryJournalParser
 		boolean currentDone = false;
 		String previousLine = null;
 
-		for (String raw : lines)
-		{
+		for (String raw : lines) {
 			String line = stripRuneLiteRequirements(raw == null ? "" : raw);
 			String clean = Text.removeTags(line).trim();
 			DiaryTier header = tierHeader(clean);
 
-			if (header != null || clean.isEmpty())
-			{
+			if (header != null || clean.isEmpty()) {
 				addTask(found, tier, current, currentDone);
 				current = null;
 				previousLine = null;
-				if (header != null)
-				{
+				if (header != null) {
 					tier = header;
 				}
 				continue;
 			}
-			if (tier == null)
-			{
+			if (tier == null) {
 				continue;
 			}
 
 			boolean continuation = current != null && previousLine != null && !endsSentence(previousLine);
-			if (continuation)
-			{
+			if (continuation) {
 				current.append(' ').append(clean);
-			}
-			else
-			{
+			} else {
 				addTask(found, tier, current, currentDone);
 				current = new StringBuilder(clean);
 				// Överstrykningen kan ligga efter en färgtagg, t.ex. "<col=000080><str>...".
@@ -120,15 +101,11 @@ public final class DiaryJournalParser
 
 		Map<DiaryTier, List<DiaryJournal.Task>> accepted = new EnumMap<>(DiaryTier.class);
 		Map<DiaryTier, Integer> mismatched = new EnumMap<>(DiaryTier.class);
-		found.forEach((foundTier, tasks) ->
-		{
+		found.forEach((foundTier, tasks) -> {
 			dropCompletionNote(tasks, area.taskTotalFor(foundTier));
-			if (tasks.size() == area.taskTotalFor(foundTier))
-			{
+			if (tasks.size() == area.taskTotalFor(foundTier)) {
 				accepted.put(foundTier, Collections.unmodifiableList(tasks));
-			}
-			else
-			{
+			} else {
 				mismatched.put(foundTier, tasks.size());
 			}
 		});
@@ -136,34 +113,28 @@ public final class DiaryJournalParser
 	}
 
 	@Nullable
-	static DiaryTier tierHeader(String clean)
-	{
+	static DiaryTier tierHeader(String clean) {
 		Matcher matcher = TIER_HEADER.matcher(clean.toLowerCase(Locale.ROOT));
-		if (!matcher.matches())
-		{
+		if (!matcher.matches()) {
 			return null;
 		}
 		return DiaryTier.valueOf(matcher.group(1).toUpperCase(Locale.ROOT));
 	}
 
 	private static void addTask(Map<DiaryTier, List<DiaryJournal.Task>> found, @Nullable DiaryTier tier,
-		@Nullable StringBuilder text, boolean done)
-	{
-		if (tier == null || text == null || text.length() == 0)
-		{
+		@Nullable StringBuilder text, boolean done) {
+		if (tier == null || text == null || text.length() == 0) {
 			return;
 		}
 		found.computeIfAbsent(tier, t -> new ArrayList<>()).add(new DiaryJournal.Task(text.toString(), done));
 	}
 
-	private static String stripRuneLiteRequirements(String line)
-	{
+	private static String stripRuneLiteRequirements(String line) {
 		int marker = line.indexOf(RUNELITE_REQUIREMENT_MARKER);
 		return marker < 0 ? line : line.substring(0, marker);
 	}
 
-	private static boolean endsSentence(String clean)
-	{
+	private static boolean endsSentence(String clean) {
 		char last = clean.charAt(clean.length() - 1);
 		return last == '.' || last == '!' || last == '?';
 	}
@@ -173,16 +144,12 @@ public final class DiaryJournalParser
 	 * alla riktiga uppgifter är det, så om det finns exakt en rad för mycket och den ser ut
 	 * så, tas den bort.
 	 */
-	private static void dropCompletionNote(List<DiaryJournal.Task> tasks, int total)
-	{
-		if (tasks.size() != total + 1 || tasks.get(tasks.size() - 1).isDone())
-		{
+	private static void dropCompletionNote(List<DiaryJournal.Task> tasks, int total) {
+		if (tasks.size() != total + 1 || tasks.get(tasks.size() - 1).isDone()) {
 			return;
 		}
-		for (int i = 0; i < total; i++)
-		{
-			if (!tasks.get(i).isDone())
-			{
+		for (int i = 0; i < total; i++) {
+			if (!tasks.get(i).isDone()) {
 				return;
 			}
 		}
