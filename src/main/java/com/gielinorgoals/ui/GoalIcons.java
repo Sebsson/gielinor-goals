@@ -26,19 +26,13 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.model.CollectionLogCountRequirement;
 import com.gielinorgoals.model.CollectionLogItemRequirement;
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.CombatLevelRequirement;
-import com.gielinorgoals.model.DiaryRequirement;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
 import com.gielinorgoals.model.PointsRequirement;
-import com.gielinorgoals.model.QuestPointsRequirement;
-import com.gielinorgoals.model.QuestRequirement;
 import com.gielinorgoals.model.Requirement;
 import com.gielinorgoals.model.SkillRequirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
 import java.awt.image.BufferedImage;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -47,6 +41,7 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -194,62 +189,13 @@ public class GoalIcons
 	 */
 	public void apply(@Nullable Requirement requirement, JLabel label)
 	{
-		if (requirement instanceof SkillRequirement)
-		{
-			label.setIcon(new ImageIcon(skillIconManager.getSkillImage(((SkillRequirement) requirement).getSkill(), true)));
-		}
-		else if (requirement instanceof ItemRequirement)
-		{
-			applyItem(((ItemRequirement) requirement).getItemId(), label);
-		}
-		else if (requirement instanceof CollectionLogItemRequirement)
-		{
-			applyItem(((CollectionLogItemRequirement) requirement).getItemId(), label);
-		}
-		else if (requirement instanceof CollectionLogCountRequirement)
-		{
-			applyItem(ItemID.COLLECTION_LOG, label);
-		}
-		else if (requirement instanceof QuestRequirement)
-		{
-			applySprite(SpriteID.SideIcons.QUEST, label);
-		}
-		else if (requirement instanceof DiaryRequirement)
-		{
-			applySprite(SpriteID.SideIcons.ACHIEVEMENT_DIARIES, label);
-		}
-		else if (requirement instanceof CombatAchievementRequirement || requirement instanceof CombatLevelRequirement)
-		{
-			applySprite(SpriteID.SideIcons.COMBAT, label);
-		}
-		else if (requirement instanceof TotalLevelRequirement)
-		{
-			applySprite(SpriteID.SideIcons.STATS, label);
-		}
-		else if (requirement instanceof QuestPointsRequirement)
-		{
-			applySprite(SpriteID.SideIcons.QUEST, label);
-		}
-		else if (requirement instanceof KillCountRequirement)
-		{
-			applySprite(KillCountIcons.spriteFor((KillCountRequirement) requirement), label);
-		}
-		else if (requirement instanceof PointsRequirement)
-		{
-			Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
-			if (skill != null)
-			{
-				label.setIcon(new ImageIcon(skillIconManager.getSkillImage(skill, true)));
-			}
-			else
-			{
-				applySprite(SpriteID.SideIcons.MINIGAMES, label);
-			}
-		}
-		else
+		if (requirement == null)
 		{
 			label.setIcon(null);
+			return;
 		}
+		resolve(requirement, image -> label.setIcon(new ImageIcon(image)), itemId -> applyItem(itemId, label),
+			spriteId -> applySprite(spriteId, label));
 	}
 
 	/**
@@ -258,57 +204,65 @@ public class GoalIcons
 	 */
 	public void loadImage(@Nullable Requirement requirement, Consumer<BufferedImage> consumer)
 	{
+		if (requirement != null)
+		{
+			resolve(requirement, consumer, itemId -> loadItem(itemId, consumer), spriteId -> loadSprite(spriteId, consumer));
+		}
+	}
+
+	// Kravets ikon är en skill-bild, ett föremål eller en sprite; bara den mottagaren anropas.
+	private void resolve(Requirement requirement, Consumer<BufferedImage> onSkill, IntConsumer onItem,
+		IntConsumer onSprite)
+	{
+		Skill skill = null;
 		if (requirement instanceof SkillRequirement)
 		{
-			consumer.accept(skillIconManager.getSkillImage(((SkillRequirement) requirement).getSkill(), true));
-		}
-		else if (requirement instanceof ItemRequirement)
-		{
-			loadItem(((ItemRequirement) requirement).getItemId(), consumer);
-		}
-		else if (requirement instanceof CollectionLogItemRequirement)
-		{
-			loadItem(((CollectionLogItemRequirement) requirement).getItemId(), consumer);
-		}
-		else if (requirement instanceof CollectionLogCountRequirement)
-		{
-			loadItem(ItemID.COLLECTION_LOG, consumer);
-		}
-		else if (requirement instanceof QuestRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.QUEST, consumer);
-		}
-		else if (requirement instanceof DiaryRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.ACHIEVEMENT_DIARIES, consumer);
-		}
-		else if (requirement instanceof CombatAchievementRequirement || requirement instanceof CombatLevelRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.COMBAT, consumer);
-		}
-		else if (requirement instanceof TotalLevelRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.STATS, consumer);
-		}
-		else if (requirement instanceof QuestPointsRequirement)
-		{
-			loadSprite(SpriteID.SideIcons.QUEST, consumer);
-		}
-		else if (requirement instanceof KillCountRequirement)
-		{
-			loadSprite(KillCountIcons.spriteFor((KillCountRequirement) requirement), consumer);
+			skill = ((SkillRequirement) requirement).getSkill();
 		}
 		else if (requirement instanceof PointsRequirement)
 		{
-			Skill skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
-			if (skill != null)
-			{
-				consumer.accept(skillIconManager.getSkillImage(skill, true));
-			}
-			else
-			{
-				loadSprite(SpriteID.SideIcons.MINIGAMES, consumer);
-			}
+			skill = ((PointsRequirement) requirement).getActivity().getIconSkill();
+		}
+
+		if (skill != null)
+		{
+			onSkill.accept(skillIconManager.getSkillImage(skill, true));
+		}
+		else if (requirement instanceof ItemRequirement)
+		{
+			onItem.accept(((ItemRequirement) requirement).getItemId());
+		}
+		else if (requirement instanceof CollectionLogItemRequirement)
+		{
+			onItem.accept(((CollectionLogItemRequirement) requirement).getItemId());
+		}
+		else if (requirement instanceof CollectionLogCountRequirement)
+		{
+			onItem.accept(ItemID.COLLECTION_LOG);
+		}
+		else
+		{
+			onSprite.accept(spriteFor(requirement));
+		}
+	}
+
+	private static int spriteFor(Requirement requirement)
+	{
+		switch (requirement.getType())
+		{
+			case QUEST:
+			case QUEST_POINTS:
+				return SpriteID.SideIcons.QUEST;
+			case DIARY:
+				return SpriteID.SideIcons.ACHIEVEMENT_DIARIES;
+			case TOTAL_LEVEL:
+				return SpriteID.SideIcons.STATS;
+			case KILL_COUNT:
+				return KillCountIcons.spriteFor((KillCountRequirement) requirement);
+			case POINTS:
+				return SpriteID.SideIcons.MINIGAMES;
+			default:
+				return SpriteID.SideIcons.COMBAT;
 		}
 	}
 
