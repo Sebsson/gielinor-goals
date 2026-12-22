@@ -2,7 +2,7 @@
 """Uppskattar hur många tokens Plugin Hubs granskningsbot räknar för pluginets källkod.
 
 Boten räknar källkoden utan kommentarer; resurser, tester och README räknas inte.
-Över 200 000 tokens granskas pluginet manuellt i stället för automatiskt (D45).
+Under 200 000 tokens är ett krav för release, eftersom granskaren kräver det (D49).
 Skriptet mäter och redovisar bara; det avbryter ingenting.
 
 Körs före varje release (se docs/PROCESS.md). Bara Pythons standardbibliotek; skriptet
@@ -186,7 +186,10 @@ def main():
                                               fmt_delta(total - base_total)))
     else:
         print('**%s** tokens' % fmt(total))
-    print('\nGräns för automatisk granskning %s: %s.' % (fmt(LIMIT), fmt_delta(LIMIT - total)))
+    if total < LIMIT:
+        print('\nUnder kravet för release på %s, med %s till godo.' % (fmt(LIMIT), fmt(LIMIT - total)))
+    else:
+        print('\nÖVER kravet för release på %s, med %s.' % (fmt(LIMIT), fmt(total - LIMIT)))
 
     packages = sorted(by_package(sizes).items(), key=lambda kv: -kv[1])
     print_table('Per paket', packages, by_package(base) if base is not None else None)

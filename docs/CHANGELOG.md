@@ -6,6 +6,9 @@ för spelare.
 
 ## [Ej släppt]
 
+### Ändrat
+- Koden är omstrukturerad och mindre, så att den ryms inom Plugin Hubs gräns. Inget ska se ut eller fungera annorlunda.
+
 ### Fixat
 - **Hide completed på kartan döljer också klara mål på toppnivå**, både på kartan och i listan **Show**. Ett klart mål
   som har något oklart under sig visas fortfarande. Blir det valda målet klart byter kartan till nästa, och är allt klart
