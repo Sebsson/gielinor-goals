@@ -24,52 +24,22 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ProfileGuard;
-import com.gielinorgoals.ReadyGoalsSource;
-import com.gielinorgoals.GielinorGoalsConfig;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.ItemRequirement;
+import com.gielinorgoals.*;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.persistence.LoadResult;
-import com.gielinorgoals.template.ShareCodec;
-import com.gielinorgoals.template.TemplateCatalog;
-import com.gielinorgoals.template.TemplateExport;
-import com.gielinorgoals.template.TemplateInserter;
-import com.gielinorgoals.template.TemplateNode;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Graphics;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
+import com.gielinorgoals.template.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JLabel;
-import javax.swing.JMenuItem;
-import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import lombok.Setter;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.ProgressBar;
-import net.runelite.client.ui.components.materialtabs.MaterialTab;
-import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
+import net.runelite.client.ui.components.materialtabs.*;
 
 /**
  * Sidopanelen med tre flikar: Active (inmatning och målträdet), Ready (mål som går att göra

@@ -24,11 +24,8 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import net.runelite.api.Experience;
-import net.runelite.api.Skill;
+import java.util.*;
+import net.runelite.api.*;
 import net.runelite.client.util.QuantityFormatter;
 
 /**

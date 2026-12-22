@@ -25,8 +25,7 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Nå en viss total level, räknad med riktiga nivåer (max 99 per skill) ur XP i spelläget.

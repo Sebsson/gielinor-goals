@@ -24,8 +24,7 @@
  */
 package com.gielinorgoals;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import net.runelite.api.gameval.SoundEffectID;
 
 /**

@@ -24,11 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
 
 /**

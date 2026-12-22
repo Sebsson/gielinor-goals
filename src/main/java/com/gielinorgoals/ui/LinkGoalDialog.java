@@ -24,24 +24,12 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.util.ArrayList;
+import com.gielinorgoals.model.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
 import javax.annotation.Nullable;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
+import javax.swing.*;
 import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 

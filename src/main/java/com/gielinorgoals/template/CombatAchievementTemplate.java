@@ -24,11 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 
 /**
  * Alla combat achievements i en nivå, ett mål per uppgift. Uppgifterna läses ur spelets

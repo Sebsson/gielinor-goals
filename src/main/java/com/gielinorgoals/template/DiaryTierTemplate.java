@@ -24,13 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.DiaryTier;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 
 /**
  * Alla achievement diaries på en nivå, ett mål per område.

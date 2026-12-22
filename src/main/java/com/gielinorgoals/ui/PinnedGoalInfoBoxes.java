@@ -26,22 +26,15 @@ package com.gielinorgoals.ui;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import javax.inject.*;
+import lombok.*;
 import net.runelite.api.MenuAction;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.ui.JagexColors;
 import net.runelite.client.ui.overlay.OverlayMenuEntry;
-import net.runelite.client.ui.overlay.infobox.InfoBox;
-import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import net.runelite.client.ui.overlay.infobox.*;
 import net.runelite.client.util.ColorUtil;
 
 /**

@@ -26,8 +26,7 @@ package com.gielinorgoals.ui;
 
 import java.util.List;
 import javax.annotation.Nullable;
-import lombok.Builder;
-import lombok.Value;
+import lombok.*;
 
 /**
  * En förberedd rad för ett fäst mål (D20). Oföränderlig, så att overlayen och infoboxarna

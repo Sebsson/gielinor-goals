@@ -24,14 +24,9 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.SkillRequirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.Experience;
-import net.runelite.api.Skill;
+import com.gielinorgoals.model.*;
+import java.util.*;
+import net.runelite.api.*;
 
 /**
  * Base N: samma nivå i alla skills, genererat från {@link Skill} utan OVERALL.

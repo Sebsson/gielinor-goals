@@ -24,20 +24,13 @@
  */
 package com.gielinorgoals.tracking;
 
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryTier;
-import java.util.HashMap;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.function.Consumer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Quest;
-import net.runelite.api.QuestState;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 
 /**

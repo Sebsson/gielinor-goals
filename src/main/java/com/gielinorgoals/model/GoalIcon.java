@@ -25,8 +25,7 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.client.hiscore.HiscoreSkill;
 
 /**

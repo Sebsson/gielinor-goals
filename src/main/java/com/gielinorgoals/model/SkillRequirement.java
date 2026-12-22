@@ -25,10 +25,8 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import net.runelite.api.Experience;
-import net.runelite.api.Skill;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.client.util.QuantityFormatter;
 
 /**

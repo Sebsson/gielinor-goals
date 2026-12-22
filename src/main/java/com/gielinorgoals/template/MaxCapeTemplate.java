@@ -25,8 +25,7 @@
 package com.gielinorgoals.template;
 
 import com.gielinorgoals.model.GoalIcon;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import net.runelite.api.Experience;
 import net.runelite.api.gameval.ItemID;
 

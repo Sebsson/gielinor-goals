@@ -24,19 +24,9 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CollectionLogItemRequirement;
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.Requirement;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.CollectionLogStructure;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.hiscore.HiscoreSkill;

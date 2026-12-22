@@ -25,8 +25,7 @@
 package com.gielinorgoals.tracking;
 
 import java.util.function.LongSupplier;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import net.runelite.api.GameState;
 
 /**

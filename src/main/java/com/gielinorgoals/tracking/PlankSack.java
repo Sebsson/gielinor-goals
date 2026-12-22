@@ -24,11 +24,9 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.function.IntUnaryOperator;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.*;
 
 /**
  * Plank sackens innehåll, ett antal per planksort i varbits. Räknas oavsett var säcken finns,

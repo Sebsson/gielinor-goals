@@ -24,17 +24,8 @@
  */
 package com.gielinorgoals.tracking;
 
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.KeyRequirements;
-import com.gielinorgoals.model.PointsActivity;
-import com.gielinorgoals.model.PointsRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.Requirement;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.function.IntFunction;
 import lombok.Value;
 

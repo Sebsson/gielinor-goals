@@ -27,8 +27,7 @@ package com.gielinorgoals.model;
 import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Spelläget kompletterat med profilens räknare, så att KC-mål kan utvärderas tillsammans

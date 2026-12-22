@@ -24,22 +24,10 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.AccountLevels;
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.RequirementCheck;
-import com.gielinorgoals.model.SkillRequirement;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.function.Function;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Kontrollerar ett quest-måls krav i {@link QuestRequirementsDb} mot spelläget: skills, quest

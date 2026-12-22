@@ -24,17 +24,10 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * En nod i ett template-förslag: titel, krav, räknarflagga och delmål. Det är bara ett

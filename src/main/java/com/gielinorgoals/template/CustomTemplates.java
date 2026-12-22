@@ -25,16 +25,11 @@
 package com.gielinorgoals.template;
 
 import com.gielinorgoals.GielinorGoalsConfig;
-import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import com.google.gson.*;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 

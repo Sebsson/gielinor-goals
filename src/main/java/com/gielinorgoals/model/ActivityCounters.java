@@ -24,12 +24,9 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 /**
  * Nuvarande värden för aktiviteter (kill count, clues, NPC-kills, egna räknare) per

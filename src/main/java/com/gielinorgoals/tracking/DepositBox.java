@@ -24,8 +24,7 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.Collections;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 

@@ -24,20 +24,7 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CollectionLogItemRequirement;
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.CombatLevelRequirement;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.ItemRequirement;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.PointsRequirement;
-import com.gielinorgoals.model.QuestPointsRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.SkillRequirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
+import com.gielinorgoals.model.*;
 import java.util.Locale;
 import javax.annotation.Nullable;
 

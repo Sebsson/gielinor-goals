@@ -24,19 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
 import lombok.Getter;
 

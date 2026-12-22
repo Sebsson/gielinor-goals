@@ -24,12 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CombatLevelRequirement;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.function.IntFunction;
 
 /**

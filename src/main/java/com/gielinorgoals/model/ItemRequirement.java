@@ -24,14 +24,9 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.client.game.ItemVariationMapping;
 import net.runelite.client.util.QuantityFormatter;
 

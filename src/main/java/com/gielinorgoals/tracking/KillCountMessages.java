@@ -24,15 +24,11 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.regex.*;
 import javax.annotation.Nullable;
 import lombok.Value;
-import net.runelite.client.hiscore.HiscoreSkill;
-import net.runelite.client.hiscore.HiscoreSkillType;
+import net.runelite.client.hiscore.*;
 import net.runelite.client.util.Text;
 
 /**

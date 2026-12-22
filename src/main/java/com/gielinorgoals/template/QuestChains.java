@@ -24,25 +24,11 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.QuestPointsRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.SkillRequirement;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import java.util.Deque;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import javax.annotation.Nullable;
-import net.runelite.api.Quest;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Fäller ut quest-noder i ett template-förslag till hela sin kedja: förkrav-quests

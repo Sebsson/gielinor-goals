@@ -25,41 +25,17 @@
 package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.model.CompletedLog;
-import com.gielinorgoals.model.DryMeter;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalEvaluator;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.KillCountRequirement;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import com.gielinorgoals.model.*;
+import java.awt.*;
+import java.awt.event.*;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import lombok.AccessLevel;
-import lombok.Getter;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import lombok.*;
+import net.runelite.client.ui.*;
 import net.runelite.client.util.LinkBrowser;
 
 /**

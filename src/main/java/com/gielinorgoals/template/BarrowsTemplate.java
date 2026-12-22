@@ -24,14 +24,9 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.ItemRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import java.util.List;
-import java.util.Map;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
+import com.gielinorgoals.model.*;
+import java.util.*;
+import lombok.*;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.hiscore.HiscoreSkill;

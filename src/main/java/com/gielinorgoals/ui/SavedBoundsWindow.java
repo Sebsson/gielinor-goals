@@ -25,20 +25,12 @@
 package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GielinorGoalsConfig;
-import java.awt.Dimension;
-import java.awt.GraphicsDevice;
-import java.awt.GraphicsEnvironment;
-import java.awt.Rectangle;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import java.awt.*;
+import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
-import javax.swing.JFrame;
-import javax.swing.Timer;
-import javax.swing.WindowConstants;
+import javax.swing.*;
 import net.runelite.client.config.ConfigManager;
 
 /**

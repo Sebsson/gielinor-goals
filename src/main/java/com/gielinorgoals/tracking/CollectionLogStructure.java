@@ -24,20 +24,10 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.IntFunction;
 import javax.annotation.Nullable;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.Value;
+import lombok.*;
 
 /**
  * Collection loggens uppbyggnad: flikar, sidor och föremål. Ändras inte efter att den skapats.

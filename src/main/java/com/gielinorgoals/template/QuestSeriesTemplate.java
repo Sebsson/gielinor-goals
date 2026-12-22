@@ -24,13 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import net.runelite.api.Quest;
 
 /**

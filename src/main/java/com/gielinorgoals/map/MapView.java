@@ -25,12 +25,9 @@
 package com.gielinorgoals.map;
 
 import com.gielinorgoals.model.Goal;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Vad kartan visar: omfånget (en rot eller alla mål), vilka noder som är utfällda och om

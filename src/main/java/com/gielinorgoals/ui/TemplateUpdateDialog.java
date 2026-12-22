@@ -24,29 +24,16 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.template.TemplateInserter;
-import com.gielinorgoals.template.TemplateNode;
-import com.gielinorgoals.template.TemplateUpdates;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.JCheckBox;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import lombok.Value;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
+import net.runelite.client.ui.*;
 
 /**
  * "Update from template...": visar bara det som är nytt i templaten, ibockat, och mål som

@@ -24,11 +24,7 @@
  */
 package com.gielinorgoals.template;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Kategorierna i template-dialogen och hur de sorteras och filtreras. Ren logik utan

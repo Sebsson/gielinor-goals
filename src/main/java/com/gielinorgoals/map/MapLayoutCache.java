@@ -27,8 +27,7 @@ package com.gielinorgoals.map;
 import com.gielinorgoals.model.GoalTree;
 import java.util.Objects;
 import javax.annotation.Nullable;
-import lombok.AccessLevel;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Håller senaste layouten och räknar om den bara när målen eller vyn har ändrats.

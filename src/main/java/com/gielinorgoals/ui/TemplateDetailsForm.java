@@ -27,9 +27,7 @@ package com.gielinorgoals.ui;
 import com.gielinorgoals.template.GoalTemplate;
 import java.util.List;
 import javax.annotation.Nullable;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
+import javax.swing.*;
 import net.runelite.client.ui.DynamicGridLayout;
 
 /**

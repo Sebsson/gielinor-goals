@@ -24,16 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalEvaluator;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
 import lombok.Getter;
 

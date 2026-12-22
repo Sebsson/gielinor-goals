@@ -24,10 +24,7 @@
  */
 package com.gielinorgoals.persistence;
 
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.PinnedGoals;
+import com.gielinorgoals.model.*;
 import java.util.List;
 import lombok.Value;
 

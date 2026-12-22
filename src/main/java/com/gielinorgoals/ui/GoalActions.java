@@ -24,25 +24,14 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ProfileGuard;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.PinnedGoals;
-import com.gielinorgoals.template.TemplateUpdates;
+import com.gielinorgoals.*;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
 import java.awt.Component;
 import java.util.List;
 import javax.annotation.Nullable;
-import javax.swing.JCheckBoxMenuItem;
-import com.gielinorgoals.template.ShareCodec;
-import com.gielinorgoals.template.TemplateExport;
-import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
-import javax.swing.JPopupMenu;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
+import javax.swing.*;
+import lombok.*;
 import net.runelite.client.util.LinkBrowser;
 
 /**

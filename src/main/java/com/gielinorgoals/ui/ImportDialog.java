@@ -24,24 +24,13 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ProfileGuard;
-import com.gielinorgoals.template.CustomTemplates;
-import com.gielinorgoals.template.ShareCodec;
-import com.gielinorgoals.template.TemplateInserter;
-import com.gielinorgoals.template.TemplateNode;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.io.BufferedReader;
-import java.io.IOException;
+import com.gielinorgoals.*;
+import com.gielinorgoals.template.*;
+import java.awt.*;
+import java.io.*;
 import java.util.List;
 import javax.annotation.Nullable;
-import javax.swing.JButton;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
+import javax.swing.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.util.Filepath;
 

@@ -24,16 +24,9 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 

@@ -24,42 +24,19 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GielinorGoalsConfig;
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ReadyGoalsSource;
-import com.gielinorgoals.map.MapGraph;
-import com.gielinorgoals.map.MapLayout;
-import com.gielinorgoals.map.MapLayoutCache;
-import com.gielinorgoals.map.MapRoots;
-import com.gielinorgoals.map.MapView;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.NextGoals;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
+import com.gielinorgoals.*;
+import com.gielinorgoals.map.*;
+import com.gielinorgoals.model.*;
+import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
+import javax.swing.*;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.*;
 
 /**
  * Fönstret med målkartan. Det finns bara ett: "Map" i panelen visar det eller tar fram

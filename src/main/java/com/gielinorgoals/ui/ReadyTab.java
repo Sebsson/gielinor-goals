@@ -24,40 +24,19 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ReadyGoalsSource;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.ReadyGoals;
-import com.gielinorgoals.model.RequirementCheck;
+import com.gielinorgoals.*;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.persistence.LoadResult;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.Value;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
-import net.runelite.client.ui.FontManager;
+import lombok.*;
+import net.runelite.client.ui.*;
 
 /**
  * Ready-fliken: målen som går att göra nu, i grupper per typ, och sist quests som saknar krav.

@@ -25,14 +25,10 @@
 package com.gielinorgoals.tracking;
 
 import com.gielinorgoals.model.GameData;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import javax.annotation.Nullable;
 import lombok.Value;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Oföränderlig kombination av senaste data från alla trackers.

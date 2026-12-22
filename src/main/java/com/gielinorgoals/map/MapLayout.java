@@ -24,12 +24,9 @@
  */
 package com.gielinorgoals.map;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.Value;
+import lombok.*;
 
 /**
  * Färdig layout för kartan: en ruta per mål och en kant per förälder-barn-par, i

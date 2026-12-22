@@ -26,9 +26,7 @@ package com.gielinorgoals.ui;
 
 import java.awt.image.BufferedImage;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * En färdig notis: all text är förberedd när den skapas, så att overlayens render()

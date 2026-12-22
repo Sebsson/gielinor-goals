@@ -24,18 +24,11 @@
  */
 package com.gielinorgoals.template;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
-import lombok.AccessLevel;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Value;
+import lombok.*;
 
 /**
  * Ett val som användaren gör innan templaten byggs: en siffra (t.ex. N i Base N) eller ett av

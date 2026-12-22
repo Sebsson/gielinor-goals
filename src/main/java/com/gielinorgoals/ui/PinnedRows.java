@@ -24,21 +24,11 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.DryMeter;
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalEvaluator;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.ItemRequirement;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Function;
-import java.util.function.ToLongFunction;
+import com.gielinorgoals.model.*;
+import java.util.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import net.runelite.client.util.QuantityFormatter;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
 
 /**
  * Bygger {@link PinnedRow} ur målen. Körs på EDT när målen eller progressen ändras, aldrig

@@ -24,22 +24,13 @@
  */
 package com.gielinorgoals.journal;
 
-import com.gielinorgoals.journal.JournalEvent.Kind;
-import com.gielinorgoals.journal.JournalEvent.Timing;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import com.gielinorgoals.journal.JournalEvent.*;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import net.runelite.api.Experience;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Skriver en dag som ett kort stycke i jagform ur färdiga meningsmallar.

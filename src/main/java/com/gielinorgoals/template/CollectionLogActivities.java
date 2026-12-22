@@ -24,16 +24,10 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.ItemRequirement;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.CollectionLogStructure;
 import com.google.gson.Gson;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import javax.annotation.Nullable;
 import net.runelite.client.hiscore.HiscoreSkill;
 

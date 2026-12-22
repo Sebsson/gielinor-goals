@@ -25,23 +25,13 @@
 package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.template.QuestRequirementsDb;
-import com.gielinorgoals.template.CustomTemplates;
-import com.gielinorgoals.template.ShareCodec;
-import com.gielinorgoals.template.TemplateBuilder;
-import com.gielinorgoals.tracking.AccountStatus;
-import com.gielinorgoals.template.TemplateUpdates;
-import com.gielinorgoals.tracking.CollectionLogCatalog;
-import com.gielinorgoals.tracking.CompletionLookup;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
+import com.gielinorgoals.tracking.*;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import lombok.Getter;
-import lombok.Setter;
+import javax.inject.*;
+import lombok.*;
 
 /**
  * Samlar tjänster som dialogerna och raderna behöver, så att de inte måste skickas en och en.

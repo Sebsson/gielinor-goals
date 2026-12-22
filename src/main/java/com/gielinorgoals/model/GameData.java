@@ -24,11 +24,9 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.Collections;
-import java.util.Set;
+import java.util.*;
 import javax.annotation.Nullable;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Det spelläge som kraven läser. Implementationerna är oföränderliga ögonblicksbilder,

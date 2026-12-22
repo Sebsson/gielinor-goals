@@ -24,12 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
+import com.google.gson.*;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import javax.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;

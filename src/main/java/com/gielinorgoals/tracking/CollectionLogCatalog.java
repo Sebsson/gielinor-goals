@@ -25,21 +25,13 @@
 package com.gielinorgoals.tracking;
 
 import com.gielinorgoals.template.CollectionLogSource;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import net.runelite.api.Client;
-import net.runelite.api.EnumComposition;
-import net.runelite.api.StructComposition;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 
 /**

@@ -24,12 +24,8 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import lombok.Getter;
-import lombok.Setter;
+import java.util.*;
+import lombok.*;
 
 /**
  * Ett mål i grafen. Ordningen i {@link #childIds} är användarens egen sortering.

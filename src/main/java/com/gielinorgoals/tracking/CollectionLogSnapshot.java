@@ -24,9 +24,7 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import lombok.Value;
 
 /**

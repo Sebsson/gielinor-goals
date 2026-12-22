@@ -25,13 +25,7 @@
 package com.gielinorgoals.map;
 
 import com.gielinorgoals.model.Goal;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Lagerlayout för en DAG, en förenklad Sugiyama:

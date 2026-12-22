@@ -24,19 +24,13 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GielinorGoalsConfig;
-import com.gielinorgoals.PopupLevel;
-import com.gielinorgoals.model.CompletionFilter;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.Requirement;
+import com.gielinorgoals.*;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.InitialSync;
 import java.awt.image.BufferedImage;
 import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import java.util.function.*;
+import javax.inject.*;
 
 /**
  * Gör om automatiskt klarade mål till popup-notiser: filtrerar bort delmål vars

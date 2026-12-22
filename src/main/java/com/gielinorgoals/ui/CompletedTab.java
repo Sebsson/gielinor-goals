@@ -24,42 +24,17 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GielinorGoalsConfig;
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.model.CompletedLog;
-import com.gielinorgoals.model.DryMeter;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalProgress;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import com.gielinorgoals.*;
+import com.gielinorgoals.model.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.time.*;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JMenuItem;
-import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
-import javax.swing.JScrollPane;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.SwingConstants;
-import javax.swing.border.CompoundBorder;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.MatteBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
-import net.runelite.client.ui.FontManager;
+import javax.swing.*;
+import javax.swing.border.*;
+import net.runelite.client.ui.*;
 import net.runelite.client.util.LinkBrowser;
 
 /**

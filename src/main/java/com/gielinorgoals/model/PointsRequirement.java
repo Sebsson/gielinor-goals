@@ -26,8 +26,7 @@ package com.gielinorgoals.model;
 
 import java.util.Locale;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
+import lombok.*;
 
 /**
  * Minst N poäng i en aktivitet, t.ex. 750 slayer points, läst från spelets varbit eller varp

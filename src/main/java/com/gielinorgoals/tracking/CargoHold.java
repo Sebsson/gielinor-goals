@@ -25,8 +25,7 @@
 package com.gielinorgoals.tracking;
 
 import java.util.function.IntUnaryOperator;
-import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.*;
 
 /**
  * Lastrummen på spelarens båtar (Sailing). Innehållet räknas bara medan spelaren är ombord på

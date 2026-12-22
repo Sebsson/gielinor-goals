@@ -24,10 +24,7 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.ActivityCounters;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalProgress;
-import com.gielinorgoals.model.ItemRequirement;
+import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.StorageType;
 import java.util.Set;
 import javax.annotation.Nullable;

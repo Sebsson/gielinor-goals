@@ -25,8 +25,7 @@
 package com.gielinorgoals.template;
 
 import com.google.gson.Gson;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import lombok.extern.slf4j.Slf4j;
 
 /**

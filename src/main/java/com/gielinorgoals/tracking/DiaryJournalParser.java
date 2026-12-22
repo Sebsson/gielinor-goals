@@ -24,17 +24,9 @@
  */
 package com.gielinorgoals.tracking;
 
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryJournal;
-import com.gielinorgoals.model.DiaryTier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import com.gielinorgoals.model.*;
+import java.util.*;
+import java.util.regex.*;
 import javax.annotation.Nullable;
 import net.runelite.client.util.Text;
 

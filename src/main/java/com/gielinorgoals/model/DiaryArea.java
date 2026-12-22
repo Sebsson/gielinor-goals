@@ -26,8 +26,7 @@ package com.gielinorgoals.model;
 
 import java.util.Locale;
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import net.runelite.api.gameval.VarbitID;
 
 /**

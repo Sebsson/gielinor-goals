@@ -24,8 +24,7 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.regex.*;
 import javax.annotation.Nullable;
 import net.runelite.client.util.Text;
 

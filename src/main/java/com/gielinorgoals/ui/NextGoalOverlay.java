@@ -26,20 +26,13 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.model.NextGoals;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import java.awt.*;
+import javax.inject.*;
 import lombok.Setter;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.MenuAction;
+import net.runelite.api.*;
 import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.overlay.OverlayManager;
-import net.runelite.client.ui.overlay.OverlayPanel;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.components.LineComponent;
-import net.runelite.client.ui.overlay.components.TitleComponent;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.ui.overlay.components.*;
 
 /**
  * Visar nästa mål i spelet. Raderna räknas ut på EDT när målen ändras och lämnas hit

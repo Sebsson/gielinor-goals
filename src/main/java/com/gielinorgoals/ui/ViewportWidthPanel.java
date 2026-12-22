@@ -24,13 +24,8 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.Dimension;
-import java.awt.LayoutManager;
-import java.awt.Rectangle;
-import javax.swing.JPanel;
-import javax.swing.JViewport;
-import javax.swing.Scrollable;
-import javax.swing.SwingConstants;
+import java.awt.*;
+import javax.swing.*;
 import lombok.extern.slf4j.Slf4j;
 
 /**

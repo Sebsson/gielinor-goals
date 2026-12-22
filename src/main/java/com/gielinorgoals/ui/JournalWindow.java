@@ -24,10 +24,8 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GielinorGoalsConfig;
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.journal.JournalDays;
-import com.gielinorgoals.journal.JournalView;
+import com.gielinorgoals.*;
+import com.gielinorgoals.journal.*;
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
 import java.util.function.Supplier;

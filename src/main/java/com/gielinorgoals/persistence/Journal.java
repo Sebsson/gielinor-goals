@@ -24,27 +24,13 @@
  */
 package com.gielinorgoals.persistence;
 
-import com.gielinorgoals.model.KnownProgress;
-import com.gielinorgoals.model.Milestone;
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
+import com.gielinorgoals.model.*;
+import com.google.gson.*;
+import java.util.*;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import lombok.Getter;
-import net.runelite.api.Experience;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * En profils äventyrsdagbok: milstolparna och det senast kända läget. De sparas tillsammans, så att det

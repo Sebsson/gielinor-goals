@@ -25,10 +25,8 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import net.runelite.api.Quest;
-import net.runelite.api.QuestState;
+import lombok.*;
+import net.runelite.api.*;
 
 /**
  * Klara en quest. Questen sparas med sitt id (stabilt i spelet) och namn för visning,

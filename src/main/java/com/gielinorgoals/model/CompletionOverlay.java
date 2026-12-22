@@ -27,8 +27,7 @@ package com.gielinorgoals.model;
 import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Spelläget med fullständig quest-, diary- och CA-status ovanpå, t.ex. för förhandsvisningen

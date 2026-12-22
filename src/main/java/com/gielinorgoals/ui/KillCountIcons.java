@@ -26,8 +26,7 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.model.KillCountRequirement;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.hiscore.HiscoreSkill;
-import net.runelite.client.hiscore.HiscoreSkillType;
+import net.runelite.client.hiscore.*;
 
 /**
  * Spelets egna hiscore-ikoner för KC-mål, ur RuneLites {@link HiscoreSkill}. Bossar

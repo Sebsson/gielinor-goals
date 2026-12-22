@@ -25,11 +25,9 @@
 package com.gielinorgoals.model;
 
 import javax.annotation.Nullable;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import net.runelite.api.Skill;
-import net.runelite.api.gameval.VarPlayerID;
-import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.*;
 
 /**
  * Aktiviteter vars poäng spelet håller i en varbit eller varp, så att ett POINTS-mål kan läsa

@@ -24,15 +24,8 @@
  */
 package com.gielinorgoals.persistence;
 
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.RequirementType;
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonDeserializer;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonSerializationContext;
-import com.google.gson.JsonSerializer;
+import com.gielinorgoals.model.*;
+import com.google.gson.*;
 import java.lang.reflect.Type;
 
 /**

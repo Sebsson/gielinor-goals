@@ -24,36 +24,10 @@
  */
 package com.gielinorgoals.template;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CollectionLogItemRequirement;
-import com.gielinorgoals.model.CombatAchievementRequirement;
-import com.gielinorgoals.model.CombatLevelRequirement;
-import com.gielinorgoals.model.DiaryRequirement;
-import com.gielinorgoals.model.DropSource;
-import com.gielinorgoals.model.DryMeter;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.GoalTree;
-import com.gielinorgoals.model.ItemRequirement;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.PointsRequirement;
-import com.gielinorgoals.model.QuestPointsRequirement;
-import com.gielinorgoals.model.QuestRequirement;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.SkillRequirement;
-import com.gielinorgoals.model.TotalLevelRequirement;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
-import lombok.AccessLevel;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.api.Quest;
 
 /**

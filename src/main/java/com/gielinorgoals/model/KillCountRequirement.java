@@ -26,10 +26,8 @@ package com.gielinorgoals.model;
 
 import java.util.Locale;
 import javax.annotation.Nullable;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import net.runelite.client.hiscore.HiscoreSkill;
-import net.runelite.client.hiscore.HiscoreSkillType;
+import lombok.*;
+import net.runelite.client.hiscore.*;
 import net.runelite.client.util.QuantityFormatter;
 
 /**

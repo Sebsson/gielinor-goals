@@ -24,8 +24,7 @@
  */
 package com.gielinorgoals.model;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 /**
  * Typnamnen sparas i JSON och får därför aldrig bytas utan migrering.

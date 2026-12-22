@@ -24,23 +24,15 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.Requirement;
+import com.gielinorgoals.model.*;
 import java.awt.image.BufferedImage;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * Ikoner för fästa mål, hämtade en gång när raderna ändras och lästa från klienttråden när

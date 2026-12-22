@@ -26,20 +26,13 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.template.CombatAchievementSource;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import javax.swing.SwingUtilities;
 import lombok.Value;
-import net.runelite.api.Client;
-import net.runelite.api.EnumComposition;
-import net.runelite.api.GameState;
-import net.runelite.api.StructComposition;
+import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 
 /**

@@ -26,17 +26,10 @@ package com.gielinorgoals.template;
 
 import com.gielinorgoals.tracking.CollectionLogCatalog;
 import com.gielinorgoals.ui.CombatAchievementCatalog;
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import com.google.gson.*;
+import java.util.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import lombok.extern.slf4j.Slf4j;
 
 /**

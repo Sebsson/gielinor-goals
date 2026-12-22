@@ -24,41 +24,22 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.model.CollectionLogCountRequirement;
-import com.gielinorgoals.model.CollectionLogItemRequirement;
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalIcon;
-import com.gielinorgoals.model.ItemRequirement;
-import com.gielinorgoals.model.KillCountRequirement;
-import com.gielinorgoals.model.PointsRequirement;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.SkillRequirement;
+import com.gielinorgoals.model.*;
 import java.awt.image.BufferedImage;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import javax.swing.ImageIcon;
-import javax.swing.JLabel;
-import javax.swing.SwingUtilities;
+import javax.inject.*;
+import javax.swing.*;
 import javax.swing.Timer;
-import net.runelite.api.Constants;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
+import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SkillIconManager;
-import net.runelite.client.game.SpriteManager;
+import net.runelite.client.game.*;
 import net.runelite.client.hiscore.HiscoreSkill;
-import net.runelite.client.util.AsyncBufferedImage;
-import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.*;
 
 /**
  * Små ikoner per måltyp: skill-ikon, föremålsbild eller spelets egna sidoflikar för

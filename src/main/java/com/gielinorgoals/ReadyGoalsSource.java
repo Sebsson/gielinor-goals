@@ -24,13 +24,10 @@
  */
 package com.gielinorgoals;
 
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.ReadyGoals;
-import com.gielinorgoals.template.QuestReadiness;
-import com.gielinorgoals.template.QuestRequirementsDb;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.template.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import lombok.RequiredArgsConstructor;
 
 /**

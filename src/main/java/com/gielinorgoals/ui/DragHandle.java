@@ -24,11 +24,7 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.util.function.BooleanSupplier;
 import javax.swing.JComponent;
 import net.runelite.client.ui.ColorScheme;

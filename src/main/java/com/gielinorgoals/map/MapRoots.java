@@ -24,13 +24,8 @@
  */
 package com.gielinorgoals.map;
 
-import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.model.GoalTree;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
 
 /**

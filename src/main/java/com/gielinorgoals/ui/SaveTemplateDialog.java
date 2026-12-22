@@ -24,27 +24,16 @@
  */
 package com.gielinorgoals.ui;
 
-import com.gielinorgoals.GoalManager;
-import com.gielinorgoals.ProfileGuard;
+import com.gielinorgoals.*;
 import com.gielinorgoals.model.Goal;
-import com.gielinorgoals.template.CustomTemplates;
-import com.gielinorgoals.template.GoalTemplate;
-import com.gielinorgoals.template.TemplateExport;
-import com.gielinorgoals.template.TemplateNode;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.util.ArrayList;
+import com.gielinorgoals.template.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
+import net.runelite.client.ui.*;
 
 /**
  * "Save as template...": sparar ett mål och hela delgrafen under det som en egen template.

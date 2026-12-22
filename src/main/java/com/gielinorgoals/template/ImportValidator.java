@@ -24,12 +24,8 @@
  */
 package com.gielinorgoals.template;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
-import java.util.Map;
-import java.util.Set;
+import com.google.gson.*;
+import java.util.*;
 
 /**
  * Kontrollerar strukturen i importerad JSON innan den tolkas: bara kända fält, rätt typer,

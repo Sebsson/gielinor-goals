@@ -24,14 +24,8 @@
  */
 package com.gielinorgoals.model;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-import lombok.Getter;
-import lombok.Setter;
+import java.util.*;
+import lombok.*;
 import net.runelite.api.Skill;
 
 /**

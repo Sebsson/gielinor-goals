@@ -24,15 +24,11 @@
  */
 package com.gielinorgoals.tracking;
 
-import com.gielinorgoals.model.GameData;
-import com.gielinorgoals.model.Requirement;
-import com.gielinorgoals.model.GoalProgress;
-import java.util.Collections;
-import java.util.Map;
+import com.gielinorgoals.model.*;
+import java.util.*;
 import javax.annotation.Nullable;
 import lombok.Getter;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * Ögonblicksbild av ALLA quests, diary-nivåer och CA-flaggor, till skillnad från

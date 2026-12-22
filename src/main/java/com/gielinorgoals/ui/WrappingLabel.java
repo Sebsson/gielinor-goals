@@ -24,10 +24,8 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.Dimension;
-import java.awt.Insets;
-import javax.swing.Icon;
-import javax.swing.JLabel;
+import java.awt.*;
+import javax.swing.*;
 import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
 

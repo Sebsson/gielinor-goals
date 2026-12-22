@@ -24,12 +24,8 @@
  */
 package com.gielinorgoals.persistence;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.TreeSet;
+import com.google.gson.*;
+import java.util.*;
 import javax.annotation.Nullable;
 import lombok.Getter;
 

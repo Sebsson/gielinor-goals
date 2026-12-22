@@ -24,19 +24,12 @@
  */
 package com.gielinorgoals.tracking;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.function.Supplier;
-import java.util.function.ToIntFunction;
+import java.util.*;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Skill;
+import javax.inject.*;
+import lombok.*;
+import net.runelite.api.*;
 
 /**
  * Håller koll på XP per skill. Alla metoder körs på klienttråden. Ändringar samlas

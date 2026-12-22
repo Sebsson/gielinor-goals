@@ -25,40 +25,18 @@
 package com.gielinorgoals.tracking;
 
 import com.gielinorgoals.journal.JournalView;
-import com.gielinorgoals.model.CombatAchievementTier;
-import com.gielinorgoals.model.DiaryArea;
-import com.gielinorgoals.model.DiaryTier;
-import com.gielinorgoals.model.KnownProgress;
-import com.gielinorgoals.model.Milestone;
-import com.gielinorgoals.persistence.Journal;
-import com.gielinorgoals.persistence.JournalStore;
+import com.gielinorgoals.model.*;
+import com.gielinorgoals.persistence.*;
 import com.gielinorgoals.template.QuestCapeExclusions;
 import com.google.gson.Gson;
-import java.util.ArrayDeque;
-import java.util.Collections;
+import java.util.*;
 import java.util.Deque;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.IntFunction;
-import java.util.function.LongSupplier;
+import java.util.function.*;
 import javax.annotation.Nullable;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import javax.inject.*;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Client;
-import net.runelite.api.Experience;
-import net.runelite.api.GameState;
-import net.runelite.api.Quest;
-import net.runelite.api.QuestState;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 import net.runelite.api.gameval.VarbitID;
 
 /**
