@@ -46,8 +46,7 @@ import net.runelite.client.util.ColorUtil;
  * render gör bara layouten en gång per ny uppsättning rader och ritar sedan.
  */
 @Singleton
-public class PinnedGoalsOverlay extends Overlay
-{
+public class PinnedGoalsOverlay extends Overlay {
 	static final String UNPIN = "Unpin";
 	static final String MOVE_UP = "Move up";
 	static final String MOVE_DOWN = "Move down";
@@ -88,16 +87,14 @@ public class PinnedGoalsOverlay extends Overlay
 	@Nullable
 	private String menuGoalId;
 
-	private static final class Layout
-	{
+	private static final class Layout {
 		final List<PinnedRow> rows;
 		final List<String> titles = new ArrayList<>();
 		final int[] tops;
 		final int[] heights;
 		int height;
 
-		Layout(List<PinnedRow> rows)
-		{
+		Layout(List<PinnedRow> rows) {
 			this.rows = rows;
 			tops = new int[rows.size()];
 			heights = new int[rows.size()];
@@ -105,8 +102,7 @@ public class PinnedGoalsOverlay extends Overlay
 	}
 
 	@Inject
-	PinnedGoalsOverlay(Client client, GoalManager goalManager, PinnedIcons icons)
-	{
+	PinnedGoalsOverlay(Client client, GoalManager goalManager, PinnedIcons icons) {
 		this.client = client;
 		this.goalManager = goalManager;
 		this.icons = icons;
@@ -117,11 +113,9 @@ public class PinnedGoalsOverlay extends Overlay
 	}
 
 	@Override
-	public Dimension render(Graphics2D graphics)
-	{
+	public Dimension render(Graphics2D graphics) {
 		List<PinnedRow> current = rows;
-		if (!enabled || current.isEmpty() || client.getGameState() != GameState.LOGGED_IN)
-		{
+		if (!enabled || current.isEmpty() || client.getGameState() != GameState.LOGGED_IN) {
 			updateMenu(null, -1, 0);
 			return null;
 		}
@@ -131,8 +125,7 @@ public class PinnedGoalsOverlay extends Overlay
 		FontMetrics titleMetrics = graphics.getFontMetrics(titleFont);
 		FontMetrics smallMetrics = graphics.getFontMetrics(smallFont);
 		Layout l = layout;
-		if (l == null || l.rows != current)
-		{
+		if (l == null || l.rows != current) {
 			l = layout(current, titleMetrics, smallMetrics);
 			layout = l;
 		}
@@ -145,15 +138,13 @@ public class PinnedGoalsOverlay extends Overlay
 
 		int textX = PAD + ICON_BOX + ICON_GAP;
 		int textRight = WIDTH - PAD;
-		for (int i = 0; i < current.size(); i++)
-		{
+		for (int i = 0; i < current.size(); i++) {
 			PinnedRow row = current.get(i);
 			int top = l.tops[i];
 			drawPulse(graphics, row, top, l.heights[i], now);
 
 			BufferedImage icon = icons.get(row.getGoalId());
-			if (icon != null)
-			{
+			if (icon != null) {
 				int iconSize = Math.min(ICON_BOX, Math.max(icon.getWidth(), icon.getHeight()));
 				graphics.drawImage(icon, PAD + (ICON_BOX - iconSize) / 2, top, iconSize, iconSize, null);
 			}
@@ -163,28 +154,24 @@ public class PinnedGoalsOverlay extends Overlay
 			graphics.setFont(titleFont);
 			drawShadowed(graphics, l.titles.get(i), textX, y, text);
 			int valueRight = textRight;
-			if (row.getValue() != null)
-			{
+			if (row.getValue() != null) {
 				int valueWidth = titleMetrics.stringWidth(row.getValue());
 				drawShadowed(graphics, row.getValue(), valueRight - valueWidth, y,
 					row.isCompleted() ? DIMMED : ProgressColors.forFraction(row.getFraction()));
 				valueRight -= valueWidth + 3;
 			}
-			if (row.isCompleted())
-			{
+			if (row.isCompleted()) {
 				drawCheck(graphics, valueRight - CHECK_WIDTH, y - 8);
 			}
 
 			y += titleMetrics.getDescent();
 			graphics.setFont(smallFont);
-			for (String line : row.getExtraLines())
-			{
+			for (String line : row.getExtraLines()) {
 				y += smallMetrics.getAscent();
 				drawShadowed(graphics, line, textX, y, EXTRA);
 				y += smallMetrics.getDescent();
 			}
-			if (row.getValue() != null || row.isCompleted())
-			{
+			if (row.getValue() != null || row.isCompleted()) {
 				y += BAR_GAP;
 				int barWidth = textRight - textX;
 				graphics.setColor(BAR_BACKGROUND);
@@ -199,28 +186,23 @@ public class PinnedGoalsOverlay extends Overlay
 	}
 
 	// Görs en gång per ny uppsättning rader: titlar kortas så att värdet får plats.
-	private static Layout layout(List<PinnedRow> rows, FontMetrics titleMetrics, FontMetrics smallMetrics)
-	{
+	private static Layout layout(List<PinnedRow> rows, FontMetrics titleMetrics, FontMetrics smallMetrics) {
 		Layout l = new Layout(rows);
 		int textX = PAD + ICON_BOX + ICON_GAP;
 		int y = PAD;
-		for (int i = 0; i < rows.size(); i++)
-		{
+		for (int i = 0; i < rows.size(); i++) {
 			PinnedRow row = rows.get(i);
 			int available = WIDTH - PAD - textX;
-			if (row.getValue() != null)
-			{
+			if (row.getValue() != null) {
 				available -= titleMetrics.stringWidth(row.getValue()) + 6;
 			}
-			if (row.isCompleted())
-			{
+			if (row.isCompleted()) {
 				available -= CHECK_WIDTH + 3;
 			}
 			l.titles.add(fit(row.getTitle(), available, titleMetrics));
 
 			int height = titleMetrics.getHeight() + row.getExtraLines().size() * smallMetrics.getHeight();
-			if (row.getValue() != null || row.isCompleted())
-			{
+			if (row.getValue() != null || row.isCompleted()) {
 				height += BAR_GAP + BAR_HEIGHT;
 			}
 			height = Math.max(height, ICON_BOX);
@@ -232,31 +214,25 @@ public class PinnedGoalsOverlay extends Overlay
 		return l;
 	}
 
-	static String fit(String text, int width, FontMetrics metrics)
-	{
-		if (metrics.stringWidth(text) <= width)
-		{
+	static String fit(String text, int width, FontMetrics metrics) {
+		if (metrics.stringWidth(text) <= width) {
 			return text;
 		}
 		String ellipsis = "...";
 		int end = text.length();
-		while (end > 0 && metrics.stringWidth(text.substring(0, end) + ellipsis) > width)
-		{
+		while (end > 0 && metrics.stringWidth(text.substring(0, end) + ellipsis) > width) {
 			end--;
 		}
 		return text.substring(0, end) + ellipsis;
 	}
 
 	// Kort grön puls när ett fäst mål klaras.
-	private static void drawPulse(Graphics2D graphics, PinnedRow row, int top, int height, long now)
-	{
-		if (row.getPulseStart() <= 0)
-		{
+	private static void drawPulse(Graphics2D graphics, PinnedRow row, int top, int height, long now) {
+		if (row.getPulseStart() <= 0) {
 			return;
 		}
 		long elapsed = now - row.getPulseStart();
-		if (elapsed < 0 || elapsed >= PinnedGoalsDisplay.CELEBRATE_MS)
-		{
+		if (elapsed < 0 || elapsed >= PinnedGoalsDisplay.CELEBRATE_MS) {
 			return;
 		}
 		double wave = 0.5 + 0.5 * Math.cos(2 * Math.PI * elapsed / PULSE_PERIOD_MS);
@@ -269,8 +245,7 @@ public class PinnedGoalsOverlay extends Overlay
 	}
 
 	// RuneScape-fonten saknar ✓, så bocken ritas.
-	private static void drawCheck(Graphics2D graphics, int x, int y)
-	{
+	private static void drawCheck(Graphics2D graphics, int x, int y) {
 		Stroke oldStroke = graphics.getStroke();
 		Object oldAntialias = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -282,8 +257,7 @@ public class PinnedGoalsOverlay extends Overlay
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAntialias);
 	}
 
-	private static void drawShadowed(Graphics2D graphics, String text, int x, int y, Color color)
-	{
+	private static void drawShadowed(Graphics2D graphics, String text, int x, int y, Color color) {
 		graphics.setColor(Color.BLACK);
 		graphics.drawString(text, x + 1, y + 1);
 		graphics.setColor(color);
@@ -291,28 +265,22 @@ public class PinnedGoalsOverlay extends Overlay
 	}
 
 	// Högerklicksmenyn gäller raden under musen.
-	private void updateMenu(List<PinnedRow> current, Layout l)
-	{
+	private void updateMenu(List<PinnedRow> current, Layout l) {
 		Rectangle bounds = getBounds();
 		Point mouse = client.getMouseCanvasPosition();
-		if (bounds == null || mouse == null || !bounds.contains(mouse.getX(), mouse.getY()))
-		{
+		if (bounds == null || mouse == null || !bounds.contains(mouse.getX(), mouse.getY())) {
 			updateMenu(null, -1, 0);
 			return;
 		}
 		int y = mouse.getY() - bounds.y;
 		List<PinnedRow> pinned = new ArrayList<>();
-		for (PinnedRow row : current)
-		{
-			if (!row.isLeaving())
-			{
+		for (PinnedRow row : current) {
+			if (!row.isLeaving()) {
 				pinned.add(row);
 			}
 		}
-		for (int i = 0; i < current.size(); i++)
-		{
-			if (y >= l.tops[i] - ROW_GAP / 2 && y < l.tops[i] + l.heights[i] + ROW_GAP / 2)
-			{
+		for (int i = 0; i < current.size(); i++) {
+			if (y >= l.tops[i] - ROW_GAP / 2 && y < l.tops[i] + l.heights[i] + ROW_GAP / 2) {
 				PinnedRow row = current.get(i);
 				updateMenu(row.isLeaving() ? null : row, pinned.indexOf(row), pinned.size());
 				return;
@@ -321,29 +289,24 @@ public class PinnedGoalsOverlay extends Overlay
 		updateMenu(null, -1, 0);
 	}
 
-	private void updateMenu(@Nullable PinnedRow row, int index, int count)
-	{
+	private void updateMenu(@Nullable PinnedRow row, int index, int count) {
 		String id = row == null ? null : row.getGoalId();
 		// Titeln ingår, så att menyn följer med om målet byter namn medan musen är kvar.
 		String key = id == null ? null : id + ":" + index + ":" + count + ":" + row.getTitle();
-		if (Objects.equals(key, menuGoalId))
-		{
+		if (Objects.equals(key, menuGoalId)) {
 			return;
 		}
 		menuGoalId = key;
 		getMenuEntries().removeIf(entry -> entry.getMenuAction() == MenuAction.RUNELITE_OVERLAY);
-		if (row == null)
-		{
+		if (row == null) {
 			return;
 		}
 		String target = ColorUtil.wrapWithColorTag(row.getTitle(), JagexColors.MENU_TARGET);
-		if (index < count - 1)
-		{
+		if (index < count - 1) {
 			addMenuEntry(MenuAction.RUNELITE_OVERLAY, MOVE_DOWN, target,
 				e -> SwingUtilities.invokeLater(() -> goalManager.movePin(id, 1)));
 		}
-		if (index > 0)
-		{
+		if (index > 0) {
 			addMenuEntry(MenuAction.RUNELITE_OVERLAY, MOVE_UP, target,
 				e -> SwingUtilities.invokeLater(() -> goalManager.movePin(id, -1)));
 		}

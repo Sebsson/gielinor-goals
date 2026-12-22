@@ -38,11 +38,9 @@ import lombok.Getter;
  * <p>Ändrar bara grafen. Sparning, utvärdering och ombyggnad sköts av den som anropar,
  * en gång för hela insättningen.
  */
-public final class TemplateInserter
-{
+public final class TemplateInserter {
 	@Getter
-	public static final class Result
-	{
+	public static final class Result {
 		// Null bara efter en ihopslagning där allt redan fanns.
 		@Nullable
 		private Goal root;
@@ -51,60 +49,49 @@ public final class TemplateInserter
 		// Målet för varje nod med localId, så att en ref-nod kopplar in samma mål.
 		private final Map<String, Goal> byLocalId = new HashMap<>();
 
-		private Result(@Nullable Goal root)
-		{
+		private Result(@Nullable Goal root) {
 			this.root = root;
 		}
 
-		public List<Goal> getCreated()
-		{
+		public List<Goal> getCreated() {
 			return Collections.unmodifiableList(created);
 		}
 
-		public List<Goal> getLinked()
-		{
+		public List<Goal> getLinked() {
 			return Collections.unmodifiableList(linked);
 		}
 
 		/**
 		 * Hur många av de nya och inkopplade målen som är klara, efter utvärderingen.
 		 */
-		public int countCompleted()
-		{
+		public int countCompleted() {
 			int count = 0;
-			for (Goal goal : created)
-			{
+			for (Goal goal : created) {
 				count += goal.isCompleted() ? 1 : 0;
 			}
-			for (Goal goal : linked)
-			{
+			for (Goal goal : linked) {
 				count += goal.isCompleted() ? 1 : 0;
 			}
 			return count;
 		}
 	}
 
-	private TemplateInserter()
-	{
+	private TemplateInserter() {
 	}
 
-	public static Result insert(GoalTree tree, TemplateNode template)
-	{
+	public static Result insert(GoalTree tree, TemplateNode template) {
 		return insert(tree, template, null);
 	}
 
 	/**
 	 * @param parentId målet förslagets rot läggs under, eller null för ett nytt rotmål
 	 */
-	public static Result insert(GoalTree tree, TemplateNode template, @Nullable String parentId)
-	{
+	public static Result insert(GoalTree tree, TemplateNode template, @Nullable String parentId) {
 		// Befintliga mål med krav; nya mål läggs till efter hand, så att samma krav
 		// två gånger i en template bara ger ett mål.
 		List<Goal> withRequirement = new ArrayList<>();
-		for (Goal goal : tree.flatten())
-		{
-			if (goal.getRequirement() != null)
-			{
+		for (Goal goal : tree.flatten()) {
+			if (goal.getRequirement() != null) {
 				withRequirement.add(goal);
 			}
 		}
@@ -112,18 +99,15 @@ public final class TemplateInserter
 		// Bara mål som fanns före insättningen räknas som inkopplade befintliga mål, även
 		// template-rötter utan eget krav (från en referens i ett paket).
 		Set<String> before = new HashSet<>();
-		for (Goal goal : tree.flatten())
-		{
+		for (Goal goal : tree.flatten()) {
 			before.add(goal.getId());
 		}
 
 		// En rot med eget krav (t.ex. Total level 1500) som redan finns som mål blir det
 		// befintliga målet, i stället för en dubblett. Det befintliga målet får ingen template.
 		Goal existingRoot = findExisting(withRequirement, template.getRequirement());
-		if (existingRoot != null)
-		{
-			if (parentId != null)
-			{
+		if (existingRoot != null) {
+			if (parentId != null) {
 				tree.link(parentId, existingRoot.getId());
 			}
 			Result result = new Result(existingRoot);
@@ -134,8 +118,7 @@ public final class TemplateInserter
 		}
 
 		Goal root = create(template);
-		if (template.getTemplateId() != null)
-		{
+		if (template.getTemplateId() != null) {
 			// Så att templaten kan byggas om och jämföras med målen senare.
 			root.setTemplateId(template.getTemplateId());
 			root.setTemplateParams(template.getTemplateParams() == null ? null
@@ -150,8 +133,7 @@ public final class TemplateInserter
 		tree.add(parentId, root);
 		Result result = new Result(root);
 		result.created.add(root);
-		if (root.getRequirement() != null)
-		{
+		if (root.getRequirement() != null) {
 			withRequirement.add(root);
 		}
 		insertChildren(tree, template, root, withRequirement, before, result);
@@ -164,15 +146,12 @@ public final class TemplateInserter
 	 * Sätter in noder under ett befintligt mål, med samma dubblettregel som en hel template.
 	 * Används vid "Update from template". Resultatets rot är föräldern, som inte räknas som skapad.
 	 */
-	public static Result insertUnder(GoalTree tree, Goal parent, List<TemplateNode> nodes)
-	{
+	public static Result insertUnder(GoalTree tree, Goal parent, List<TemplateNode> nodes) {
 		List<Goal> withRequirement = new ArrayList<>();
 		Set<String> before = new HashSet<>();
-		for (Goal goal : tree.flatten())
-		{
+		for (Goal goal : tree.flatten()) {
 			before.add(goal.getId());
-			if (goal.getRequirement() != null)
-			{
+			if (goal.getRequirement() != null) {
 				withRequirement.add(goal);
 			}
 		}
@@ -192,15 +171,12 @@ public final class TemplateInserter
 	 * annanstans kopplas in. Inget befintligt mål ersätts eller tas bort, så samma import
 	 * två gånger ger inga dubbletter.
 	 */
-	public static Result merge(GoalTree tree, TemplateNode container)
-	{
+	public static Result merge(GoalTree tree, TemplateNode container) {
 		List<Goal> withRequirement = new ArrayList<>();
 		Set<String> before = new HashSet<>();
-		for (Goal goal : tree.flatten())
-		{
+		for (Goal goal : tree.flatten()) {
 			before.add(goal.getId());
-			if (goal.getRequirement() != null)
-			{
+			if (goal.getRequirement() != null) {
 				withRequirement.add(goal);
 			}
 		}
@@ -211,37 +187,28 @@ public final class TemplateInserter
 	}
 
 	private static void mergeChildren(GoalTree tree, TemplateNode node, @Nullable Goal parent, boolean atRoot,
-		List<Goal> withRequirement, Set<String> before, Result result)
-	{
-		for (TemplateNode child : node.getChildren())
-		{
-			if (!child.isIncluded())
-			{
+		List<Goal> withRequirement, Set<String> before, Result result) {
+		for (TemplateNode child : node.getChildren()) {
+			if (!child.isIncluded()) {
 				continue;
 			}
-			if (child.getRef() != null)
-			{
+			if (child.getRef() != null) {
 				Goal shared = result.byLocalId.get(child.getRef());
-				if (shared != null && parent != null)
-				{
+				if (shared != null && parent != null) {
 					tree.link(parent.getId(), shared.getId());
 				}
 				continue;
 			}
 
 			Goal match = mergeMatch(tree, parent, atRoot, child, withRequirement);
-			if (match != null)
-			{
-				if (child.getLocalId() != null)
-				{
+			if (match != null) {
+				if (child.getLocalId() != null) {
 					result.byLocalId.put(child.getLocalId(), match);
 				}
-				if (parent != null)
-				{
+				if (parent != null) {
 					tree.link(parent.getId(), match.getId());
 				}
-				if (before.contains(match.getId()) && !result.linked.contains(match))
-				{
+				if (before.contains(match.getId()) && !result.linked.contains(match)) {
 					result.linked.add(match);
 				}
 				mergeChildren(tree, child, match, false, withRequirement, before, result);
@@ -251,16 +218,13 @@ public final class TemplateInserter
 			Goal goal = create(child);
 			tree.add(parent == null ? null : parent.getId(), goal);
 			result.created.add(goal);
-			if (result.root == null)
-			{
+			if (result.root == null) {
 				result.root = goal;
 			}
-			if (goal.getRequirement() != null)
-			{
+			if (goal.getRequirement() != null) {
 				withRequirement.add(goal);
 			}
-			if (child.getLocalId() != null)
-			{
+			if (child.getLocalId() != null) {
 				result.byLocalId.put(child.getLocalId(), goal);
 			}
 			mergeChildren(tree, child, goal, false, withRequirement, before, result);
@@ -275,15 +239,12 @@ public final class TemplateInserter
 	 */
 	@Nullable
 	static Goal mergeMatch(GoalTree tree, @Nullable Goal parent, boolean atRoot, TemplateNode node,
-		List<Goal> withRequirement)
-	{
+		List<Goal> withRequirement) {
 		String key = node.getKey();
 		List<Goal> siblings = atRoot ? tree.getRoots() : parent != null ? tree.getChildren(parent)
 			: Collections.emptyList();
-		for (Goal candidate : siblings)
-		{
-			if (key.equals(mergeKey(candidate)))
-			{
+		for (Goal candidate : siblings) {
+			if (key.equals(mergeKey(candidate))) {
 				return candidate;
 			}
 		}
@@ -291,78 +252,60 @@ public final class TemplateInserter
 	}
 
 	// Målets nyckel, och för egna mål utan nyckel samma group-nyckel som en nod med samma titel.
-	private static String mergeKey(Goal goal)
-	{
+	private static String mergeKey(Goal goal) {
 		String key = TemplateKeys.of(goal);
 		return key != null ? key : "group:" + goal.getTitle().trim().toLowerCase(Locale.ROOT);
 	}
 
 	// tree.add fäller ut föräldern; räknarmål ska vara ihopfällda som standard.
-	private static void collapseCounters(Result result)
-	{
-		for (Goal goal : result.created)
-		{
-			if (goal.isAggregate())
-			{
+	private static void collapseCounters(Result result) {
+		for (Goal goal : result.created) {
+			if (goal.isAggregate()) {
 				goal.setExpanded(false);
 			}
 		}
 	}
 
 	// Nycklar för noder användaren bockat ur; deras delmål räknas som bortvalda via föräldern.
-	private static void collectExcludedKeys(TemplateNode node, List<String> out)
-	{
-		for (TemplateNode child : node.getChildren())
-		{
-			if (!child.isIncluded())
-			{
+	private static void collectExcludedKeys(TemplateNode node, List<String> out) {
+		for (TemplateNode child : node.getChildren()) {
+			if (!child.isIncluded()) {
 				out.add(child.getKey());
-			}
-			else
-			{
+			} else {
 				collectExcludedKeys(child, out);
 			}
 		}
 	}
 
 	private static void insertChildren(GoalTree tree, TemplateNode node, Goal parent, List<Goal> withRequirement,
-		Set<String> before, Result result)
-	{
-		for (TemplateNode child : node.getChildren())
-		{
-			if (!child.isIncluded())
-			{
+		Set<String> before, Result result) {
+		for (TemplateNode child : node.getChildren()) {
+			if (!child.isIncluded()) {
 				continue;
 			}
 
-			if (child.getRef() != null)
-			{
+			if (child.getRef() != null) {
 				// Ett delat delmål: samma mål under en till förälder. Var målet bortvalt finns
 				// det inget att koppla in.
 				Goal shared = result.byLocalId.get(child.getRef());
-				if (shared != null)
-				{
+				if (shared != null) {
 					tree.link(parent.getId(), shared.getId());
 				}
 				continue;
 			}
 
 			Goal existing = findTemplateRoot(tree, child);
-			if (existing == null)
-			{
+			if (existing == null) {
 				existing = findExisting(withRequirement, child.getRequirement());
 			}
-			if (existing != null)
-			{
-				if (child.getLocalId() != null)
-				{
+			if (existing != null) {
+				if (child.getLocalId() != null) {
 					result.byLocalId.put(child.getLocalId(), existing);
 				}
 				// Kopplingen kan redan finnas om templaten har samma krav två gånger.
 				// Ett mål som skapades tidigare i samma insättning kopplas in men räknas inte
 				// som ett befintligt mål.
-				if (tree.link(parent.getId(), existing.getId()) && before.contains(existing.getId()))
-				{
+				if (tree.link(parent.getId(), existing.getId()) && before.contains(existing.getId())) {
 					result.linked.add(existing);
 				}
 				continue;
@@ -371,12 +314,10 @@ public final class TemplateInserter
 			Goal goal = create(child);
 			tree.add(parent.getId(), goal);
 			result.created.add(goal);
-			if (child.getLocalId() != null)
-			{
+			if (child.getLocalId() != null) {
 				result.byLocalId.put(child.getLocalId(), goal);
 			}
-			if (goal.getRequirement() != null)
-			{
+			if (goal.getRequirement() != null) {
 				withRequirement.add(goal);
 			}
 			insertChildren(tree, child, goal, withRequirement, before, result);
@@ -387,16 +328,12 @@ public final class TemplateInserter
 	 * Ett befintligt mål med exakt samma krav, eller null.
 	 */
 	@Nullable
-	public static Goal findExisting(List<Goal> withRequirement, @Nullable Requirement requirement)
-	{
-		if (requirement == null)
-		{
+	public static Goal findExisting(List<Goal> withRequirement, @Nullable Requirement requirement) {
+		if (requirement == null) {
 			return null;
 		}
-		for (Goal goal : withRequirement)
-		{
-			if (requirement.isSameGoal(goal.getRequirement()))
-			{
+		for (Goal goal : withRequirement) {
+			if (requirement.isSameGoal(goal.getRequirement())) {
 				return goal;
 			}
 		}
@@ -408,18 +345,14 @@ public final class TemplateInserter
 	 * template-referens (t.ex. Barrows gloves i ett paket); annars null.
 	 */
 	@Nullable
-	public static Goal findTemplateRoot(GoalTree tree, TemplateNode node)
-	{
-		if (node.getTemplateId() == null)
-		{
+	public static Goal findTemplateRoot(GoalTree tree, TemplateNode node) {
+		if (node.getTemplateId() == null) {
 			return null;
 		}
-		for (Goal goal : tree.flatten())
-		{
+		for (Goal goal : tree.flatten()) {
 			if (node.getTemplateId().equals(goal.getTemplateId())
 				&& sameValues(goal.getTemplateParams(), node.getTemplateParams())
-				&& Objects.equals(emptyToNull(goal.getTemplateChoices()), emptyToNull(node.getTemplateChoices())))
-			{
+				&& Objects.equals(emptyToNull(goal.getTemplateChoices()), emptyToNull(node.getTemplateChoices()))) {
 				return goal;
 			}
 		}
@@ -427,8 +360,7 @@ public final class TemplateInserter
 	}
 
 	// Samma parametrar; valet av quest-kedjor räknas inte, det gäller bara utfällningen.
-	private static boolean sameValues(@Nullable Map<String, Integer> a, @Nullable Map<String, Integer> b)
-	{
+	private static boolean sameValues(@Nullable Map<String, Integer> a, @Nullable Map<String, Integer> b) {
 		Map<String, Integer> left = a == null ? new HashMap<>() : new HashMap<>(a);
 		Map<String, Integer> right = b == null ? new HashMap<>() : new HashMap<>(b);
 		left.remove(TemplateUpdates.QUEST_CHAINS_PARAM);
@@ -437,13 +369,11 @@ public final class TemplateInserter
 	}
 
 	@Nullable
-	private static Map<String, String> emptyToNull(@Nullable Map<String, String> map)
-	{
+	private static Map<String, String> emptyToNull(@Nullable Map<String, String> map) {
 		return map == null || map.isEmpty() ? null : map;
 	}
 
-	private static Goal create(TemplateNode node)
-	{
+	private static Goal create(TemplateNode node) {
 		Goal goal = new Goal(node.getTitle());
 		goal.setRequirement(node.getRequirement());
 		goal.setAggregate(node.isAggregate());
@@ -454,8 +384,7 @@ public final class TemplateInserter
 		goal.setIcon(node.getIcon());
 		goal.setDoneWhen(node.getDoneWhen() == null ? null : new ArrayList<>(node.getDoneWhen()));
 		goal.setDoneWhenAll(node.isDoneWhenAll() ? Boolean.TRUE : null);
-		if (node.getTemplateId() != null)
-		{
+		if (node.getTemplateId() != null) {
 			// Roten från en refererad template blir en egen template-rot, med egen uppdatering.
 			goal.setTemplateId(node.getTemplateId());
 			goal.setTemplateParams(node.getTemplateParams() == null ? null

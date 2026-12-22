@@ -33,31 +33,25 @@ import net.runelite.api.gameval.ItemID;
  * Quest point cape: ett räknarmål med ett quest-mål per quest i RuneLites {@link Quest},
  * utom miniquests och Recipe for Disasters delar (se {@link QuestCapeExclusions}).
  */
-public class QuestCapeTemplate extends GeneratedTemplate
-{
+public class QuestCapeTemplate extends GeneratedTemplate {
 	private final QuestCapeExclusions exclusions;
 
-	public QuestCapeTemplate(QuestCapeExclusions exclusions)
-	{
+	public QuestCapeTemplate(QuestCapeExclusions exclusions) {
 		super("quest-cape", "Quest cape", "Every quest needed for the quest point cape (no miniquests)",
 			TemplateCategories.CAPES, List.of("quest", "qpc", "cape"));
 		this.exclusions = exclusions;
 	}
 
 	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return new QuestRequirement(Quest.COOKS_ASSISTANT);
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		List<Quest> quests = new ArrayList<>();
-		for (Quest quest : Quest.values())
-		{
-			if (exclusions.countsForCape(quest))
-			{
+		for (Quest quest : Quest.values()) {
+			if (exclusions.countsForCape(quest)) {
 				quests.add(quest);
 			}
 		}
@@ -65,8 +59,7 @@ public class QuestCapeTemplate extends GeneratedTemplate
 		quests.sort(Comparator.comparing(Quest::getName, String.CASE_INSENSITIVE_ORDER));
 
 		TemplateNode root = TemplateNode.aggregate("Quest cape", GoalIcon.item(ItemID.SKILLCAPE_QP));
-		for (Quest quest : quests)
-		{
+		for (Quest quest : quests) {
 			root.add(TemplateNode.requirement(new QuestRequirement(quest)));
 		}
 		return root;

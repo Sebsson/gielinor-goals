@@ -32,75 +32,63 @@ import lombok.*;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class DiaryRequirement extends Requirement
-{
+public class DiaryRequirement extends Requirement {
 	private DiaryArea area;
 	private DiaryTier tier;
 
 	// För Gson.
-	DiaryRequirement()
-	{
+	DiaryRequirement() {
 	}
 
-	public DiaryRequirement(DiaryArea area, DiaryTier tier)
-	{
+	public DiaryRequirement(DiaryArea area, DiaryTier tier) {
 		this.area = area;
 		this.tier = tier;
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.DIARY;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		return area.getDisplayName() + " " + tier.getDisplayName() + " diary";
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return area != null && tier != null;
 	}
 
-	public int varbit()
-	{
+	public int varbit() {
 		return area.varbitFor(tier);
 	}
 
 	/**
 	 * Varbit med antal klara uppgifter i nivån, för progress som "7/10 tasks".
 	 */
-	public int countVarbit()
-	{
+	public int countVarbit() {
 		return area.countVarbitFor(tier);
 	}
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		int value = data.getVarbit(varbit());
-		if (value < 0)
-		{
+		if (value < 0) {
 			return null;
 		}
 
 		boolean complete = value >= area.completeValueFor(tier);
 		int total = area.taskTotalFor(tier);
 		int done = data.getVarbit(countVarbit());
-		if (done < 0)
-		{
+		if (done < 0) {
 			return new GoalProgress(complete ? 1 : 0, 1, complete, complete ? "Done" : "Not done");
 		}
 
 		// Om Jagex lägger till uppgifter kan räknaren bli större än vår totalsiffra.
 		total = Math.max(total, done);
-		if (complete)
-		{
+		if (complete) {
 			done = total;
 		}
 		return new GoalProgress(done, total, complete, done + "/" + total + " tasks");

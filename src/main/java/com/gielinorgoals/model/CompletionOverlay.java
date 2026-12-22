@@ -34,106 +34,90 @@ import net.runelite.api.*;
  * av en template: där finns quests som ännu inte är mål, och som därför inte bevakas.
  */
 @RequiredArgsConstructor
-public final class CompletionOverlay implements GameData
-{
+public final class CompletionOverlay implements GameData {
 	private final GameData base;
 	// Fullständig status, t.ex. från CompletionLookup; värden den inte känner till tas från base.
 	private final GameData status;
 
 	@Override
-	public long getXp(Skill skill)
-	{
+	public long getXp(Skill skill) {
 		return base.getXp(skill);
 	}
 
 	@Override
-	public long getItemCount(int itemId)
-	{
+	public long getItemCount(int itemId) {
 		return base.getItemCount(itemId);
 	}
 
 	@Nullable
 	@Override
-	public Long getBankSeenAt()
-	{
+	public Long getBankSeenAt() {
 		return base.getBankSeenAt();
 	}
 
 	@Override
-	public Set<String> getKnownStorages()
-	{
+	public Set<String> getKnownStorages() {
 		return base.getKnownStorages();
 	}
 
 	@Override
-	public Set<String> getStoragesWithoutCheck()
-	{
+	public Set<String> getStoragesWithoutCheck() {
 		return base.getStoragesWithoutCheck();
 	}
 
 	@Nullable
 	@Override
-	public QuestState getQuestState(int questId)
-	{
+	public QuestState getQuestState(int questId) {
 		QuestState state = status.getQuestState(questId);
 		return state != null ? state : base.getQuestState(questId);
 	}
 
 	@Override
-	public int getVarbit(int varbitId)
-	{
+	public int getVarbit(int varbitId) {
 		int value = status.getVarbit(varbitId);
 		return value >= 0 ? value : base.getVarbit(varbitId);
 	}
 
 	@Override
-	public int getVarp(int varpId)
-	{
+	public int getVarp(int varpId) {
 		return base.getVarp(varpId);
 	}
 
 	@Override
-	public long getActivityCount(String counterKey)
-	{
+	public long getActivityCount(String counterKey) {
 		return base.getActivityCount(counterKey);
 	}
 
 	@Override
-	public int getQuestPoints()
-	{
+	public int getQuestPoints() {
 		return base.getQuestPoints();
 	}
 
 	@Nullable
 	@Override
-	public Boolean isCombatAchievementComplete(int taskId)
-	{
+	public Boolean isCombatAchievementComplete(int taskId) {
 		Boolean complete = status.isCombatAchievementComplete(taskId);
 		return complete != null ? complete : base.isCombatAchievementComplete(taskId);
 	}
 
 	@Nullable
 	@Override
-	public Boolean isCollectionLogged(int itemId)
-	{
+	public Boolean isCollectionLogged(int itemId) {
 		return base.isCollectionLogged(itemId);
 	}
 
 	@Override
-	public boolean isCollectionLogUnlockLive(int itemId)
-	{
+	public boolean isCollectionLogUnlockLive(int itemId) {
 		return base.isCollectionLogUnlockLive(itemId);
 	}
 
 	@Override
-	public int getCollectionLogCount()
-	{
+	public int getCollectionLogCount() {
 		return base.getCollectionLogCount();
 	}
 
 	@Override
-	public boolean isCollectionLogCountLive()
-	{
+	public boolean isCollectionLogCountLive() {
 		return base.isCollectionLogCountLive();
 	}
 }

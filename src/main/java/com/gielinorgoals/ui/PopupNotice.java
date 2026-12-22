@@ -34,8 +34,7 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public class PopupNotice
-{
+public class PopupNotice {
 	public static final int NO_SOUND = -1;
 
 	private final String title;
@@ -70,16 +69,13 @@ public class PopupNotice
 	 * Håller notisen helt synlig: flyttar starttiden så att den ligger kvar i början av
 	 * visningstiden, efter intoningen. Används medan muspekaren är över den.
 	 */
-	void hold(long now)
-	{
-		if (now - shownAt > NotificationQueue.FADE_IN_MS)
-		{
+	void hold(long now) {
+		if (now - shownAt > NotificationQueue.FADE_IN_MS) {
 			shownAt = now - NotificationQueue.FADE_IN_MS;
 		}
 	}
 
-	void markShown(long now)
-	{
+	void markShown(long now) {
 		shownAt = now;
 		soundPending = soundId != NO_SOUND;
 	}
@@ -87,8 +83,7 @@ public class PopupNotice
 	/**
 	 * @return true första gången efter att notisen börjat visas, om den har ett ljud
 	 */
-	boolean takeSound()
-	{
+	boolean takeSound() {
 		boolean pending = soundPending;
 		soundPending = false;
 		return pending;

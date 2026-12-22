@@ -35,33 +35,28 @@ import lombok.extern.slf4j.Slf4j;
  * Vilket föremål varje diary-område ger på nivå 1-4, ur {@code diary-rewards.json}.
  */
 @Slf4j
-public final class DiaryRewards
-{
+public final class DiaryRewards {
 	static final String RESOURCE = "diary-rewards.json";
 
 	@Value
-	public static class Reward
-	{
+	public static class Reward {
 		DiaryArea area;
 		// Föremålets namn utan nivå, t.ex. "Varrock armour".
 		String name;
 		// Item-id för nivå 1-4, i DiaryTier-ordning.
 		List<Integer> items;
 
-		public String itemName(int tierIndex)
-		{
+		public String itemName(int tierIndex) {
 			return name + " " + (tierIndex + 1);
 		}
 	}
 
 	// Fälten fylls av Gson.
-	private static final class FileSpec
-	{
+	private static final class FileSpec {
 		List<AreaSpec> areas;
 	}
 
-	private static final class AreaSpec
-	{
+	private static final class AreaSpec {
 		String area;
 		String name;
 		List<Integer> items;
@@ -70,18 +65,14 @@ public final class DiaryRewards
 	@Getter
 	private final List<Reward> rewards;
 
-	private DiaryRewards(List<Reward> rewards)
-	{
+	private DiaryRewards(List<Reward> rewards) {
 		this.rewards = Collections.unmodifiableList(rewards);
 	}
 
 	@Nullable
-	public Reward get(DiaryArea area)
-	{
-		for (Reward reward : rewards)
-		{
-			if (reward.getArea() == area)
-			{
+	public Reward get(DiaryArea area) {
+		for (Reward reward : rewards) {
+			if (reward.getArea() == area) {
 				return reward;
 			}
 		}
@@ -92,24 +83,19 @@ public final class DiaryRewards
 	 * Läser filen via klassladdarens resurser. Områden med okänt namn eller fel antal
 	 * föremål hoppas över.
 	 */
-	public static DiaryRewards load(Gson gson)
-	{
+	public static DiaryRewards load(Gson gson) {
 		return new DiaryRewards(parse(TemplateResources.read(gson, RESOURCE, FileSpec.class)));
 	}
 
-	private static List<Reward> parse(@Nullable FileSpec spec)
-	{
+	private static List<Reward> parse(@Nullable FileSpec spec) {
 		List<Reward> rewards = new ArrayList<>();
-		if (spec == null || spec.areas == null)
-		{
+		if (spec == null || spec.areas == null) {
 			return rewards;
 		}
-		for (AreaSpec area : spec.areas)
-		{
+		for (AreaSpec area : spec.areas) {
 			DiaryArea diaryArea = area == null ? null : areaOf(area.area);
 			if (diaryArea == null || area.name == null || area.items == null || area.items.size() != 4
-				|| area.items.contains(null))
-			{
+				|| area.items.contains(null)) {
 				log.warn("Skipping invalid diary reward entry in {}", RESOURCE);
 				continue;
 			}
@@ -119,12 +105,9 @@ public final class DiaryRewards
 	}
 
 	@Nullable
-	private static DiaryArea areaOf(@Nullable String name)
-	{
-		for (DiaryArea area : DiaryArea.values())
-		{
-			if (area.name().equals(name))
-			{
+	private static DiaryArea areaOf(@Nullable String name) {
+		for (DiaryArea area : DiaryArea.values()) {
+			if (area.name().equals(name)) {
 				return area;
 			}
 		}

@@ -31,27 +31,23 @@ import net.runelite.api.*;
 /**
  * Base N: samma nivå i alla skills, genererat från {@link Skill} utan OVERALL.
  */
-public class BaseLevelTemplate extends GeneratedTemplate
-{
+public class BaseLevelTemplate extends GeneratedTemplate {
 	static final TemplateParameter LEVEL = TemplateParameter.number("level", "Level in every skill",
 		SkillRequirement.MIN_LEVEL, Experience.MAX_REAL_LEVEL, 70);
 
-	public BaseLevelTemplate()
-	{
+	public BaseLevelTemplate() {
 		super("base-level", "Base N", "The same level in every skill, e.g. base 70", TemplateCategories.SKILLS,
 			List.of("base", "level", "skills", "stats"), LEVEL);
 	}
 
 	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		// Stats-ikonen, samma som för total level.
 		return new TotalLevelRequirement(TotalLevelRequirement.MIN);
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		int level = LEVEL.valueIn(parameters);
 		return build(level, "Base " + level, GoalIcon.side(GoalIcon.SideIcon.STATS));
 	}
@@ -62,13 +58,10 @@ public class BaseLevelTemplate extends GeneratedTemplate
 	 */
 	// Skill.OVERALL är markerad som deprecated men måste ändå uteslutas här.
 	@SuppressWarnings("deprecation")
-	static TemplateNode build(int level, String title, GoalIcon icon)
-	{
+	static TemplateNode build(int level, String title, GoalIcon icon) {
 		TemplateNode root = TemplateNode.aggregate(title, icon);
-		for (Skill skill : Skill.values())
-		{
-			if (skill != Skill.OVERALL)
-			{
+		for (Skill skill : Skill.values()) {
+			if (skill != Skill.OVERALL) {
 				root.add(TemplateNode.requirement(SkillRequirement.level(skill, level)));
 			}
 		}

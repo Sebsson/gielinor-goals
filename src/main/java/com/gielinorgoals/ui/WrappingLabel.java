@@ -34,31 +34,26 @@ import javax.swing.text.View;
  * CSS-bredd. En fast {@code width:Npx} skalas av Swing (1 CSS-px blir 1,3 px) och gör
  * raden bredare än sidopanelen (#26). Höjden räknas om när bredden ändras.
  */
-class WrappingLabel extends JLabel
-{
+class WrappingLabel extends JLabel {
 	private final int widthHint;
 
 	/**
 	 * @param widthHint önskad bredd i pixlar, innan etiketten har fått en riktig bredd
 	 */
-	WrappingLabel(int widthHint)
-	{
+	WrappingLabel(int widthHint) {
 		this.widthHint = widthHint;
 	}
 
 	/**
 	 * Sätter texten som HTML, utan bredd. {@code html} ska redan vara escapad.
 	 */
-	void setHtml(String html)
-	{
+	void setHtml(String html) {
 		setText(html.isEmpty() ? "" : "<html>" + html + "</html>");
 	}
 
 	@Override
-	public Dimension getPreferredSize()
-	{
-		if (isPreferredSizeSet())
-		{
+	public Dimension getPreferredSize() {
+		if (isPreferredSizeSet()) {
 			return super.getPreferredSize();
 		}
 		int width = getWidth() > 0 ? getWidth() : widthHint;
@@ -66,33 +61,27 @@ class WrappingLabel extends JLabel
 	}
 
 	@Override
-	public Dimension getMinimumSize()
-	{
-		if (isMinimumSizeSet())
-		{
+	public Dimension getMinimumSize() {
+		if (isMinimumSizeSet()) {
 			return super.getMinimumSize();
 		}
 		return new Dimension(0, getPreferredSize().height);
 	}
 
 	@Override
-	public Dimension getMaximumSize()
-	{
-		if (isMaximumSizeSet())
-		{
+	public Dimension getMaximumSize() {
+		if (isMaximumSizeSet()) {
 			return super.getMaximumSize();
 		}
 		return new Dimension(Short.MAX_VALUE, getPreferredSize().height);
 	}
 
 	@Override
-	public void setBounds(int x, int y, int width, int height)
-	{
+	public void setBounds(int x, int y, int width, int height) {
 		int oldWidth = getWidth();
 		super.setBounds(x, y, width, height);
 		// Smalare bredd kan ge fler rader; då behöver raden göras om med den nya höjden.
-		if (width != oldWidth && heightAt(width) != height)
-		{
+		if (width != oldWidth && heightAt(width) != height) {
 			revalidate();
 		}
 	}
@@ -100,12 +89,10 @@ class WrappingLabel extends JLabel
 	/**
 	 * Höjden som texten behöver i den här bredden.
 	 */
-	int heightAt(int width)
-	{
+	int heightAt(int width) {
 		Dimension single = super.getPreferredSize();
 		View view = (View) getClientProperty(BasicHTML.propertyKey);
-		if (view == null)
-		{
+		if (view == null) {
 			return single.height;
 		}
 		Insets insets = getInsets();

@@ -34,11 +34,9 @@ import lombok.Value;
  * dolda delmål. All släktskap går via {@link GoalTree#isAncestor} och
  * {@link GoalTree#getParents}, så att det fungerar även när delmål får flera föräldrar.
  */
-public final class CompletionFilter
-{
+public final class CompletionFilter {
 	@Value
-	public static class Entry
-	{
+	public static class Entry {
 		Goal goal;
 		// Delmål (på valfritt djup) som klarades i samma batch och slogs ihop hit.
 		int hiddenDescendants;
@@ -51,51 +49,40 @@ public final class CompletionFilter
 		int parentTotal;
 	}
 
-	private CompletionFilter()
-	{
+	private CompletionFilter() {
 	}
 
 	/**
 	 * @param completed mål som just klarades, i den ordning de upptäcktes
 	 * @param rootsOnly visa bara rotmål (delmål utan klar förälder i batchen försvinner)
 	 */
-	public static List<Entry> filter(GoalTree tree, List<Goal> completed, boolean rootsOnly)
-	{
+	public static List<Entry> filter(GoalTree tree, List<Goal> completed, boolean rootsOnly) {
 		List<Entry> entries = new ArrayList<>();
-		for (Goal goal : completed)
-		{
-			if (hasAncestorIn(tree, goal, completed))
-			{
+		for (Goal goal : completed) {
+			if (hasAncestorIn(tree, goal, completed)) {
 				continue;
 			}
 
 			List<Goal> parents = tree.getParents(goal.getId());
 			boolean root = parents.isEmpty();
-			if (rootsOnly && !root)
-			{
+			if (rootsOnly && !root) {
 				continue;
 			}
 
 			int hidden = 0;
-			for (Goal other : completed)
-			{
-				if (tree.isAncestor(goal.getId(), other.getId()))
-				{
+			for (Goal other : completed) {
+				if (tree.isAncestor(goal.getId(), other.getId())) {
 					hidden++;
 				}
 			}
 
 			Goal openParent = null;
 			int done = 0;
-			for (Goal parent : parents)
-			{
-				if (!parent.isCompleted())
-				{
+			for (Goal parent : parents) {
+				if (!parent.isCompleted()) {
 					openParent = parent;
-					for (Goal sibling : tree.getChildren(parent))
-					{
-						if (sibling.isCompleted())
-						{
+					for (Goal sibling : tree.getChildren(parent)) {
+						if (sibling.isCompleted()) {
 							done++;
 						}
 					}
@@ -109,12 +96,9 @@ public final class CompletionFilter
 		return entries;
 	}
 
-	private static boolean hasAncestorIn(GoalTree tree, Goal goal, List<Goal> completed)
-	{
-		for (Goal other : completed)
-		{
-			if (tree.isAncestor(other.getId(), goal.getId()))
-			{
+	private static boolean hasAncestorIn(GoalTree tree, Goal goal, List<Goal> completed) {
+		for (Goal other : completed) {
+			if (tree.isAncestor(other.getId(), goal.getId())) {
 				return true;
 			}
 		}

@@ -35,32 +35,24 @@ import lombok.extern.slf4j.Slf4j;
  * ger null, så att resten av pluginet fungerar ändå.
  */
 @Slf4j
-final class TemplateResources
-{
-	private TemplateResources()
-	{
+final class TemplateResources {
+	private TemplateResources() {
 	}
 
 	/**
 	 * @param resource sökvägen från det här paketet, eller från roten om den börjar med /
 	 */
 	@Nullable
-	static <T> T read(Gson gson, String resource, Class<T> type)
-	{
-		try (InputStream in = TemplateResources.class.getResourceAsStream(resource))
-		{
-			if (in == null)
-			{
+	static <T> T read(Gson gson, String resource, Class<T> type) {
+		try (InputStream in = TemplateResources.class.getResourceAsStream(resource)) {
+			if (in == null) {
 				log.warn("Missing resource {}", resource);
 				return null;
 			}
-			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8))
-			{
+			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
 				return gson.fromJson(reader, type);
 			}
-		}
-		catch (IOException | JsonParseException e)
-		{
+		} catch (IOException | JsonParseException e) {
 			log.warn("Could not read resource {}", resource, e);
 			return null;
 		}

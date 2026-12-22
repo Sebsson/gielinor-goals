@@ -31,37 +31,27 @@ import java.util.function.Function;
  * Gemensam sökordning för listor i dialogen: exakta träffar först, sedan namn som
  * börjar med söktexten, sedan övriga träffar. Ordningen inom varje grupp behålls.
  */
-final class SearchRanking
-{
-	private SearchRanking()
-	{
+final class SearchRanking {
+	private SearchRanking() {
 	}
 
-	static <T> List<T> rank(List<T> items, Function<T, String> name, String query, int max)
-	{
+	static <T> List<T> rank(List<T> items, Function<T, String> name, String query, int max) {
 		String needle = query.trim().toLowerCase(Locale.ROOT);
 		List<T> exact = new ArrayList<>();
 		List<T> prefix = new ArrayList<>();
 		List<T> contains = new ArrayList<>();
-		if (needle.isEmpty())
-		{
+		if (needle.isEmpty()) {
 			// Tom sökning visar hela listan (begränsad), t.ex. alla quests som återstår.
 			return items.size() > max ? new ArrayList<>(items.subList(0, max)) : new ArrayList<>(items);
 		}
 
-		for (T item : items)
-		{
+		for (T item : items) {
 			String text = name.apply(item).toLowerCase(Locale.ROOT);
-			if (text.equals(needle))
-			{
+			if (text.equals(needle)) {
 				exact.add(item);
-			}
-			else if (text.startsWith(needle))
-			{
+			} else if (text.startsWith(needle)) {
 				prefix.add(item);
-			}
-			else if (text.contains(needle))
-			{
+			} else if (text.contains(needle)) {
 				contains.add(item);
 			}
 		}

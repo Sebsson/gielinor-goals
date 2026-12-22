@@ -42,8 +42,7 @@ import net.runelite.client.callback.ClientThread;
  */
 @Singleton
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
-public class CollectionLogCatalog implements CollectionLogSource
-{
+public class CollectionLogCatalog implements CollectionLogSource {
 	private static final int TABS_ENUM = 2102;
 	private static final int PARAM_TAB_NAME = 682;
 	private static final int PARAM_TAB_PAGES = 683;
@@ -65,10 +64,8 @@ public class CollectionLogCatalog implements CollectionLogSource
 	 * Uppbyggnaden, läst en gång. Går den inte att läsa än försöker nästa anrop igen. Klienttråden.
 	 */
 	@Nullable
-	public CollectionLogStructure structure()
-	{
-		if (structure == null)
-		{
+	public CollectionLogStructure structure() {
+		if (structure == null) {
 			structure = load();
 		}
 		return structure;
@@ -76,18 +73,15 @@ public class CollectionLogCatalog implements CollectionLogSource
 
 	@Nullable
 	@Override
-	public CollectionLogStructure structureIfRead()
-	{
+	public CollectionLogStructure structureIfRead() {
 		return structure;
 	}
 
 	/**
 	 * Alla föremål i loggen, i loggens ordning; tom lista om loggen inte går att läsa. Levereras på EDT.
 	 */
-	public void loadItems(Consumer<List<CollectionLogStructure.LogItem>> callback)
-	{
-		clientThread.invokeLater(() ->
-		{
+	public void loadItems(Consumer<List<CollectionLogStructure.LogItem>> callback) {
+		clientThread.invokeLater(() -> {
 			CollectionLogStructure loaded = structure();
 			List<CollectionLogStructure.LogItem> items = loaded == null
 				? Collections.emptyList() : new ArrayList<>(loaded.getItems().values());
@@ -96,42 +90,34 @@ public class CollectionLogCatalog implements CollectionLogSource
 	}
 
 	@Nullable
-	private CollectionLogStructure load()
-	{
+	private CollectionLogStructure load() {
 		EnumComposition tabs = client.getEnum(TABS_ENUM);
-		if (tabs == null)
-		{
+		if (tabs == null) {
 			return null;
 		}
 		Map<Integer, Integer> replacements = pairs(client.getEnum(REPLACEMENTS_ENUM));
 		List<CollectionLogStructure.Page> pages = new ArrayList<>();
-		for (int tabId : tabs.getIntVals())
-		{
+		for (int tabId : tabs.getIntVals()) {
 			StructComposition tab = client.getStructComposition(tabId);
 			EnumComposition tabPages = tab == null ? null : client.getEnum(tab.getIntValue(PARAM_TAB_PAGES));
-			if (tabPages == null)
-			{
+			if (tabPages == null) {
 				continue;
 			}
-			for (int pageId : tabPages.getIntVals())
-			{
+			for (int pageId : tabPages.getIntVals()) {
 				StructComposition page = client.getStructComposition(pageId);
 				EnumComposition pageItems = page == null ? null : client.getEnum(page.getIntValue(PARAM_PAGE_ITEMS));
-				if (pageItems == null)
-				{
+				if (pageItems == null) {
 					continue;
 				}
 				List<Integer> itemIds = new ArrayList<>();
-				for (int itemId : pageItems.getIntVals())
-				{
+				for (int itemId : pageItems.getIntVals()) {
 					itemIds.add(replacements.getOrDefault(itemId, itemId));
 				}
 				pages.add(new CollectionLogStructure.Page(pageId, tab.getStringValue(PARAM_TAB_NAME),
 					page.getStringValue(PARAM_PAGE_NAME), Collections.unmodifiableList(itemIds)));
 			}
 		}
-		if (pages.isEmpty())
-		{
+		if (pages.isEmpty()) {
 			return null;
 		}
 
@@ -140,15 +126,12 @@ public class CollectionLogCatalog implements CollectionLogSource
 		return new CollectionLogStructure(pages, aliases, id -> client.getItemDefinition(id).getName());
 	}
 
-	private static Map<Integer, Integer> pairs(@Nullable EnumComposition composition)
-	{
+	private static Map<Integer, Integer> pairs(@Nullable EnumComposition composition) {
 		Map<Integer, Integer> pairs = new HashMap<>();
-		if (composition != null)
-		{
+		if (composition != null) {
 			int[] keys = composition.getKeys();
 			int[] values = composition.getIntVals();
-			for (int i = 0; i < keys.length; i++)
-			{
+			for (int i = 0; i < keys.length; i++) {
 				pairs.put(keys[i], values[i]);
 			}
 		}

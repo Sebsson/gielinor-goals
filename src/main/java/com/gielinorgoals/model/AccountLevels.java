@@ -33,17 +33,13 @@ import net.runelite.client.util.QuantityFormatter;
  * nivåer (max 99, inte virtuella och inte boostade). Gränserna räknas från
  * {@link Skill}, så att de stämmer även när spelet får fler skills.
  */
-public final class AccountLevels
-{
+public final class AccountLevels {
 	static final List<Skill> SKILLS;
 
-	static
-	{
+	static {
 		List<Skill> skills = new ArrayList<>();
-		for (Skill skill : Skill.values())
-		{
-			if (isRealSkill(skill))
-			{
+		for (Skill skill : Skill.values()) {
+			if (isRealSkill(skill)) {
 				skills.add(skill);
 			}
 		}
@@ -56,25 +52,21 @@ public final class AccountLevels
 	static final int MIN_COMBAT_LEVEL = 3;
 	static final int MAX_COMBAT_LEVEL = Experience.MAX_COMBAT_LEVEL;
 
-	private AccountLevels()
-	{
+	private AccountLevels() {
 	}
 
 	// Skill.OVERALL är markerad som deprecated men måste ändå uteslutas här.
 	@SuppressWarnings("deprecation")
-	private static boolean isRealSkill(Skill skill)
-	{
+	private static boolean isRealSkill(Skill skill) {
 		return skill != Skill.OVERALL;
 	}
 
 	/**
 	 * @return riktig nivå (1–99), eller -1 om skillens XP inte är känd
 	 */
-	public static int realLevel(GameData data, Skill skill)
-	{
+	public static int realLevel(GameData data, Skill skill) {
 		long xp = data.getXp(skill);
-		if (xp < 0)
-		{
+		if (xp < 0) {
 			return -1;
 		}
 		return Math.min(Experience.MAX_REAL_LEVEL, Experience.getLevelForXp((int) Math.min(xp, Experience.MAX_SKILL_XP)));
@@ -83,14 +75,11 @@ public final class AccountLevels
 	/**
 	 * @return total level, eller -1 om någon skill inte är känd än
 	 */
-	static int totalLevel(GameData data)
-	{
+	static int totalLevel(GameData data) {
 		int total = 0;
-		for (Skill skill : SKILLS)
-		{
+		for (Skill skill : SKILLS) {
 			int level = realLevel(data, skill);
-			if (level < 0)
-			{
+			if (level < 0) {
 				return -1;
 			}
 			total += level;
@@ -101,8 +90,7 @@ public final class AccountLevels
 	/**
 	 * @return combat level, eller -1 om någon av combat-skillerna inte är känd än
 	 */
-	static int combatLevel(GameData data)
-	{
+	static int combatLevel(GameData data) {
 		int attack = realLevel(data, Skill.ATTACK);
 		int strength = realLevel(data, Skill.STRENGTH);
 		int defence = realLevel(data, Skill.DEFENCE);
@@ -110,8 +98,7 @@ public final class AccountLevels
 		int magic = realLevel(data, Skill.MAGIC);
 		int ranged = realLevel(data, Skill.RANGED);
 		int prayer = realLevel(data, Skill.PRAYER);
-		if (attack < 0 || strength < 0 || defence < 0 || hitpoints < 0 || magic < 0 || ranged < 0 || prayer < 0)
-		{
+		if (attack < 0 || strength < 0 || defence < 0 || hitpoints < 0 || magic < 0 || ranged < 0 || prayer < 0) {
 			return -1;
 		}
 		return Experience.getCombatLevel(attack, strength, defence, hitpoints, magic, ranged, prayer);
@@ -120,8 +107,7 @@ public final class AccountLevels
 	/**
 	 * Progress "nuvarande/mål", klar när nuvarande når målet.
 	 */
-	static GoalProgress progress(long current, long target)
-	{
+	static GoalProgress progress(long current, long target) {
 		String label = QuantityFormatter.formatNumber(current) + "/" + QuantityFormatter.formatNumber(target);
 		return new GoalProgress(current, target, current >= target, label);
 	}
@@ -129,12 +115,10 @@ public final class AccountLevels
 	/**
 	 * Hover-text, t.ex. "Total level 1,234 / 1,500" och "266 levels left".
 	 */
-	static String describe(String prefix, GoalProgress progress, String singular, String plural)
-	{
+	static String describe(String prefix, GoalProgress progress, String singular, String plural) {
 		String numbers = prefix + QuantityFormatter.formatNumber(progress.getCurrent()) + " / "
 			+ QuantityFormatter.formatNumber(progress.getTarget());
-		if (progress.isComplete())
-		{
+		if (progress.isComplete()) {
 			return numbers + "\nDone";
 		}
 		long left = progress.getTarget() - progress.getCurrent();

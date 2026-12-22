@@ -43,51 +43,42 @@ import lombok.Value;
  * t.ex. en bronze defender när dragon defendern är klar. Det och aggregaten upprepas tills
  * inget mer ändras, så att kedjor av sådana mål klaras i en och samma utvärdering.
  */
-public final class GoalEvaluator
-{
+public final class GoalEvaluator {
 	@Value
-	public static class Result
-	{
+	public static class Result {
 		// Progress per mål-id, bara för mål med krav och känd data.
 		Map<String, GoalProgress> progress;
 		// Mål som bockades av i just den här utvärderingen.
 		List<Goal> newlyCompleted;
 	}
 
-	private GoalEvaluator()
-	{
+	private GoalEvaluator() {
 	}
 
-	public static Result evaluate(GoalTree tree, GameData data, long now)
-	{
+	public static Result evaluate(GoalTree tree, GameData data, long now) {
 		return evaluate(tree, data, now, Goal::getTemplateNodeKey);
 	}
 
 	/**
 	 * @param keyOf målets nyckel som {@code doneWhen} jämförs med, t.ex. "item:12954"
 	 */
-	public static Result evaluate(GoalTree tree, GameData data, long now, Function<Goal, String> keyOf)
-	{
+	public static Result evaluate(GoalTree tree, GameData data, long now, Function<Goal, String> keyOf) {
 		Map<String, GoalProgress> progress = new HashMap<>();
 		List<Goal> newlyCompleted = new ArrayList<>();
 
-		tree.forEach(goal ->
-		{
+		tree.forEach(goal -> {
 			Requirement requirement = goal.getRequirement();
-			if (requirement == null)
-			{
+			if (requirement == null) {
 				return;
 			}
 
 			GoalProgress goalProgress = requirement.progress(data);
-			if (goalProgress == null)
-			{
+			if (goalProgress == null) {
 				return;
 			}
 
 			progress.put(goal.getId(), goalProgress);
-			if (goalProgress.isComplete() && !goal.isCompleted())
-			{
+			if (goalProgress.isComplete() && !goal.isCompleted()) {
 				goal.markCompleted(true, now);
 				newlyCompleted.add(goal);
 			}
@@ -98,8 +89,7 @@ public final class GoalEvaluator
 		List<Goal> order = childrenFirst(tree);
 		// Varje varv bockar av minst ett mål, så det tar slut senast när alla är klara.
 		boolean changed = true;
-		while (changed)
-		{
+		while (changed) {
 			changed = completeImplied(order, now, keyOf, newlyCompleted, data);
 			changed |= completeAggregates(tree, order, now, progress, fromRequirement, newlyCompleted);
 		}
@@ -109,35 +99,26 @@ public final class GoalEvaluator
 
 	// Mål som bockas av för att ett annat mål de nämner i doneWhen är klart.
 	private static boolean completeImplied(List<Goal> goals, long now, Function<Goal, String> keyOf,
-		List<Goal> newlyCompleted, GameData data)
-	{
+		List<Goal> newlyCompleted, GameData data) {
 		Set<String> doneKeys = new HashSet<>();
 		boolean anyWaiting = false;
-		for (Goal goal : goals)
-		{
-			if (goal.isCompleted())
-			{
+		for (Goal goal : goals) {
+			if (goal.isCompleted()) {
 				String key = keyOf.apply(goal);
-				if (key != null)
-				{
+				if (key != null) {
 					doneKeys.add(key);
 				}
-			}
-			else if (goal.getDoneWhen() != null && !goal.getDoneWhen().isEmpty())
-			{
+			} else if (goal.getDoneWhen() != null && !goal.getDoneWhen().isEmpty()) {
 				anyWaiting = true;
 			}
 		}
-		if (!anyWaiting)
-		{
+		if (!anyWaiting) {
 			return false;
 		}
 
 		boolean changed = false;
-		for (Goal goal : goals)
-		{
-			if (!goal.isCompleted() && implied(goal, doneKeys, data))
-			{
+		for (Goal goal : goals) {
+			if (!goal.isCompleted() && implied(goal, doneKeys, data)) {
 				goal.markCompleted(true, now);
 				newlyCompleted.add(goal);
 				changed = true;
@@ -147,21 +128,16 @@ public final class GoalEvaluator
 	}
 
 	// Klart via doneWhen: någon nyckel, eller med doneWhenAll alla, är klar som mål eller i spelet.
-	private static boolean implied(Goal goal, Set<String> doneKeys, GameData data)
-	{
+	private static boolean implied(Goal goal, Set<String> doneKeys, GameData data) {
 		List<String> keys = goal.getDoneWhen();
-		if (keys == null || keys.isEmpty())
-		{
+		if (keys == null || keys.isEmpty()) {
 			return false;
 		}
-		if (!Boolean.TRUE.equals(goal.getDoneWhenAll()))
-		{
+		if (!Boolean.TRUE.equals(goal.getDoneWhenAll())) {
 			return impliedBy(keys, doneKeys) || metInGame(keys, data);
 		}
-		for (String key : keys)
-		{
-			if (!doneKeys.contains(key) && !metInGame(List.of(key), data))
-			{
+		for (String key : keys) {
+			if (!doneKeys.contains(key) && !metInGame(List.of(key), data)) {
 				return false;
 			}
 		}
@@ -171,16 +147,12 @@ public final class GoalEvaluator
 	/**
 	 * Som {@link #metInGame(List, GameData)}, men med {@code all} måste varje nyckel vara uppfylld.
 	 */
-	public static boolean metInGame(@Nullable List<String> doneWhen, boolean all, GameData data)
-	{
-		if (!all || doneWhen == null || doneWhen.isEmpty())
-		{
+	public static boolean metInGame(@Nullable List<String> doneWhen, boolean all, GameData data) {
+		if (!all || doneWhen == null || doneWhen.isEmpty()) {
 			return metInGame(doneWhen, data);
 		}
-		for (String key : doneWhen)
-		{
-			if (!metInGame(List.of(key), data))
-			{
+		for (String key : doneWhen) {
+			if (!metInGame(List.of(key), data)) {
 				return false;
 			}
 		}
@@ -191,20 +163,15 @@ public final class GoalEvaluator
 	 * Om någon av nycklarna redan är uppfylld i spelet, t.ex. "quest:47" när Fairytale II är klart,
 	 * även om det inte finns något mål med den nyckeln.
 	 */
-	public static boolean metInGame(@Nullable List<String> doneWhen, GameData data)
-	{
-		if (doneWhen == null)
-		{
+	public static boolean metInGame(@Nullable List<String> doneWhen, GameData data) {
+		if (doneWhen == null) {
 			return false;
 		}
-		for (String key : doneWhen)
-		{
+		for (String key : doneWhen) {
 			Requirement requirement = KeyRequirements.parse(key);
-			if (requirement != null)
-			{
+			if (requirement != null) {
 				GoalProgress progress = requirement.progress(data);
-				if (progress != null && progress.isComplete())
-				{
+				if (progress != null && progress.isComplete()) {
 					return true;
 				}
 			}
@@ -212,16 +179,12 @@ public final class GoalEvaluator
 		return false;
 	}
 
-	private static boolean impliedBy(@Nullable List<String> doneWhen, Set<String> doneKeys)
-	{
-		if (doneWhen == null)
-		{
+	private static boolean impliedBy(@Nullable List<String> doneWhen, Set<String> doneKeys) {
+		if (doneWhen == null) {
 			return false;
 		}
-		for (String key : doneWhen)
-		{
-			if (doneKeys.contains(key))
-			{
+		for (String key : doneWhen) {
+			if (doneKeys.contains(key)) {
 				return true;
 			}
 		}
@@ -229,29 +192,22 @@ public final class GoalEvaluator
 	}
 
 	private static boolean completeAggregates(GoalTree tree, List<Goal> order, long now,
-		Map<String, GoalProgress> progress, Set<String> fromRequirement, List<Goal> newlyCompleted)
-	{
+		Map<String, GoalProgress> progress, Set<String> fromRequirement, List<Goal> newlyCompleted) {
 		boolean changed = false;
-		for (Goal goal : order)
-		{
-			if (!goal.isAggregate())
-			{
+		for (Goal goal : order) {
+			if (!goal.isAggregate()) {
 				continue;
 			}
 
 			GoalProgress counter = aggregateProgress(tree, goal);
-			if (goal.getRequirement() == null)
-			{
+			if (goal.getRequirement() == null) {
 				progress.put(goal.getId(), counter);
-				if (counter.isComplete() && !goal.isCompleted())
-				{
+				if (counter.isComplete() && !goal.isCompleted()) {
 					goal.markCompleted(true, now);
 					newlyCompleted.add(goal);
 					changed = true;
 				}
-			}
-			else if (!fromRequirement.contains(goal.getId()))
-			{
+			} else if (!fromRequirement.contains(goal.getId())) {
 				// Med eget krav styr kravet när målet är klart; räknaren visas bara.
 				progress.put(goal.getId(), counter);
 			}
@@ -260,25 +216,20 @@ public final class GoalEvaluator
 	}
 
 	// Postordning: varje mål kommer efter alla sina delmål, även delade delmål i en DAG.
-	private static List<Goal> childrenFirst(GoalTree tree)
-	{
+	private static List<Goal> childrenFirst(GoalTree tree) {
 		List<Goal> order = new ArrayList<>();
 		Set<String> visited = new HashSet<>();
-		for (Goal root : tree.getRoots())
-		{
+		for (Goal root : tree.getRoots()) {
 			postOrder(tree, root, visited, order);
 		}
 		return order;
 	}
 
-	private static void postOrder(GoalTree tree, Goal goal, Set<String> visited, List<Goal> order)
-	{
-		if (!visited.add(goal.getId()))
-		{
+	private static void postOrder(GoalTree tree, Goal goal, Set<String> visited, List<Goal> order) {
+		if (!visited.add(goal.getId())) {
 			return;
 		}
-		for (Goal child : tree.getChildren(goal))
-		{
+		for (Goal child : tree.getChildren(goal)) {
 			postOrder(tree, child, visited, order);
 		}
 		order.add(goal);
@@ -288,14 +239,11 @@ public final class GoalEvaluator
 	 * Hur många av målets direkta delmål som är klara, t.ex. "142/170". Ett aggregat utan
 	 * delmål är aldrig klart, så att ett tomt mål inte bockas av direkt.
 	 */
-	public static GoalProgress aggregateProgress(GoalTree tree, Goal goal)
-	{
+	public static GoalProgress aggregateProgress(GoalTree tree, Goal goal) {
 		List<Goal> children = tree.getChildren(goal);
 		int done = 0;
-		for (Goal child : children)
-		{
-			if (child.isCompleted())
-			{
+		for (Goal child : children) {
+			if (child.isCompleted()) {
 				done++;
 			}
 		}

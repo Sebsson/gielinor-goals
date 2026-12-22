@@ -32,8 +32,7 @@ import lombok.*;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class QuestPointsRequirement extends Requirement
-{
+public class QuestPointsRequirement extends Requirement {
 	public static final int MIN = 1;
 	// Spelet har drygt 300 quest points i dag; gränsen lämnar gott om plats för nya quests.
 	public static final int MAX = 500;
@@ -41,49 +40,41 @@ public class QuestPointsRequirement extends Requirement
 	private int target;
 
 	// För Gson.
-	QuestPointsRequirement()
-	{
+	QuestPointsRequirement() {
 	}
 
-	public QuestPointsRequirement(int target)
-	{
-		if (target < MIN || target > MAX)
-		{
+	public QuestPointsRequirement(int target) {
+		if (target < MIN || target > MAX) {
 			throw new IllegalArgumentException("Quest points must be between " + MIN + " and " + MAX);
 		}
 		this.target = target;
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.QUEST_POINTS;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		return target + " quest points";
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return target >= MIN && target <= MAX;
 	}
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		// Okänd data ger okänd progress, så att målet aldrig bockas av på saknad data.
 		int current = data.getQuestPoints();
 		return current < 0 ? null : AccountLevels.progress(current, target);
 	}
 
 	@Override
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		return AccountLevels.describe("Quest points ", progress, "quest point", "quest points");
 	}
 }

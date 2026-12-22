@@ -36,8 +36,7 @@ import net.runelite.api.*;
  * sådant som redan är klart. Implementerar GameData så att kravens egen logik avgör
  * vad som räknas som klart.
  */
-public final class CompletionStatus implements GameData
-{
+public final class CompletionStatus implements GameData {
 	public static final CompletionStatus UNKNOWN = new CompletionStatus(false,
 		Collections.emptyMap(), Collections.emptyMap(), new int[0]);
 
@@ -51,8 +50,7 @@ public final class CompletionStatus implements GameData
 	private final int[] caVarps;
 
 	public CompletionStatus(boolean known, Map<Integer, QuestState> quests, Map<Integer, Integer> varbits,
-		int[] caVarps)
-	{
+		int[] caVarps) {
 		this.known = known;
 		this.quests = Collections.unmodifiableMap(quests);
 		this.varbits = Collections.unmodifiableMap(varbits);
@@ -62,10 +60,8 @@ public final class CompletionStatus implements GameData
 	/**
 	 * @return true om kravet redan är uppfyllt enligt spelet
 	 */
-	public boolean isAlreadyComplete(Requirement requirement)
-	{
-		if (!known)
-		{
+	public boolean isAlreadyComplete(Requirement requirement) {
+		if (!known) {
 			return false;
 		}
 		GoalProgress progress = requirement.progress(this);
@@ -73,30 +69,25 @@ public final class CompletionStatus implements GameData
 	}
 
 	@Override
-	public long getXp(Skill skill)
-	{
+	public long getXp(Skill skill) {
 		return -1;
 	}
 
 	@Nullable
 	@Override
-	public QuestState getQuestState(int questId)
-	{
+	public QuestState getQuestState(int questId) {
 		return quests.get(questId);
 	}
 
 	@Override
-	public int getVarbit(int varbitId)
-	{
+	public int getVarbit(int varbitId) {
 		return varbits.getOrDefault(varbitId, -1);
 	}
 
 	@Nullable
 	@Override
-	public Boolean isCombatAchievementComplete(int taskId)
-	{
-		if (!known)
-		{
+	public Boolean isCombatAchievementComplete(int taskId) {
+		if (!known) {
 			return null;
 		}
 		return AchievementTracker.isTaskComplete(taskId,

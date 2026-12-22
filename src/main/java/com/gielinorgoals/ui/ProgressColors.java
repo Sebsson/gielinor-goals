@@ -30,20 +30,15 @@ import java.awt.Color;
  * Färgskalan för progress, delad mellan overlayen och panelens räknarmål:
  * vitt, sedan gult från 40 % och grönt från 75 %.
  */
-final class ProgressColors
-{
-	private ProgressColors()
-	{
+final class ProgressColors {
+	private ProgressColors() {
 	}
 
-	static Color forFraction(double fraction)
-	{
-		if (fraction >= 0.75)
-		{
+	static Color forFraction(double fraction) {
+		if (fraction >= 0.75) {
 			return Color.GREEN;
 		}
-		if (fraction >= 0.4)
-		{
+		if (fraction >= 0.4) {
 			return Color.YELLOW;
 		}
 		return Color.WHITE;

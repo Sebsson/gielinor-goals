@@ -32,35 +32,28 @@ import net.runelite.api.Skill;
  * direkt från spelläget även när det inte finns något mål med nyckeln, t.ex. "quest:47" för
  * ett quest som redan är klart.
  */
-public final class KeyRequirements
-{
-	private KeyRequirements()
-	{
+public final class KeyRequirements {
+	private KeyRequirements() {
 	}
 
 	/**
 	 * @return kravet, eller null för nycklar som inte går att läsa ur spelet (t.ex. "group:...")
 	 */
 	@Nullable
-	public static Requirement parse(@Nullable String key)
-	{
-		if (key == null)
-		{
+	public static Requirement parse(@Nullable String key) {
+		if (key == null) {
 			return null;
 		}
 		String[] parts = key.split(":");
-		try
-		{
-			switch (parts[0])
-			{
+		try {
+			switch (parts[0]) {
 				case "quest":
 					return parts.length == 2 ? new QuestRequirement(Integer.parseInt(parts[1]), "") : null;
 				case "diary":
 					return parts.length == 3 ? new DiaryRequirement(DiaryArea.valueOf(parts[1]), DiaryTier.valueOf(parts[2]))
 						: null;
 				case "item":
-					if (parts.length == 2 || parts.length == 3)
-					{
+					if (parts.length == 2 || parts.length == 3) {
 						long quantity = parts.length == 3 ? Long.parseLong(parts[2]) : 1;
 						// Med varianter, så att t.ex. en laddad version också räknas.
 						return new ItemRequirement(Integer.parseInt(parts[1]), "", quantity, true);
@@ -74,9 +67,7 @@ public final class KeyRequirements
 				default:
 					return null;
 			}
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			return null;
 		}
 	}

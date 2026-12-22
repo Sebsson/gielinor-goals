@@ -34,39 +34,32 @@ import net.runelite.api.Skill;
  * Används bara på klienttråden.
  */
 @Getter
-public class KnownProgress
-{
+public class KnownProgress {
 	/**
 	 * Saker som är klara eller inte, per id. Ett klart id blir aldrig ej klart igen.
 	 */
-	public static class Flags
-	{
+	public static class Flags {
 		private final Set<Integer> open = new TreeSet<>();
 		private final Set<Integer> done = new TreeSet<>();
 
-		public Flags()
-		{
+		public Flags() {
 		}
 
-		public Flags(Collection<Integer> open, Collection<Integer> done)
-		{
+		public Flags(Collection<Integer> open, Collection<Integer> done) {
 			this.done.addAll(done);
 			this.open.addAll(open);
 			this.open.removeAll(done);
 		}
 
-		public Set<Integer> getOpen()
-		{
+		public Set<Integer> getOpen() {
 			return Collections.unmodifiableSet(open);
 		}
 
-		public Set<Integer> getDone()
-		{
+		public Set<Integer> getDone() {
 			return Collections.unmodifiableSet(done);
 		}
 
-		public boolean isEmpty()
-		{
+		public boolean isEmpty() {
 			return open.isEmpty() && done.isEmpty();
 		}
 
@@ -74,23 +67,18 @@ public class KnownProgress
 		 * @param reading id → klart; id:n som saknas är okända och ändras inte
 		 * @return de som var kända som ej klara och nu är klara
 		 */
-		public Set<Integer> update(Map<Integer, Boolean> reading)
-		{
+		public Set<Integer> update(Map<Integer, Boolean> reading) {
 			Set<Integer> completed = new TreeSet<>();
-			reading.forEach((id, complete) ->
-			{
-				if (done.contains(id))
-				{
+			reading.forEach((id, complete) -> {
+				if (done.contains(id)) {
 					return;
 				}
-				if (!complete)
-				{
+				if (!complete) {
 					open.add(id);
 					return;
 				}
 				done.add(id);
-				if (open.remove(id))
-				{
+				if (open.remove(id)) {
 					completed.add(id);
 				}
 			});
@@ -111,14 +99,12 @@ public class KnownProgress
 	@Setter
 	private long lastLowStatLogin;
 
-	public KnownProgress()
-	{
+	public KnownProgress() {
 		this(new Flags(), new Flags(), new Flags(), Collections.emptyMap(), Collections.emptySet());
 	}
 
 	public KnownProgress(Flags quests, Flags diaries, Flags combatTiers, Map<Skill, Integer> levels,
-		Collection<Integer> missingLogItems)
-	{
+		Collection<Integer> missingLogItems) {
 		this.quests = quests;
 		this.diaries = diaries;
 		this.combatTiers = combatTiers;

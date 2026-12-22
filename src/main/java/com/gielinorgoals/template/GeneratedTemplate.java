@@ -32,8 +32,7 @@ import lombok.Getter;
  * Bygget får alltid både siffror och val, även för templates som bara har det ena.
  */
 @Getter
-public abstract class GeneratedTemplate implements GoalTemplate
-{
+public abstract class GeneratedTemplate implements GoalTemplate {
 	private final String id;
 	private final String name;
 	private final String description;
@@ -42,8 +41,7 @@ public abstract class GeneratedTemplate implements GoalTemplate
 	private final List<TemplateParameter> parameters;
 
 	GeneratedTemplate(String id, String name, String description, String category, List<String> tags,
-		TemplateParameter... parameters)
-	{
+		TemplateParameter... parameters) {
 		this.id = id;
 		this.name = name;
 		this.description = description;
@@ -53,8 +51,7 @@ public abstract class GeneratedTemplate implements GoalTemplate
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
+	public TemplateNode build(Map<String, Integer> parameters) {
 		return build(parameters, Map.of());
 	}
 

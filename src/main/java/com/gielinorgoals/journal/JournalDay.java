@@ -33,8 +33,7 @@ import lombok.Value;
  * Allt som hör till en dag, i tidsordning.
  */
 @Value
-public class JournalDay
-{
+public class JournalDay {
 	// null för det som saknar datum.
 	@Nullable
 	LocalDate date;

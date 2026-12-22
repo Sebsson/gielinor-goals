@@ -38,18 +38,15 @@ import net.runelite.client.util.Filepath;
  * Inget skickas någonstans; delningen sker bara via urklipp eller fil.
  */
 @Slf4j
-final class ShareDialog
-{
+final class ShareDialog {
 	static final String FILE_EXTENSION = "txt";
 	// Längre strängar visas förkortade; urklippet och filen får alltid hela.
 	private static final int SHOWN_CHARS = 20_000;
 
-	private ShareDialog()
-	{
+	private ShareDialog() {
 	}
 
-	static void show(Component owner, String title, String what, String share, String fileName)
-	{
+	static void show(Component owner, String title, String what, String share, String fileName) {
 		copyToClipboard(share);
 		JTextArea area = new JTextArea(share.length() > SHOWN_CHARS ? share.substring(0, SHOWN_CHARS) + "..." : share);
 		area.setEditable(false);
@@ -68,19 +65,16 @@ final class ShareDialog
 		Object[] options = {"Save as file...", "Close"};
 		int choice = JOptionPane.showOptionDialog(owner, content, title, JOptionPane.DEFAULT_OPTION,
 			JOptionPane.PLAIN_MESSAGE, null, options, options[1]);
-		if (choice == 0)
-		{
+		if (choice == 0) {
 			saveToFile(owner, share, fileName);
 		}
 	}
 
-	static void copyToClipboard(String text)
-	{
+	static void copyToClipboard(String text) {
 		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
 	}
 
-	private static void saveToFile(Component owner, String share, String fileName)
-	{
+	private static void saveToFile(Component owner, String share, String fileName) {
 		List<Filepath> chosen = new Filepath.Chooser()
 			.setIsSave()
 			.setAcceptsFiles()
@@ -89,17 +83,13 @@ final class ShareDialog
 			.setDefaultExtension(FILE_EXTENSION)
 			.setFileName(safeFileName(fileName))
 			.showDialog(owner);
-		if (chosen.isEmpty())
-		{
+		if (chosen.isEmpty()) {
 			return;
 		}
-		try
-		{
+		try {
 			chosen.get(0).write(share);
 			Dialogs.info(owner, "Saved " + chosen.get(0).getFileName() + ".", "Gielinor Goals");
-		}
-		catch (IOException e)
-		{
+		} catch (IOException e) {
 			log.warn("Could not save the share string", e);
 			Dialogs.warn(owner, "Could not save the file: " + e.getMessage(), "Gielinor Goals");
 		}
@@ -108,11 +98,9 @@ final class ShareDialog
 	/**
 	 * Ett filnamn med bara bokstäver, siffror och bindestreck, t.ex. "gielinor-goals-raid-prep.txt".
 	 */
-	static String safeFileName(String name)
-	{
+	static String safeFileName(String name) {
 		String slug = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
-		if (slug.length() > 40)
-		{
+		if (slug.length() > 40) {
 			slug = slug.substring(0, 40).replaceAll("-+$", "");
 		}
 		return "gielinor-goals" + (slug.isEmpty() ? "" : "-" + slug) + "." + FILE_EXTENSION;

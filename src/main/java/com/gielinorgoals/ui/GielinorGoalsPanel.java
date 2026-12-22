@@ -46,8 +46,7 @@ import net.runelite.client.ui.components.materialtabs.*;
  * nu) och Completed (loggen över klara mål). Trädet byggs om vid varje ändring, vilket är enkelt och räcker gott
  * för några hundra mål; Completed-fliken bygger bara om när målen faktiskt ändrats.
  */
-public class GielinorGoalsPanel extends PluginPanel
-{
+public class GielinorGoalsPanel extends PluginPanel {
 	private final GoalManager goalManager;
 	private final GielinorGoalsConfig config;
 	private final ConfigManager configManager;
@@ -65,12 +64,10 @@ public class GielinorGoalsPanel extends PluginPanel
 	private final JButton mapButton = new JButton("Map");
 	// Sätts av pluginet, som äger kartfönstret.
 	@Setter
-	private Runnable openMap = () ->
-	{
+	private Runnable openMap = () -> {
 	};
 	@Setter
-	private Runnable openJournal = () ->
-	{
+	private Runnable openJournal = () -> {
 	};
 	// Vad listan senast byggdes för. Är det oförändrat har bara spelläget ändrats (t.ex. XP),
 	// och då uppdateras raderna i stället för att byggas om.
@@ -78,15 +75,12 @@ public class GielinorGoalsPanel extends PluginPanel
 	private List<Object> builtFor;
 	private final JLabel statusLabel = new JLabel();
 	private final JLabel bankLabel = new JLabel();
-	private final JPanel listPanel = new JPanel(new DynamicGridLayout(0, 1, 0, 2))
-	{
+	private final JPanel listPanel = new JPanel(new DynamicGridLayout(0, 1, 0, 2)) {
 		@Override
-		protected void paintChildren(Graphics g)
-		{
+		protected void paintChildren(Graphics g) {
 			super.paintChildren(g);
 			// Linjen för var en dragen rad hamnar ritas ovanpå raderna.
-			if (rowDrag != null)
-			{
+			if (rowDrag != null) {
 				rowDrag.paint(g);
 			}
 		}
@@ -110,8 +104,7 @@ public class GielinorGoalsPanel extends PluginPanel
 
 	@Inject
 	GielinorGoalsPanel(GoalManager goalManager, GielinorGoalsConfig config, ConfigManager configManager,
-		DialogServices services, TemplateCatalog templateCatalog, ReadyGoalsSource readyGoals)
-	{
+		DialogServices services, TemplateCatalog templateCatalog, ReadyGoalsSource readyGoals) {
 		super(false);
 		this.readyGoals = readyGoals;
 		this.templateCatalog = templateCatalog;
@@ -140,21 +133,18 @@ public class GielinorGoalsPanel extends PluginPanel
 		activeTab = new MaterialTab("Active", tabGroup, activeContent);
 		readyTabButton = new MaterialTab("Ready", tabGroup, readyTab);
 		readyTabButton.setToolTipText("Goals you can do right now");
-		readyTabButton.setOnSelectEvent(() ->
-		{
+		readyTabButton.setOnSelectEvent(() -> {
 			highlightId = null;
 			readyTab.refresh();
 			return true;
 		});
 		completedTabButton = new MaterialTab("Completed", tabGroup, completedTab);
-		completedTabButton.setOnSelectEvent(() ->
-		{
+		completedTabButton.setOnSelectEvent(() -> {
 			highlightId = null;
 			completedTab.refresh();
 			return true;
 		});
-		for (MaterialTab tab : List.of(activeTab, readyTabButton, completedTabButton))
-		{
+		for (MaterialTab tab : List.of(activeTab, readyTabButton, completedTabButton)) {
 			tab.setFont(FontManager.getRunescapeSmallFont());
 		}
 		tabGroup.addTab(activeTab);
@@ -173,8 +163,7 @@ public class GielinorGoalsPanel extends PluginPanel
 		rebuild();
 	}
 
-	private JPanel buildHeader()
-	{
+	private JPanel buildHeader() {
 		JLabel title = new JLabel("Gielinor Goals");
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(ColorScheme.BRAND_ORANGE);
@@ -230,8 +219,7 @@ public class GielinorGoalsPanel extends PluginPanel
 	}
 
 	// Panelmenyn: import och export av mål.
-	private void showMoreMenu()
-	{
+	private void showMoreMenu() {
 		boolean editable = goalManager.isEditable();
 		JPopupMenu menu = new JPopupMenu();
 		JMenuItem importItem = new JMenuItem("Import...");
@@ -247,8 +235,7 @@ public class GielinorGoalsPanel extends PluginPanel
 		menu.show(moreButton, 0, moreButton.getHeight());
 	}
 
-	private JPanel buildActiveControls()
-	{
+	private JPanel buildActiveControls() {
 		hideCompletedBox.setOpaque(false);
 		hideCompletedBox.setFocusPainted(false);
 		hideCompletedBox.addActionListener(e -> configManager.setConfiguration(
@@ -282,11 +269,9 @@ public class GielinorGoalsPanel extends PluginPanel
 	/**
 	 * Byter till Active-fliken och markerar målet, med förfäderna utfällda.
 	 */
-	private void showInTree(String goalId)
-	{
+	private void showInTree(String goalId) {
 		Goal goal = goalManager.getTree().find(goalId);
-		if (config.hideCompleted() && goal != null && goal.isCompleted())
-		{
+		if (config.hideCompleted() && goal != null && goal.isCompleted()) {
 			Dialogs.info(this,
 				"Completed goals are hidden in the tree. Untick \"Hide completed\" to see this goal there.",
 				"Show in tree");
@@ -301,8 +286,7 @@ public class GielinorGoalsPanel extends PluginPanel
 		rebuild();
 	}
 
-	private JScrollPane buildList()
-	{
+	private JScrollPane buildList() {
 		listPanel.setOpaque(false);
 		rowDrag = new RowDragController(listPanel, goalManager, this::afterDrag);
 
@@ -320,50 +304,42 @@ public class GielinorGoalsPanel extends PluginPanel
 	}
 
 	// Ombyggnaden som väntade medan en rad drogs.
-	private void afterDrag()
-	{
-		if (rebuildAfterDrag)
-		{
+	private void afterDrag() {
+		if (rebuildAfterDrag) {
 			rebuildAfterDrag = false;
 			rebuild();
 		}
 	}
 
-	private void addRootGoal()
-	{
+	private void addRootGoal() {
 		goalManager.addGoal(null, newGoalField.getText(), null, null);
 		newGoalField.setText("");
 		newGoalField.requestFocusInWindow();
 	}
 
-	private void openNewGoalDialog()
-	{
+	private void openNewGoalDialog() {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
 		// Text som redan skrivits i fältet följer med som titel.
 		GoalEditDialog.Result result = GoalEditDialog.show(this, services, "New goal", null,
 			newGoalField.getText().trim(), null, null, false);
-		if (result != null && GoalActions.stillSameProfile(this, guard))
-		{
+		if (result != null && GoalActions.stillSameProfile(this, guard)) {
 			GoalEditDialog.addGoal(goalManager, services, null, result);
 			newGoalField.setText("");
 		}
 	}
 
-	private void openTemplateDialog()
-	{
+	private void openTemplateDialog() {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
 		TemplateNode template = TemplateDialog.show(this, templateCatalog::getTemplates, services.getCustomTemplates(),
 			services.getShareCodec(), goalManager.getTree(),
 			services::currentGameData, services.getIcons(), services.getQuestRequirements(),
 			services.getAccountStatus().isIronman(), services.getTemplateBuilder(), services.getCompletionLookup());
 		// Templaten planerades mot målen i den profil som var laddad när dialogen öppnades.
-		if (template == null || !GoalActions.stillSameProfile(this, guard))
-		{
+		if (template == null || !GoalActions.stillSameProfile(this, guard)) {
 			return;
 		}
 		TemplateInserter.Result result = goalManager.insertTemplate(template);
-		if (result != null)
-		{
+		if (result != null) {
 			// Den nya roten markeras och scrollas fram i trädet.
 			showInTree(result.getRoot().getId());
 		}
@@ -373,11 +349,9 @@ public class GielinorGoalsPanel extends PluginPanel
 	 * Bygger om listan från modellen, eller uppdaterar bara progressen om inget annat har
 	 * ändrats. Anropas på EDT.
 	 */
-	public void rebuild()
-	{
+	public void rebuild() {
 		// Raderna byts inte ut mitt i en dragning; ombyggnaden görs när den är slut.
-		if (rowDrag != null && rowDrag.isActive())
-		{
+		if (rowDrag != null && rowDrag.isActive()) {
 			rebuildAfterDrag = true;
 			return;
 		}
@@ -391,8 +365,7 @@ public class GielinorGoalsPanel extends PluginPanel
 		GoalTree tree = goalManager.getTree();
 		List<Object> key = Arrays.asList(goalManager.getRevision(), goalManager.getProfileKey(), editable,
 			config.hideCompleted(), highlightId, tree);
-		if (key.equals(builtFor) && !scrollToHighlight && updateRows())
-		{
+		if (key.equals(builtFor) && !scrollToHighlight && updateRows()) {
 			updateStatus(tree);
 			updateBankStatus(tree);
 			completedTab.refresh();
@@ -413,8 +386,7 @@ public class GielinorGoalsPanel extends PluginPanel
 		completedTab.refresh();
 		refreshReady();
 
-		if (scrollToHighlight && highlighted != null)
-		{
+		if (scrollToHighlight && highlighted != null) {
 			scrollToHighlight = false;
 			// Efter layouten, när raden har fått sin plats.
 			SwingUtilities.invokeLater(() -> listPanel.scrollRectToVisible(highlighted.getBounds()));
@@ -422,16 +394,13 @@ public class GielinorGoalsPanel extends PluginPanel
 	}
 
 	// Antalet i fliken hålls aktuellt; listan bara när den visas (en vald flik har en förälder).
-	private void refreshReady()
-	{
+	private void refreshReady() {
 		int count = readyGoals.get().getReady().size();
 		String text = count == 0 ? "Ready" : "Ready (" + count + ")";
-		if (!text.equals(readyTabButton.getText()))
-		{
+		if (!text.equals(readyTabButton.getText())) {
 			readyTabButton.setText(text);
 		}
-		if (readyTab.getParent() != null)
-		{
+		if (readyTab.getParent() != null) {
 			readyTab.refresh();
 		}
 	}
@@ -443,15 +412,11 @@ public class GielinorGoalsPanel extends PluginPanel
 	 * @return första raden för det markerade målet, om den lades till
 	 */
 	// Bara progressen på befintliga rader; false om någon rad behöver byggas om.
-	private boolean updateRows()
-	{
-		for (Component component : listPanel.getComponents())
-		{
-			if (component instanceof GoalRow)
-			{
+	private boolean updateRows() {
+		for (Component component : listPanel.getComponents()) {
+			if (component instanceof GoalRow) {
 				GoalRow row = (GoalRow) component;
-				if (!row.updateProgress(goalManager.getProgress(row.getGoalId())))
-				{
+				if (!row.updateProgress(goalManager.getProgress(row.getGoalId()))) {
 					return false;
 				}
 			}
@@ -460,13 +425,10 @@ public class GielinorGoalsPanel extends PluginPanel
 	}
 
 	// Alla mål → deras föräldrar i lagringsordning, en genomgång i stället för en per rad.
-	private static Map<String, List<Goal>> parentsOf(GoalTree tree)
-	{
+	private static Map<String, List<Goal>> parentsOf(GoalTree tree) {
 		Map<String, List<Goal>> parents = new HashMap<>();
-		for (Goal goal : tree.flatten())
-		{
-			for (String childId : goal.getChildIds())
-			{
+		for (Goal goal : tree.flatten()) {
+			for (String childId : goal.getChildIds()) {
 				parents.computeIfAbsent(childId, id -> new ArrayList<>()).add(goal);
 			}
 		}
@@ -476,13 +438,10 @@ public class GielinorGoalsPanel extends PluginPanel
 	@Nullable
 	private GoalRow addRows(GoalTree tree, List<Goal> goals, @Nullable String parentId,
 		@Nullable String grandparentId, @Nullable GoalRow parentRow, int depth, boolean editable,
-		Map<String, List<Goal>> parents)
-	{
+		Map<String, List<Goal>> parents) {
 		GoalRow highlighted = null;
-		for (Goal goal : goals)
-		{
-			if (config.hideCompleted() && goal.isCompleted())
-			{
+		for (Goal goal : goals) {
+			if (config.hideCompleted() && goal.isCompleted()) {
 				continue;
 			}
 
@@ -491,12 +450,10 @@ public class GielinorGoalsPanel extends PluginPanel
 				depth, tree, goalManager, services, editable, isHighlighted && highlighted == null,
 				parents.getOrDefault(goal.getId(), List.of()), rowDrag);
 			listPanel.add(row);
-			if (isHighlighted && highlighted == null)
-			{
+			if (isHighlighted && highlighted == null) {
 				highlighted = row;
 			}
-			if (goal.isExpanded())
-			{
+			if (goal.isExpanded()) {
 				GoalRow below = addRows(tree, tree.getChildren(goal), goal.getId(), parentId, row, depth + 1,
 					editable, parents);
 				highlighted = highlighted != null ? highlighted : below;
@@ -505,14 +462,11 @@ public class GielinorGoalsPanel extends PluginPanel
 		return highlighted;
 	}
 
-	private void updateSummary(GoalTree tree)
-	{
+	private void updateSummary(GoalTree tree) {
 		List<Goal> all = tree.flatten();
 		int done = 0;
-		for (Goal goal : all)
-		{
-			if (goal.isCompleted())
-			{
+		for (Goal goal : all) {
+			if (goal.isCompleted()) {
 				done++;
 			}
 		}
@@ -526,20 +480,16 @@ public class GielinorGoalsPanel extends PluginPanel
 	}
 
 	// Visas bara när det finns föremålsmål, eftersom banken då påverkar räkningen.
-	private void updateBankStatus(GoalTree tree)
-	{
+	private void updateBankStatus(GoalTree tree) {
 		boolean hasItemGoals = false;
-		for (Goal goal : tree.flatten())
-		{
-			if (goal.getRequirement() instanceof ItemRequirement)
-			{
+		for (Goal goal : tree.flatten()) {
+			if (goal.getRequirement() instanceof ItemRequirement) {
 				hasItemGoals = true;
 				break;
 			}
 		}
 
-		if (!hasItemGoals || !goalManager.hasGameData())
-		{
+		if (!hasItemGoals || !goalManager.hasGameData()) {
 			bankLabel.setVisible(false);
 			return;
 		}
@@ -552,47 +502,33 @@ public class GielinorGoalsPanel extends PluginPanel
 		bankLabel.setVisible(true);
 	}
 
-	static String formatAge(long millis)
-	{
+	static String formatAge(long millis) {
 		long minutes = Math.max(0, millis) / 60_000;
-		if (minutes < 1)
-		{
+		if (minutes < 1) {
 			return "just now";
 		}
-		if (minutes < 60)
-		{
+		if (minutes < 60) {
 			return minutes + (minutes == 1 ? " minute ago" : " minutes ago");
 		}
 		long hours = minutes / 60;
-		if (hours < 24)
-		{
+		if (hours < 24) {
 			return hours + (hours == 1 ? " hour ago" : " hours ago");
 		}
 		long days = hours / 24;
 		return days + (days == 1 ? " day ago" : " days ago");
 	}
 
-	private void updateStatus(GoalTree tree)
-	{
+	private void updateStatus(GoalTree tree) {
 		String text;
-		if (!goalManager.hasProfile())
-		{
+		if (!goalManager.hasProfile()) {
 			text = "Log in to see the goals for your account.";
-		}
-		else if (goalManager.getLoadStatus() == LoadResult.Status.NEWER_VERSION)
-		{
+		} else if (goalManager.getLoadStatus() == LoadResult.Status.NEWER_VERSION) {
 			text = "These goals were saved by a newer version of Gielinor Goals. Update the plugin to edit them.";
-		}
-		else if (goalManager.getLoadStatus() == LoadResult.Status.CORRUPT)
-		{
+		} else if (goalManager.getLoadStatus() == LoadResult.Status.CORRUPT) {
 			text = "Saved goals could not be read. A backup of the old data was kept.";
-		}
-		else if (tree.isEmpty())
-		{
+		} else if (tree.isEmpty()) {
 			text = "No goals yet. Use \"Add goal...\" for skills, items, quests, diaries and combat achievements, or quick add a note-style goal.";
-		}
-		else
-		{
+		} else {
 			text = "Tip: right-click a goal to add sub-goals, edit or reorder.";
 		}
 

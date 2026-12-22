@@ -34,14 +34,11 @@ import javax.annotation.Nullable;
  * befintligt mål med samma krav. Noder utan krav (grupper, manuella steg) får en nyckel
  * av sin titel. Nycklarna sparas på målen och får inte ändra format utan migrering.
  */
-public final class TemplateKeys
-{
-	private TemplateKeys()
-	{
+public final class TemplateKeys {
+	private TemplateKeys() {
 	}
 
-	public static String of(TemplateNode node)
-	{
+	public static String of(TemplateNode node) {
 		String key = of(node.getRequirement());
 		return key != null ? key : "group:" + node.getTitle().trim().toLowerCase(Locale.ROOT);
 	}
@@ -52,27 +49,21 @@ public final class TemplateKeys
 	 * @return nyckeln, eller null för ett manuellt mål som inte kom från en template
 	 */
 	@Nullable
-	public static String of(Goal goal)
-	{
-		if (goal.getTemplateNodeKey() != null)
-		{
+	public static String of(Goal goal) {
+		if (goal.getTemplateNodeKey() != null) {
 			return goal.getTemplateNodeKey();
 		}
 		return of(goal.getRequirement());
 	}
 
 	@Nullable
-	public static String of(@Nullable Requirement requirement)
-	{
-		if (requirement instanceof QuestRequirement)
-		{
+	public static String of(@Nullable Requirement requirement) {
+		if (requirement instanceof QuestRequirement) {
 			return "quest:" + ((QuestRequirement) requirement).getQuestId();
 		}
-		if (requirement instanceof SkillRequirement)
-		{
+		if (requirement instanceof SkillRequirement) {
 			SkillRequirement skill = (SkillRequirement) requirement;
-			switch (skill.getMode())
-			{
+			switch (skill.getMode()) {
 				case LEVEL:
 					return "skill:" + skill.getSkill().name() + ":" + skill.getTarget();
 				case XP:
@@ -81,47 +72,37 @@ public final class TemplateKeys
 					return "skillgain:" + skill.getSkill().name() + ":" + skill.getTarget();
 			}
 		}
-		if (requirement instanceof ItemRequirement)
-		{
+		if (requirement instanceof ItemRequirement) {
 			ItemRequirement item = (ItemRequirement) requirement;
 			return "item:" + item.getItemId() + (item.getQuantity() == 1 ? "" : ":" + item.getQuantity());
 		}
-		if (requirement instanceof DiaryRequirement)
-		{
+		if (requirement instanceof DiaryRequirement) {
 			DiaryRequirement diary = (DiaryRequirement) requirement;
 			return "diary:" + diary.getArea().name() + ":" + diary.getTier().name();
 		}
-		if (requirement instanceof CombatAchievementRequirement)
-		{
+		if (requirement instanceof CombatAchievementRequirement) {
 			return "ca:" + ((CombatAchievementRequirement) requirement).getTaskId();
 		}
-		if (requirement instanceof QuestPointsRequirement)
-		{
+		if (requirement instanceof QuestPointsRequirement) {
 			return "qp:" + ((QuestPointsRequirement) requirement).getTarget();
 		}
-		if (requirement instanceof TotalLevelRequirement)
-		{
+		if (requirement instanceof TotalLevelRequirement) {
 			return "total:" + ((TotalLevelRequirement) requirement).getTarget();
 		}
-		if (requirement instanceof CombatLevelRequirement)
-		{
+		if (requirement instanceof CombatLevelRequirement) {
 			return "combat:" + ((CombatLevelRequirement) requirement).getTarget();
 		}
-		if (requirement instanceof PointsRequirement)
-		{
+		if (requirement instanceof PointsRequirement) {
 			PointsRequirement points = (PointsRequirement) requirement;
 			return "points:" + points.getActivity().name() + ":" + points.getTarget();
 		}
-		if (requirement instanceof CollectionLogItemRequirement)
-		{
+		if (requirement instanceof CollectionLogItemRequirement) {
 			return "clog:" + ((CollectionLogItemRequirement) requirement).getItemId();
 		}
-		if (requirement instanceof CollectionLogCountRequirement)
-		{
+		if (requirement instanceof CollectionLogCountRequirement) {
 			return "clogcount:" + ((CollectionLogCountRequirement) requirement).getTarget();
 		}
-		if (requirement instanceof KillCountRequirement)
-		{
+		if (requirement instanceof KillCountRequirement) {
 			KillCountRequirement kc = (KillCountRequirement) requirement;
 			return "kc:" + kc.counterKey() + ":" + kc.getTarget();
 		}

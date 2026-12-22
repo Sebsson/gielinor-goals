@@ -37,8 +37,7 @@ import net.runelite.client.config.ConfigManager;
  * Ett eget fönster som minns plats och storlek. Det finns bara ett av varje: stängning döljer det
  * och pluginet disposar det vid avstängning. EDT.
  */
-abstract class SavedBoundsWindow extends JFrame
-{
+abstract class SavedBoundsWindow extends JFrame {
 	private static final int SAVE_DELAY_MS = 500;
 
 	private final ConfigManager configManager;
@@ -51,8 +50,7 @@ abstract class SavedBoundsWindow extends JFrame
 	 * @param savedBounds läser samma nyckel
 	 */
 	SavedBoundsWindow(String title, BufferedImage windowIcon, ConfigManager configManager, String boundsKey,
-		Supplier<String> savedBounds)
-	{
+		Supplier<String> savedBounds) {
 		super(title);
 		this.configManager = configManager;
 		this.boundsKey = boundsKey;
@@ -62,25 +60,20 @@ abstract class SavedBoundsWindow extends JFrame
 
 		saveTimer = new Timer(SAVE_DELAY_MS, e -> saveBounds());
 		saveTimer.setRepeats(false);
-		addComponentListener(new ComponentAdapter()
-		{
+		addComponentListener(new ComponentAdapter() {
 			@Override
-			public void componentMoved(ComponentEvent e)
-			{
+			public void componentMoved(ComponentEvent e) {
 				saveTimer.restart();
 			}
 
 			@Override
-			public void componentResized(ComponentEvent e)
-			{
+			public void componentResized(ComponentEvent e) {
 				saveTimer.restart();
 			}
 		});
-		addWindowListener(new WindowAdapter()
-		{
+		addWindowListener(new WindowAdapter() {
 			@Override
-			public void windowClosing(WindowEvent e)
-			{
+			public void windowClosing(WindowEvent e) {
 				saveBounds();
 				onHide();
 			}
@@ -90,18 +83,15 @@ abstract class SavedBoundsWindow extends JFrame
 	/**
 	 * Anropas när användaren stänger fönstret och när pluginet stängs av.
 	 */
-	void onHide()
-	{
+	void onHide() {
 	}
 
 	/**
 	 * Visar fönstret, eller tar fram det om det redan är öppet.
 	 */
-	void bringToFront()
-	{
+	void bringToFront() {
 		setVisible(true);
-		if (getExtendedState() == ICONIFIED)
-		{
+		if (getExtendedState() == ICONIFIED) {
 			setExtendedState(NORMAL);
 		}
 		toFront();
@@ -111,37 +101,30 @@ abstract class SavedBoundsWindow extends JFrame
 	/**
 	 * Stänger fönstret för gott, t.ex. när pluginet stängs av.
 	 */
-	public void close()
-	{
+	public void close() {
 		saveTimer.stop();
 		onHide();
-		if (isVisible())
-		{
+		if (isVisible()) {
 			saveBounds();
 		}
 		dispose();
 	}
 
-	private void saveBounds()
-	{
-		if (!isDisplayable() || getExtendedState() != NORMAL)
-		{
+	private void saveBounds() {
+		if (!isDisplayable() || getExtendedState() != NORMAL) {
 			return;
 		}
 		Rectangle b = getBounds();
 		String value = b.x + "," + b.y + "," + b.width + "," + b.height;
-		if (!value.equals(savedBounds.get()))
-		{
+		if (!value.equals(savedBounds.get())) {
 			configManager.setConfiguration(GielinorGoalsConfig.GROUP, boundsKey, value);
 		}
 	}
 
 	// Sparad position används bara om den syns på någon skärm, t.ex. inte om en skärm kopplats ur.
-	void restoreBounds(Dimension defaultSize)
-	{
+	void restoreBounds(Dimension defaultSize) {
 		Rectangle saved = parseBounds(savedBounds.get());
-		if (saved != null && onScreen(saved))
-		{
+		if (saved != null && onScreen(saved)) {
 			setBounds(saved);
 			return;
 		}
@@ -150,41 +133,31 @@ abstract class SavedBoundsWindow extends JFrame
 	}
 
 	@Nullable
-	static Rectangle parseBounds(@Nullable String value)
-	{
-		if (value == null || value.isEmpty())
-		{
+	static Rectangle parseBounds(@Nullable String value) {
+		if (value == null || value.isEmpty()) {
 			return null;
 		}
 		String[] parts = value.split(",");
-		if (parts.length != 4)
-		{
+		if (parts.length != 4) {
 			return null;
 		}
-		try
-		{
+		try {
 			Rectangle bounds = new Rectangle(Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()),
 				Integer.parseInt(parts[2].trim()), Integer.parseInt(parts[3].trim()));
 			return bounds.width >= 300 && bounds.height >= 200 ? bounds : null;
-		}
-		catch (NumberFormatException e)
-		{
+		} catch (NumberFormatException e) {
 			return null;
 		}
 	}
 
-	static boolean onScreen(Rectangle bounds)
-	{
-		if (GraphicsEnvironment.isHeadless())
-		{
+	static boolean onScreen(Rectangle bounds) {
+		if (GraphicsEnvironment.isHeadless()) {
 			return false;
 		}
-		for (GraphicsDevice device : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices())
-		{
+		for (GraphicsDevice device : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()) {
 			Rectangle screen = device.getDefaultConfiguration().getBounds();
 			Rectangle overlap = screen.intersection(bounds);
-			if (!overlap.isEmpty() && overlap.width >= 100 && overlap.height >= 50)
-			{
+			if (!overlap.isEmpty() && overlap.width >= 100 && overlap.height >= 50) {
 				return true;
 			}
 		}

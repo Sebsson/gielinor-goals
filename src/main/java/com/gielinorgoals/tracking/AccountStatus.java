@@ -32,8 +32,7 @@ import lombok.Getter;
  * och läst av UI:t på EDT. Används bara för att sortera ironman-templates först.
  */
 @Singleton
-public class AccountStatus
-{
+public class AccountStatus {
 	@Getter
 	private volatile boolean ironman;
 
@@ -41,13 +40,11 @@ public class AccountStatus
 	 * @param ironmanVarbit värdet av VarbitID.IRONMAN; 0 betyder vanligt konto, allt annat
 	 *                      någon sorts ironman (vanlig, hardcore, ultimate eller group)
 	 */
-	public void update(int ironmanVarbit)
-	{
+	public void update(int ironmanVarbit) {
 		ironman = ironmanVarbit > 0;
 	}
 
-	public void reset()
-	{
+	public void reset() {
 		ironman = false;
 	}
 }

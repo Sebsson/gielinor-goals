@@ -36,14 +36,12 @@ import net.runelite.api.Quest;
  * utanför delgrafen följer inte med. Bara själva målen sparas, aldrig profilens data:
  * inte klar-status, datum, räknarvärden eller kill count.
  */
-public final class TemplateExport
-{
+public final class TemplateExport {
 	/**
 	 * Resultatet: templaten och varje måls nod-nyckel, så att målen kan kopplas till den
 	 * sparade templaten.
 	 */
-	public static final class Result
-	{
+	public static final class Result {
 		@Getter(AccessLevel.PACKAGE)
 		private final JsonTemplate.FileSpec spec;
 		// Mål-id → nyckeln för målets nod i templaten.
@@ -55,21 +53,18 @@ public final class TemplateExport
 		@Getter
 		private final int convertedXpGains;
 
-		public String getName()
-		{
+		public String getName() {
 			return spec.name;
 		}
 
 		/**
 		 * Templaten som den kommer att se ut när den sätts in, för förhandsvisningen.
 		 */
-		public TemplateNode preview()
-		{
+		public TemplateNode preview() {
 			return JsonTemplate.from(spec).build(Map.of());
 		}
 
-		private Result(JsonTemplate.FileSpec spec, Map<String, String> keys, int nodeCount, int convertedXpGains)
-		{
+		private Result(JsonTemplate.FileSpec spec, Map<String, String> keys, int nodeCount, int convertedXpGains) {
 			this.spec = spec;
 			this.keys = Collections.unmodifiableMap(keys);
 			this.nodeCount = nodeCount;
@@ -88,13 +83,11 @@ public final class TemplateExport
 	private int convertedXpGains;
 	private int nextId = 1;
 
-	private TemplateExport(GoalTree tree)
-	{
+	private TemplateExport(GoalTree tree) {
 		this.tree = tree;
 	}
 
-	public static Result export(GoalTree tree, Goal root, String name, String description, List<String> tags)
-	{
+	public static Result export(GoalTree tree, Goal root, String name, String description, List<String> tags) {
 		TemplateExport export = new TemplateExport(tree);
 		export.collect(root);
 		export.countParents();
@@ -107,8 +100,7 @@ public final class TemplateExport
 	 * Alla profilens mål, som säkerhetskopia: en grupp "All goals" med varje rotmål som delmål.
 	 * Vid import blir gruppens delmål egna rotmål igen, ihopslagna med de befintliga.
 	 */
-	public static Result exportAll(GoalTree tree)
-	{
+	public static Result exportAll(GoalTree tree) {
 		TemplateExport export = new TemplateExport(tree);
 		List<Goal> roots = tree.getRoots();
 		roots.forEach(export::collect);
@@ -117,8 +109,7 @@ public final class TemplateExport
 		container.title = ALL_GOALS;
 		container.aggregate = Boolean.TRUE;
 		container.children = new ArrayList<>();
-		for (Goal root : roots)
-		{
+		for (Goal root : roots) {
 			container.children.add(export.write(root));
 		}
 		export.filterDoneWhen();
@@ -127,19 +118,15 @@ public final class TemplateExport
 
 	public static final String ALL_GOALS = "All goals";
 
-	private void countParents()
-	{
-		for (String id : inside)
-		{
-			for (Goal child : tree.getChildren(tree.find(id)))
-			{
+	private void countParents() {
+		for (String id : inside) {
+			for (Goal child : tree.getChildren(tree.find(id))) {
 				parentsInside.merge(child.getId(), 1, Integer::sum);
 			}
 		}
 	}
 
-	private Result result(JsonTemplate.NodeSpec rootSpec, String name, String description, List<String> tags)
-	{
+	private Result result(JsonTemplate.NodeSpec rootSpec, String name, String description, List<String> tags) {
 		JsonTemplate.FileSpec spec = new JsonTemplate.FileSpec();
 		spec.formatVersion = JsonTemplate.FORMAT_VERSION;
 		spec.name = name;
@@ -151,23 +138,18 @@ public final class TemplateExport
 		return new Result(spec, keys, nodeCount, convertedXpGains);
 	}
 
-	private void collect(Goal goal)
-	{
-		if (!inside.add(goal.getId()))
-		{
+	private void collect(Goal goal) {
+		if (!inside.add(goal.getId())) {
 			return;
 		}
-		for (Goal child : tree.getChildren(goal))
-		{
+		for (Goal child : tree.getChildren(goal)) {
 			collect(child);
 		}
 	}
 
-	private JsonTemplate.NodeSpec write(Goal goal)
-	{
+	private JsonTemplate.NodeSpec write(Goal goal) {
 		String shared = written.get(goal.getId());
-		if (shared != null)
-		{
+		if (shared != null) {
 			JsonTemplate.NodeSpec ref = new JsonTemplate.NodeSpec();
 			ref.ref = shared;
 			return ref;
@@ -175,15 +157,13 @@ public final class TemplateExport
 
 		nodeCount++;
 		JsonTemplate.NodeSpec spec = new JsonTemplate.NodeSpec();
-		if (parentsInside.getOrDefault(goal.getId(), 0) > 1)
-		{
+		if (parentsInside.getOrDefault(goal.getId(), 0) > 1) {
 			spec.id = "n" + nextId++;
 			written.put(goal.getId(), spec.id);
 		}
 		boolean hasRequirement = writeRequirement(goal, spec);
 		String title = goal.getTitle() == null ? "" : goal.getTitle().trim();
-		if (!hasRequirement && title.isEmpty() && goal.getRequirement() != null)
-		{
+		if (!hasRequirement && title.isEmpty() && goal.getRequirement() != null) {
 			// Ett mål vars krav inte sparas (XP räknat från en start) behåller sin text.
 			title = goal.getRequirement().describe();
 		}
@@ -192,12 +172,10 @@ public final class TemplateExport
 		spec.note = goal.getNote();
 		spec.wikiPage = goal.getWikiPage();
 		spec.icon = icon(goal.getIcon());
-		if (goal.getDropSource() != null && DryMeter.canHaveSource(goal.getRequirement()))
-		{
+		if (goal.getDropSource() != null && DryMeter.canHaveSource(goal.getRequirement())) {
 			spec.dropSource = dropSource(goal.getDropSource());
 		}
-		if (goal.getDoneWhen() != null && !goal.getDoneWhen().isEmpty())
-		{
+		if (goal.getDoneWhen() != null && !goal.getDoneWhen().isEmpty()) {
 			spec.doneWhen = new ArrayList<>(goal.getDoneWhen());
 			spec.doneWhenAll = Boolean.TRUE.equals(goal.getDoneWhenAll()) ? Boolean.TRUE : null;
 		}
@@ -207,16 +185,13 @@ public final class TemplateExport
 		specs.put(goal.getId(), spec);
 
 		List<Goal> children = tree.getChildren(goal);
-		if (!children.isEmpty())
-		{
+		if (!children.isEmpty()) {
 			spec.children = new ArrayList<>();
-			for (Goal child : children)
-			{
+			for (Goal child : children) {
 				spec.children.add(write(child));
 			}
 			// Questets kedja finns redan som delmål och ska inte fällas ut igen.
-			if (spec.quest != null)
-			{
+			if (spec.quest != null) {
 				spec.expandChain = false;
 			}
 		}
@@ -224,16 +199,12 @@ public final class TemplateExport
 	}
 
 	// doneWhen behålls bara för nycklar till mål inom delgrafen.
-	private void filterDoneWhen()
-	{
+	private void filterDoneWhen() {
 		Set<String> present = new HashSet<>(keys.values());
-		for (JsonTemplate.NodeSpec spec : specs.values())
-		{
-			if (spec.doneWhen != null)
-			{
+		for (JsonTemplate.NodeSpec spec : specs.values()) {
+			if (spec.doneWhen != null) {
 				spec.doneWhen.removeIf(key -> !present.contains(key));
-				if (spec.doneWhen.isEmpty())
-				{
+				if (spec.doneWhen.isEmpty()) {
 					spec.doneWhen = null;
 				}
 			}
@@ -242,8 +213,7 @@ public final class TemplateExport
 
 	// Kravet som noden får när den läses in igen; för nyckeln.
 	@Nullable
-	private static Requirement requirementOf(JsonTemplate.NodeSpec spec)
-	{
+	private static Requirement requirementOf(JsonTemplate.NodeSpec spec) {
 		JsonTemplate.FileSpec file = new JsonTemplate.FileSpec();
 		file.name = "key";
 		JsonTemplate.NodeSpec copy = new JsonTemplate.NodeSpec();
@@ -269,75 +239,60 @@ public final class TemplateExport
 	/**
 	 * @return true om kravet sparades; false för mål utan krav och för XP räknat från en start
 	 */
-	private boolean writeRequirement(Goal goal, JsonTemplate.NodeSpec spec)
-	{
+	private boolean writeRequirement(Goal goal, JsonTemplate.NodeSpec spec) {
 		Requirement requirement = goal.getRequirement();
-		if (requirement instanceof QuestRequirement)
-		{
+		if (requirement instanceof QuestRequirement) {
 			Quest quest = quest(((QuestRequirement) requirement).getQuestId());
-			if (quest == null)
-			{
+			if (quest == null) {
 				// Questet finns inte i den här versionen av RuneLite; målet blir manuellt.
 				return false;
 			}
 			spec.quest = quest.name();
 			return true;
 		}
-		if (requirement instanceof SkillRequirement)
-		{
+		if (requirement instanceof SkillRequirement) {
 			SkillRequirement skill = (SkillRequirement) requirement;
-			if (skill.getMode() == SkillRequirement.Mode.XP_GAIN)
-			{
+			if (skill.getMode() == SkillRequirement.Mode.XP_GAIN) {
 				convertedXpGains++;
 				return false;
 			}
 			spec.skill = skill.getSkill().name();
-			if (skill.getMode() == SkillRequirement.Mode.LEVEL)
-			{
+			if (skill.getMode() == SkillRequirement.Mode.LEVEL) {
 				spec.level = (int) skill.getTarget();
-			}
-			else
-			{
+			} else {
 				spec.xp = skill.getTarget();
 			}
 			return true;
 		}
-		if (requirement instanceof QuestPointsRequirement)
-		{
+		if (requirement instanceof QuestPointsRequirement) {
 			spec.questPoints = ((QuestPointsRequirement) requirement).getTarget();
 			return true;
 		}
-		if (requirement instanceof TotalLevelRequirement)
-		{
+		if (requirement instanceof TotalLevelRequirement) {
 			spec.totalLevel = ((TotalLevelRequirement) requirement).getTarget();
 			return true;
 		}
-		if (requirement instanceof CombatLevelRequirement)
-		{
+		if (requirement instanceof CombatLevelRequirement) {
 			spec.combatLevel = ((CombatLevelRequirement) requirement).getTarget();
 			return true;
 		}
-		if (requirement instanceof DiaryRequirement)
-		{
+		if (requirement instanceof DiaryRequirement) {
 			DiaryRequirement diary = (DiaryRequirement) requirement;
 			spec.diary = new JsonTemplate.DiarySpec();
 			spec.diary.area = diary.getArea().name();
 			spec.diary.tier = diary.getTier().name();
 			return true;
 		}
-		if (requirement instanceof ItemRequirement)
-		{
+		if (requirement instanceof ItemRequirement) {
 			ItemRequirement item = (ItemRequirement) requirement;
 			spec.item = new JsonTemplate.ItemSpec();
 			spec.item.id = item.getItemId();
 			spec.item.name = item.getItemName();
 			spec.item.quantity = item.getQuantity() == 1 ? null : item.getQuantity();
 			spec.item.includeVariants = item.isIncludeVariants() ? Boolean.TRUE : null;
-			if (!item.getCountsAlso().isEmpty())
-			{
+			if (!item.getCountsAlso().isEmpty()) {
 				spec.item.countsAlso = new ArrayList<>();
-				for (ItemRequirement.CountsAlso also : item.getCountsAlso())
-				{
+				for (ItemRequirement.CountsAlso also : item.getCountsAlso()) {
 					JsonTemplate.CountsAlsoSpec alsoSpec = new JsonTemplate.CountsAlsoSpec();
 					alsoSpec.item = also.getItemId();
 					alsoSpec.each = also.getEach();
@@ -347,36 +302,31 @@ public final class TemplateExport
 			}
 			return true;
 		}
-		if (requirement instanceof KillCountRequirement)
-		{
+		if (requirement instanceof KillCountRequirement) {
 			KillCountRequirement kc = (KillCountRequirement) requirement;
 			spec.killCount = activity(kc.getActivityType(), kc.getActivityId(), kc.getActivityName());
 			spec.killCount.count = kc.getTarget();
 			return true;
 		}
-		if (requirement instanceof PointsRequirement)
-		{
+		if (requirement instanceof PointsRequirement) {
 			PointsRequirement points = (PointsRequirement) requirement;
 			spec.points = new JsonTemplate.PointsSpec();
 			spec.points.activity = points.getActivity().name();
 			spec.points.count = points.getTarget();
 			return true;
 		}
-		if (requirement instanceof CollectionLogItemRequirement)
-		{
+		if (requirement instanceof CollectionLogItemRequirement) {
 			CollectionLogItemRequirement item = (CollectionLogItemRequirement) requirement;
 			spec.collectionLogItem = new JsonTemplate.LogItemSpec();
 			spec.collectionLogItem.id = item.getItemId();
 			spec.collectionLogItem.name = item.getItemName();
 			return true;
 		}
-		if (requirement instanceof CollectionLogCountRequirement)
-		{
+		if (requirement instanceof CollectionLogCountRequirement) {
 			spec.collectionLogCount = ((CollectionLogCountRequirement) requirement).getTarget();
 			return true;
 		}
-		if (requirement instanceof CombatAchievementRequirement)
-		{
+		if (requirement instanceof CombatAchievementRequirement) {
 			CombatAchievementRequirement ca = (CombatAchievementRequirement) requirement;
 			spec.combatAchievement = new JsonTemplate.CombatAchievementSpec();
 			spec.combatAchievement.id = ca.getTaskId();
@@ -387,14 +337,12 @@ public final class TemplateExport
 		return false;
 	}
 
-	private static JsonTemplate.ActivitySpec dropSource(DropSource source)
-	{
+	private static JsonTemplate.ActivitySpec dropSource(DropSource source) {
 		JsonTemplate.ActivitySpec spec = activity(source.getActivityType(), source.getActivityId(),
 			source.getActivityName());
 		spec.rate = source.getRate();
 		spec.perDrop = source.getPerDrop() == 1 ? null : source.getPerDrop();
-		if (source.isApproximate())
-		{
+		if (source.isApproximate()) {
 			spec.approximate = true;
 			spec.approximateNote = DropSource.DEFAULT_APPROXIMATE_NOTE.equals(source.getApproximateNote())
 				? null : source.getApproximateNote();
@@ -403,11 +351,9 @@ public final class TemplateExport
 	}
 
 	// Hiscore-aktiviteter sparas med enum-namnet, NPC:er och egna räknare med sitt namn.
-	private static JsonTemplate.ActivitySpec activity(KillCountRequirement.ActivityType type, String id, String name)
-	{
+	private static JsonTemplate.ActivitySpec activity(KillCountRequirement.ActivityType type, String id, String name) {
 		JsonTemplate.ActivitySpec spec = new JsonTemplate.ActivitySpec();
-		switch (type)
-		{
+		switch (type) {
 			case HISCORE:
 				spec.hiscore = id;
 				break;
@@ -421,39 +367,27 @@ public final class TemplateExport
 	}
 
 	@Nullable
-	private static JsonTemplate.IconSpec icon(@Nullable GoalIcon icon)
-	{
-		if (icon == null)
-		{
+	private static JsonTemplate.IconSpec icon(@Nullable GoalIcon icon) {
+		if (icon == null) {
 			return null;
 		}
 		JsonTemplate.IconSpec spec = new JsonTemplate.IconSpec();
-		if (icon.getItemId() != null)
-		{
+		if (icon.getItemId() != null) {
 			spec.item = icon.getItemId();
-		}
-		else if (icon.getActivity() != null)
-		{
+		} else if (icon.getActivity() != null) {
 			spec.activity = icon.getActivity();
-		}
-		else if (icon.getSideIcon() != null)
-		{
+		} else if (icon.getSideIcon() != null) {
 			spec.sideIcon = icon.getSideIcon().name();
-		}
-		else
-		{
+		} else {
 			return null;
 		}
 		return spec;
 	}
 
 	@Nullable
-	private static Quest quest(int id)
-	{
-		for (Quest quest : Quest.values())
-		{
-			if (quest.getId() == id)
-			{
+	private static Quest quest(int id) {
+		for (Quest quest : Quest.values()) {
+			if (quest.getId() == id) {
 				return quest;
 			}
 		}

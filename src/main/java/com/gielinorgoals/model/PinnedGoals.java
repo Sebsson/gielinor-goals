@@ -31,12 +31,10 @@ import java.util.function.Predicate;
  * Mål som är fästa på skärmen, i visningsordning, för en profil. Bara id:n lagras; målen
  * slås upp i grafen. Högst {@link #MAX} samtidigt. Används bara på EDT.
  */
-public class PinnedGoals
-{
+public class PinnedGoals {
 	public static final int MAX = 5;
 
-	public enum PinResult
-	{
+	public enum PinResult {
 		PINNED,
 		ALREADY_PINNED,
 		// Redan MAX fästa mål.
@@ -49,42 +47,34 @@ public class PinnedGoals
 
 	private final List<String> ids = new ArrayList<>();
 
-	public PinnedGoals()
-	{
+	public PinnedGoals() {
 	}
 
 	/**
 	 * Från sparad data: dubbletter och tomma id:n hoppas över, och bara de första
 	 * {@link #MAX} behålls.
 	 */
-	public PinnedGoals(Collection<String> saved)
-	{
-		for (String id : saved)
-		{
-			if (id != null && !id.isEmpty() && !ids.contains(id) && ids.size() < MAX)
-			{
+	public PinnedGoals(Collection<String> saved) {
+		for (String id : saved) {
+			if (id != null && !id.isEmpty() && !ids.contains(id) && ids.size() < MAX) {
 				ids.add(id);
 			}
 		}
 	}
 
-	public List<String> getIds()
-	{
+	public List<String> getIds() {
 		return Collections.unmodifiableList(ids);
 	}
 
-	public boolean contains(String id)
-	{
+	public boolean contains(String id) {
 		return ids.contains(id);
 	}
 
-	public boolean isEmpty()
-	{
+	public boolean isEmpty() {
 		return ids.isEmpty();
 	}
 
-	public int size()
-	{
+	public int size() {
 		return ids.size();
 	}
 
@@ -92,22 +82,18 @@ public class PinnedGoals
 	 * Lägger målet sist. Kontrollerar bara dubbletter och maxgränsen; om målet finns och
 	 * är klart avgör {@code GoalManager}.
 	 */
-	public PinResult pin(String id)
-	{
-		if (ids.contains(id))
-		{
+	public PinResult pin(String id) {
+		if (ids.contains(id)) {
 			return PinResult.ALREADY_PINNED;
 		}
-		if (ids.size() >= MAX)
-		{
+		if (ids.size() >= MAX) {
 			return PinResult.LIMIT_REACHED;
 		}
 		ids.add(id);
 		return PinResult.PINNED;
 	}
 
-	public boolean unpin(String id)
-	{
+	public boolean unpin(String id) {
 		return ids.remove(id);
 	}
 
@@ -116,16 +102,13 @@ public class PinnedGoals
 	 *
 	 * @return false om målet inte är fäst eller redan står längst upp/ner
 	 */
-	public boolean move(String id, int delta)
-	{
+	public boolean move(String id, int delta) {
 		int from = ids.indexOf(id);
-		if (from < 0)
-		{
+		if (from < 0) {
 			return false;
 		}
 		int to = Math.max(0, Math.min(ids.size() - 1, from + delta));
-		if (to == from)
-		{
+		if (to == from) {
 			return false;
 		}
 		ids.remove(from);
@@ -138,8 +121,7 @@ public class PinnedGoals
 	 *
 	 * @return true om något lossades
 	 */
-	public boolean retainOnly(Predicate<String> keep)
-	{
+	public boolean retainOnly(Predicate<String> keep) {
 		return ids.removeIf(keep.negate());
 	}
 }

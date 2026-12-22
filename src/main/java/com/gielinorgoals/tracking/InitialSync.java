@@ -39,8 +39,7 @@ import net.runelite.api.GameState;
  * dungeon, regiongräns). Det är ingen ny inloggning, så fönstret startar inte då.
  */
 @Singleton
-public class InitialSync
-{
+public class InitialSync {
 	public static final long WINDOW_MS = 10_000;
 
 	private final LongSupplier clock;
@@ -52,26 +51,22 @@ public class InitialSync
 	private boolean awaitingLogin = true;
 
 	@Inject
-	InitialSync()
-	{
+	InitialSync() {
 		this(System::currentTimeMillis);
 	}
 
-	public InitialSync(LongSupplier clock)
-	{
+	public InitialSync(LongSupplier clock) {
 		this.clock = clock;
 	}
 
-	public void start()
-	{
+	public void start() {
 		activeUntil = clock.getAsLong() + WINDOW_MS;
 	}
 
 	/**
 	 * När pluginet slås på (klienttråden). Är man redan inloggad är nästa LOGGED_IN en regionladdning.
 	 */
-	public void onStartUp(boolean loggedIn)
-	{
+	public void onStartUp(boolean loggedIn) {
 		awaitingLogin = !loggedIn;
 	}
 
@@ -81,10 +76,8 @@ public class InitialSync
 	 *
 	 * @return true om fönstret startades, alltså om det här var en ny inloggning
 	 */
-	public boolean onGameStateChanged(GameState state)
-	{
-		switch (state)
-		{
+	public boolean onGameStateChanged(GameState state) {
+		switch (state) {
 			case LOGIN_SCREEN:
 			case LOGGING_IN:
 			case HOPPING:
@@ -92,8 +85,7 @@ public class InitialSync
 				awaitingLogin = true;
 				return false;
 			case LOGGED_IN:
-				if (!awaitingLogin)
-				{
+				if (!awaitingLogin) {
 					return false;
 				}
 				awaitingLogin = false;
@@ -104,8 +96,7 @@ public class InitialSync
 		}
 	}
 
-	public boolean isActive()
-	{
+	public boolean isActive() {
 		return clock.getAsLong() < activeUntil;
 	}
 }

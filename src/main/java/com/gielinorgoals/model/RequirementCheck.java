@@ -33,10 +33,8 @@ import lombok.Value;
  * quest-mål. Skilt från målets egen progress: här gäller det om man kan börja.
  */
 @Value
-public class RequirementCheck
-{
-	public enum Status
-	{
+public class RequirementCheck {
+	public enum Status {
 		// Måltypen har inga krav som kontrolleras.
 		NOT_APPLICABLE,
 		// Allt som går att kontrollera är uppfyllt.
@@ -53,8 +51,7 @@ public class RequirementCheck
 	 * Ett krav som saknas, t.ex. "70 Agility" med "you have 66".
 	 */
 	@Value
-	public static class Missing
-	{
+	public static class Missing {
 		String text;
 		@Nullable
 		String detail;
@@ -74,10 +71,8 @@ public class RequirementCheck
 	/**
 	 * Något som saknas säkert vinner över det som är okänt.
 	 */
-	public static RequirementCheck of(List<Missing> missing, List<String> unknown)
-	{
-		if (missing.isEmpty() && unknown.isEmpty())
-		{
+	public static RequirementCheck of(List<Missing> missing, List<String> unknown) {
+		if (missing.isEmpty() && unknown.isEmpty()) {
 			return MET;
 		}
 		return new RequirementCheck(missing.isEmpty() ? Status.UNVERIFIED : Status.BLOCKED,
@@ -88,13 +83,11 @@ public class RequirementCheck
 	/**
 	 * Samma kontroll för något som redan är påbörjat: det som saknas syns men blockerar inte.
 	 */
-	public RequirementCheck started()
-	{
+	public RequirementCheck started() {
 		return isBlocked() ? new RequirementCheck(Status.STARTED, missing, unknown) : this;
 	}
 
-	public boolean isBlocked()
-	{
+	public boolean isBlocked() {
 		return status == Status.BLOCKED;
 	}
 
@@ -105,19 +98,15 @@ public class RequirementCheck
 	 * @return texten, eller null om inget saknas
 	 */
 	@Nullable
-	public String missingText(int limit)
-	{
-		if (missing.isEmpty())
-		{
+	public String missingText(int limit) {
+		if (missing.isEmpty()) {
 			return null;
 		}
 		List<String> parts = new ArrayList<>();
-		for (Missing item : missing.subList(0, Math.min(limit, missing.size())))
-		{
+		for (Missing item : missing.subList(0, Math.min(limit, missing.size()))) {
 			parts.add(item.getText());
 		}
-		if (missing.size() > limit)
-		{
+		if (missing.size() > limit) {
 			parts.add("+" + (missing.size() - limit) + " more");
 		}
 		return "Needs " + String.join(", ", parts);

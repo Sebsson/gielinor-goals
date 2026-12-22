@@ -31,19 +31,15 @@ import javax.swing.event.*;
 /**
  * Byggstenar som dialogerna och panelerna delar.
  */
-final class Dialogs
-{
-	private Dialogs()
-	{
+final class Dialogs {
+	private Dialogs() {
 	}
 
-	static void info(Component parent, String message, String title)
-	{
+	static void info(Component parent, String message, String title) {
 		JOptionPane.showMessageDialog(parent, message, title, JOptionPane.INFORMATION_MESSAGE);
 	}
 
-	static void warn(Component parent, String message, String title)
-	{
+	static void warn(Component parent, String message, String title) {
 		JOptionPane.showMessageDialog(parent, message, title, JOptionPane.WARNING_MESSAGE);
 	}
 
@@ -52,38 +48,31 @@ final class Dialogs
 	 *
 	 * @param html redan escapad
 	 */
-	static JLabel wrapped(int width, String html)
-	{
+	static JLabel wrapped(int width, String html) {
 		return new JLabel(wrappedHtml(width, html));
 	}
 
-	static String wrappedHtml(int width, String html)
-	{
+	static String wrappedHtml(int width, String html) {
 		return "<html><body style='width:" + width + "px'>" + html + "</body></html>";
 	}
 
 	/**
 	 * Kör onChange vid varje ändring av texten i fältet.
 	 */
-	static void onTextChange(JTextField field, Runnable onChange)
-	{
-		field.getDocument().addDocumentListener(new DocumentListener()
-		{
+	static void onTextChange(JTextField field, Runnable onChange) {
+		field.getDocument().addDocumentListener(new DocumentListener() {
 			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
+			public void insertUpdate(DocumentEvent e) {
 				onChange.run();
 			}
 
 			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
+			public void removeUpdate(DocumentEvent e) {
 				onChange.run();
 			}
 
 			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
+			public void changedUpdate(DocumentEvent e) {
 				onChange.run();
 			}
 		});

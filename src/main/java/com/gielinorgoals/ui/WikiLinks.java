@@ -37,8 +37,7 @@ import net.runelite.client.hiscore.HiscoreSkill;
  * (mellanslag blir understreck, övriga specialtecken procentkodas, snedstreck behålls
  * för undersidor). En egen {@code wikiPage} på målet går före allt annat.
  */
-final class WikiLinks
-{
+final class WikiLinks {
 	static final String BASE = "https://oldschool.runescape.wiki/w/";
 
 	// Hiscore-namn som skiljer sig från wikins sidtitlar. Övriga bossar har samma namn som
@@ -49,95 +48,75 @@ final class WikiLinks
 		HiscoreSkill.THEATRE_OF_BLOOD_HARD_MODE, "Theatre of Blood",
 		HiscoreSkill.TOMBS_OF_AMASCUT_EXPERT, "Tombs of Amascut");
 
-	private WikiLinks()
-	{
+	private WikiLinks() {
 	}
 
 	/**
 	 * @return adressen, eller null om målet inte har något att slå upp (t.ex. en egen räknare)
 	 */
 	@Nullable
-	static String url(Goal goal)
-	{
-		if (goal.getWikiPage() != null && !goal.getWikiPage().trim().isEmpty())
-		{
+	static String url(Goal goal) {
+		if (goal.getWikiPage() != null && !goal.getWikiPage().trim().isEmpty()) {
 			return page(goal.getWikiPage());
 		}
 		return url(goal.getRequirement());
 	}
 
 	@Nullable
-	static String url(@Nullable Requirement requirement)
-	{
-		if (requirement instanceof ItemRequirement)
-		{
+	static String url(@Nullable Requirement requirement) {
+		if (requirement instanceof ItemRequirement) {
 			// Special:Lookup hittar rätt sida för item-id:t, även när namnet är tvetydigt.
 			return BASE + "Special:Lookup?type=item&id=" + ((ItemRequirement) requirement).getItemId();
 		}
-		if (requirement instanceof CollectionLogItemRequirement)
-		{
+		if (requirement instanceof CollectionLogItemRequirement) {
 			return BASE + "Special:Lookup?type=item&id=" + ((CollectionLogItemRequirement) requirement).getItemId();
 		}
-		if (requirement instanceof CollectionLogCountRequirement)
-		{
+		if (requirement instanceof CollectionLogCountRequirement) {
 			return page("Collection log");
 		}
-		if (requirement instanceof QuestRequirement)
-		{
+		if (requirement instanceof QuestRequirement) {
 			return page(questPage(((QuestRequirement) requirement).getQuestName()));
 		}
-		if (requirement instanceof SkillRequirement)
-		{
+		if (requirement instanceof SkillRequirement) {
 			return page(((SkillRequirement) requirement).getSkill().getName());
 		}
-		if (requirement instanceof DiaryRequirement)
-		{
+		if (requirement instanceof DiaryRequirement) {
 			return page(((DiaryRequirement) requirement).getArea().getDisplayName() + " Diary");
 		}
-		if (requirement instanceof CombatAchievementRequirement)
-		{
+		if (requirement instanceof CombatAchievementRequirement) {
 			return page("Combat Achievements");
 		}
-		if (requirement instanceof QuestPointsRequirement)
-		{
+		if (requirement instanceof QuestPointsRequirement) {
 			return page("Quest points");
 		}
-		if (requirement instanceof TotalLevelRequirement)
-		{
+		if (requirement instanceof TotalLevelRequirement) {
 			return page("Total level");
 		}
-		if (requirement instanceof CombatLevelRequirement)
-		{
+		if (requirement instanceof CombatLevelRequirement) {
 			return page("Combat level");
 		}
-		if (requirement instanceof KillCountRequirement)
-		{
+		if (requirement instanceof KillCountRequirement) {
 			return killCount((KillCountRequirement) requirement);
 		}
-		if (requirement instanceof PointsRequirement)
-		{
+		if (requirement instanceof PointsRequirement) {
 			return page(((PointsRequirement) requirement).getActivity().getWikiPage());
 		}
 		return null;
 	}
 
 	@Nullable
-	private static String killCount(KillCountRequirement kc)
-	{
-		switch (kc.getActivityType())
-		{
+	private static String killCount(KillCountRequirement kc) {
+		switch (kc.getActivityType()) {
 			case NPC:
 				return page(kc.getActivityName());
 			case MANUAL:
 				return null;
 			default:
 				HiscoreSkill skill = kc.hiscoreSkill();
-				if (skill == null)
-				{
+				if (skill == null) {
 					return null;
 				}
-				if (skill.name().startsWith("CLUE_SCROLL_"))
-				{
+				if (skill.name().startsWith("CLUE_SCROLL_")) {
 					return page("Treasure Trails");
 				}
 				return page(HISCORE_PAGES.getOrDefault(skill, skill.getName()));
@@ -146,10 +125,8 @@ final class WikiLinks
 
 	// Recipe for Disasters delar heter "Recipe for Disaster - X" i RuneLite men är avsnitt
 	// på huvudsidan; de länkas dit.
-	static String questPage(String questName)
-	{
-		if (questName.startsWith("Recipe for Disaster - "))
-		{
+	static String questPage(String questName) {
+		if (questName.startsWith("Recipe for Disaster - ")) {
 			return "Recipe for Disaster";
 		}
 		return questName;
@@ -158,23 +135,18 @@ final class WikiLinks
 	/**
 	 * Full adress för en sidtitel, t.ex. "King's Ransom" → ".../w/King%27s_Ransom".
 	 */
-	static String page(String title)
-	{
+	static String page(String title) {
 		String underscored = title.trim().replace(' ', '_');
 		return BASE + encode(underscored);
 	}
 
-	private static String encode(String title)
-	{
-		try
-		{
+	private static String encode(String title) {
+		try {
 			// URLEncoder kodar för formulär; snedstreck och understreck ska stå kvar i en sidväg.
 			return URLEncoder.encode(title, StandardCharsets.UTF_8.name())
 				.replace("%2F", "/")
 				.replace("+", "%20");
-		}
-		catch (UnsupportedEncodingException e)
-		{
+		} catch (UnsupportedEncodingException e) {
 			throw new IllegalStateException(e);
 		}
 	}

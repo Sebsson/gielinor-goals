@@ -43,21 +43,18 @@ import net.runelite.client.util.AsyncBufferedImage;
  */
 @Singleton
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
-public class ItemSearch
-{
+public class ItemSearch {
 	static final int MAX_RESULTS = 50;
 	// Föremål per klientvarv när indexet byggs.
 	static final int INDEX_CHUNK = 2000;
 
 	@Value
-	public static class ItemOption
-	{
+	public static class ItemOption {
 		int id;
 		String name;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return name;
 		}
 	}
@@ -73,26 +70,20 @@ public class ItemSearch
 	/**
 	 * Söker asynkront; resultatet levereras på EDT.
 	 */
-	public void search(String query, Consumer<List<ItemOption>> callback)
-	{
+	public void search(String query, Consumer<List<ItemOption>> callback) {
 		String needle = query.trim().toLowerCase(Locale.ROOT);
-		if (needle.isEmpty())
-		{
+		if (needle.isEmpty()) {
 			callback.accept(Collections.emptyList());
 			return;
 		}
 
 		// Körs om varje klientvarv tills indexet är klart (false = försök igen nästa varv).
-		clientThread.invokeLater(() ->
-		{
-			if (index == null)
-			{
-				if (builder == null)
-				{
+		clientThread.invokeLater(() -> {
+			if (index == null) {
+				if (builder == null) {
 					builder = new IndexBuilder(client.getItemCount(), this::entry);
 				}
-				if (!builder.step(INDEX_CHUNK))
-				{
+				if (!builder.step(INDEX_CHUNK)) {
 					return false;
 				}
 				index = builder.result();
@@ -104,21 +95,18 @@ public class ItemSearch
 		});
 	}
 
-	public AsyncBufferedImage getImage(int itemId)
-	{
+	public AsyncBufferedImage getImage(int itemId) {
 		return itemManager.getImage(itemId);
 	}
 
 	// Ett föremål som det ser ut i indexet, eller null om det inte ska vara med.
 	@Nullable
-	private String entry(int id)
-	{
+	private String entry(int id) {
 		ItemComposition composition = itemManager.getItemComposition(id);
 		String name = composition.getName();
 		// Hoppa över noterade föremål, placeholders och namnlösa poster.
 		if (name == null || name.isEmpty() || "null".equalsIgnoreCase(name)
-			|| composition.getNote() != -1 || composition.getPlaceholderTemplateId() != -1)
-		{
+			|| composition.getNote() != -1 || composition.getPlaceholderTemplateId() != -1) {
 			return null;
 		}
 		return name;
@@ -129,8 +117,7 @@ public class ItemSearch
 	 * quest-versioner); lägsta id vinner.
 	 */
 	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-	static final class IndexBuilder
-	{
+	static final class IndexBuilder {
 		private final int count;
 		// Föremålets namn, eller null om det inte ska vara med.
 		private final IntFunction<String> names;
@@ -141,28 +128,23 @@ public class ItemSearch
 		/**
 		 * @return true när alla föremål är genomgångna
 		 */
-		boolean step(int budget)
-		{
+		boolean step(int budget) {
 			int end = Math.min(count, next + budget);
-			for (; next < end; next++)
-			{
+			for (; next < end; next++) {
 				String name = names.apply(next);
-				if (name != null && seenNames.add(name.toLowerCase(Locale.ROOT)))
-				{
+				if (name != null && seenNames.add(name.toLowerCase(Locale.ROOT))) {
 					options.add(new ItemOption(next, name));
 				}
 			}
 			return next >= count;
 		}
 
-		List<ItemOption> result()
-		{
+		List<ItemOption> result() {
 			return Collections.unmodifiableList(options);
 		}
 	}
 
-	static List<ItemOption> filter(List<ItemOption> index, String needle)
-	{
+	static List<ItemOption> filter(List<ItemOption> index, String needle) {
 		return SearchRanking.rank(index, ItemOption::getName, needle, MAX_RESULTS);
 	}
 }

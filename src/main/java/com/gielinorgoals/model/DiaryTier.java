@@ -28,8 +28,7 @@ import lombok.*;
 
 @Getter
 @RequiredArgsConstructor
-public enum DiaryTier
-{
+public enum DiaryTier {
 	EASY("Easy"),
 	MEDIUM("Medium"),
 	HARD("Hard"),
@@ -38,8 +37,7 @@ public enum DiaryTier
 	private final String displayName;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return displayName;
 	}
 }

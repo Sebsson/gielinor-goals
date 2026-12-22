@@ -30,16 +30,14 @@ import lombok.RequiredArgsConstructor;
  * Hur fästa mål visas i spelet (D20). Namnen sparas i config.
  */
 @RequiredArgsConstructor
-public enum PinnedDisplay
-{
+public enum PinnedDisplay {
 	OVERLAY("Overlay panel"),
 	INFOBOX("Info boxes");
 
 	private final String label;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return label;
 	}
 }

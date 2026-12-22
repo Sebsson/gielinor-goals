@@ -51,8 +51,7 @@ import net.runelite.client.game.ItemManager;
  */
 @Slf4j
 @Singleton
-public class ItemTracker
-{
+public class ItemTracker {
 	static final String BANK_CACHE_KEY = "bankCache";
 	static final String SEED_VAULT_CACHE_KEY = "seedVaultCache";
 
@@ -107,8 +106,7 @@ public class ItemTracker
 
 	@Inject
 	ItemTracker(Client client, ItemManager itemManager, ConfigManager configManager, Gson gson,
-		InitialSync initialSync)
-	{
+		InitialSync initialSync) {
 		this.client = client;
 		this.itemManager = itemManager;
 		this.configManager = configManager;
@@ -117,8 +115,7 @@ public class ItemTracker
 		checkedStorages = new CheckedStorages(id -> itemManager.getItemComposition(id).getName());
 	}
 
-	public void reset(boolean loggedIn)
-	{
+	public void reset(boolean loggedIn) {
 		inventory = Collections.emptyMap();
 		worn = Collections.emptyMap();
 		runePouch = Collections.emptyMap();
@@ -141,19 +138,13 @@ public class ItemTracker
 		dirty = true;
 	}
 
-	public void onGameStateChanged(GameState state)
-	{
-		if (state == GameState.LOGGED_IN)
-		{
+	public void onGameStateChanged(GameState state) {
+		if (state == GameState.LOGGED_IN) {
 			needFullRead = true;
-		}
-		else if (state == GameState.LOGIN_SCREEN)
-		{
+		} else if (state == GameState.LOGIN_SCREEN) {
 			// Glöm förra kontots föremål så att de aldrig räknas för en ny profil.
 			reset(false);
-		}
-		else if (state == GameState.CONNECTION_LOST)
-		{
+		} else if (state == GameState.CONNECTION_LOST) {
 			// Kontot kan ha använts någon annanstans innan man är tillbaka.
 			checkedStorages.reset();
 		}
@@ -164,51 +155,41 @@ public class ItemTracker
 	 *
 	 * @param componentId komponenten som klickades, eller ett annat tal om det inte var ett interface
 	 */
-	public void onMenuOptionClicked(String option, String target, int itemId, int componentId)
-	{
-		if (checkedStorages.onMenuOptionClicked(option, target, itemId, componentId))
-		{
+	public void onMenuOptionClicked(String option, String target, int itemId, int componentId) {
+		if (checkedStorages.onMenuOptionClicked(option, target, itemId, componentId)) {
 			textBoxOpened = false;
 		}
-		if (checkedStorages.isFilling(option, target, itemId))
-		{
+		if (checkedStorages.isFilling(option, target, itemId)) {
 			depositBox.ignoreNextTicks();
 		}
 	}
 
-	public void onChatMessage(String message)
-	{
+	public void onChatMessage(String message) {
 		checkedStorages.onMessage(message);
 	}
 
 	/**
 	 * En textruta med ett föremål öppnades, t.ex. svaret på Check för fish barrel.
 	 */
-	public void onTextBoxOpened()
-	{
+	public void onTextBoxOpened() {
 		textBoxOpened = true;
 	}
 
-	public void onStatChanged(Skill skill, int xp)
-	{
+	public void onStatChanged(Skill skill, int xp) {
 		checkedStorages.onXp(skill, xp);
 	}
 
-	public void onLocalPlayerDeath()
-	{
+	public void onLocalPlayerDeath() {
 		checkedStorages.onDeath();
 		textBoxOpened = false;
 	}
 
-	public void onItemContainerChanged(int containerId, @Nullable ItemContainer container)
-	{
-		if (container == null)
-		{
+	public void onItemContainerChanged(int containerId, @Nullable ItemContainer container) {
+		if (container == null) {
 			return;
 		}
 
-		if (CargoHold.isCargoHold(containerId))
-		{
+		if (CargoHold.isCargoHold(containerId)) {
 			// Läses vid nästa tick, bara om det är båten spelaren står på.
 			latestCargoHoldId = containerId;
 			lostCargoHolds.remove(containerId & ~CargoHold.NOT_OWN_INVENTORY);
@@ -216,43 +197,32 @@ public class ItemTracker
 			return;
 		}
 
-		if (containerId == InventoryID.INV)
-		{
+		if (containerId == InventoryID.INV) {
 			depositBox.beforeCarriedChange(this::carried, isDepositBoxOpen());
 			inventory = count(container);
 			inventoryKnown = true;
-		}
-		else if (containerId == InventoryID.WORN)
-		{
+		} else if (containerId == InventoryID.WORN) {
 			depositBox.beforeCarriedChange(this::carried, isDepositBoxOpen());
 			worn = count(container);
-		}
-		else if (containerId == InventoryID.BANK)
-		{
+		} else if (containerId == InventoryID.BANK) {
 			bank = new ContainerCache(System.currentTimeMillis(), count(container));
 			// Den riktiga banken innehåller redan det som lämnats in.
 			depositBox.reset();
 			saveBank = true;
-		}
-		else if (containerId == InventoryID.SEED_VAULT)
-		{
+		} else if (containerId == InventoryID.SEED_VAULT) {
 			seedVault = new ContainerCache(System.currentTimeMillis(), count(container));
 			saveSeedVault = true;
-		}
-		else
-		{
+		} else {
 			return;
 		}
 		dirty = true;
 	}
 
-	private Map<Integer, Long> carried()
-	{
+	private Map<Integer, Long> carried() {
 		return sum(Arrays.asList(inventory, worn));
 	}
 
-	private boolean isDepositBoxOpen()
-	{
+	private boolean isDepositBoxOpen() {
 		Widget widget = client.getWidget(InterfaceID.BankDepositbox.UNIVERSE);
 		return widget != null && !widget.isHidden();
 	}
@@ -261,70 +231,52 @@ public class ItemTracker
 	 * Läser om rune pouchen och plank sacken när någon av deras varbits har ändrats, och lastrummet vid nästa tick
 	 * när spelaren går ombord eller i land.
 	 */
-	public void onVarbitChanged(int varbitId)
-	{
-		if (isRunePouchVarbit(varbitId) && client.getGameState() == GameState.LOGGED_IN)
-		{
+	public void onVarbitChanged(int varbitId) {
+		if (isRunePouchVarbit(varbitId) && client.getGameState() == GameState.LOGGED_IN) {
 			readRunePouch();
-		}
-		else if (PlankSack.isVarbit(varbitId) && client.getGameState() == GameState.LOGGED_IN)
-		{
+		} else if (PlankSack.isVarbit(varbitId) && client.getGameState() == GameState.LOGGED_IN) {
 			readPlankSack();
-		}
-		else if (CargoHold.isBoatVarbit(varbitId))
-		{
+		} else if (CargoHold.isBoatVarbit(varbitId)) {
 			needCargoHoldRead = true;
-		}
-		else
-		{
+		} else {
 			int lost = CargoHold.capsized(varbitId, client::getVarbitValue);
-			if (lost != -1)
-			{
+			if (lost != -1) {
 				lostCargoHolds.add(lost);
 				needCargoHoldRead = true;
 			}
 		}
 	}
 
-	private static boolean isRunePouchVarbit(int varbitId)
-	{
-		for (int i = 0; i < RUNE_POUCH_TYPE_VARBITS.length; i++)
-		{
-			if (varbitId == RUNE_POUCH_TYPE_VARBITS[i] || varbitId == RUNE_POUCH_QUANTITY_VARBITS[i])
-			{
+	private static boolean isRunePouchVarbit(int varbitId) {
+		for (int i = 0; i < RUNE_POUCH_TYPE_VARBITS.length; i++) {
+			if (varbitId == RUNE_POUCH_TYPE_VARBITS[i] || varbitId == RUNE_POUCH_QUANTITY_VARBITS[i]) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	private void readPlankSack()
-	{
+	private void readPlankSack() {
 		Map<Integer, Long> contents = PlankSack.contents(client::getVarbitValue);
-		if (!contents.equals(plankSack))
-		{
+		if (!contents.equals(plankSack)) {
 			plankSack = contents;
 			dirty = true;
 		}
 	}
 
-	private void readRunePouch()
-	{
+	private void readRunePouch() {
 		EnumComposition runes = client.getEnum(EnumID.RUNEPOUCH_RUNE);
-		if (runes == null)
-		{
+		if (runes == null) {
 			return;
 		}
 		int[] types = new int[RUNE_POUCH_TYPE_VARBITS.length];
 		int[] quantities = new int[RUNE_POUCH_QUANTITY_VARBITS.length];
-		for (int i = 0; i < types.length; i++)
-		{
+		for (int i = 0; i < types.length; i++) {
 			types[i] = client.getVarbitValue(RUNE_POUCH_TYPE_VARBITS[i]);
 			quantities[i] = client.getVarbitValue(RUNE_POUCH_QUANTITY_VARBITS[i]);
 		}
 		Map<Integer, Long> contents = runePouchContents(types, quantities, runes::getIntValue);
-		if (!contents.equals(runePouch))
-		{
+		if (!contents.equals(runePouch)) {
 			runePouch = contents;
 			dirty = true;
 		}
@@ -334,18 +286,14 @@ public class ItemTracker
 	 * Översätter pouchens fack till föremål. Fack med typ 0 eller antal 0 är tomma;
 	 * {@code runeItemId} slår upp runans item-id för ett typvärde.
 	 */
-	static Map<Integer, Long> runePouchContents(int[] types, int[] quantities, IntUnaryOperator runeItemId)
-	{
+	static Map<Integer, Long> runePouchContents(int[] types, int[] quantities, IntUnaryOperator runeItemId) {
 		Map<Integer, Long> contents = new HashMap<>();
-		for (int i = 0; i < types.length; i++)
-		{
-			if (types[i] <= 0 || quantities[i] <= 0)
-			{
+		for (int i = 0; i < types.length; i++) {
+			if (types[i] <= 0 || quantities[i] <= 0) {
 				continue;
 			}
 			int itemId = runeItemId.applyAsInt(types[i]);
-			if (itemId > 0)
-			{
+			if (itemId > 0) {
 				contents.merge(itemId, (long) quantities[i], Long::sum);
 			}
 		}
@@ -358,20 +306,16 @@ public class ItemTracker
 	 * @return ny föremålsdata om något har ändrats sedan förra anropet, annars null
 	 */
 	@Nullable
-	public GameSnapshot.Items onGameTick(@Nullable String profileKey)
-	{
-		if (profileKey != null && !profileKey.equals(cacheProfileKey))
-		{
-			if (cacheProfileKey != null)
-			{
+	public GameSnapshot.Items onGameTick(@Nullable String profileKey) {
+		if (profileKey != null && !profileKey.equals(cacheProfileKey)) {
+			if (cacheProfileKey != null) {
 				// En annan profil utan utloggning emellan, t.ex. ett annat slags värld.
 				checkedStorages.reset();
 			}
 			loadCaches(profileKey);
 		}
 
-		if (needFullRead && client.getGameState() == GameState.LOGGED_IN)
-		{
+		if (needFullRead && client.getGameState() == GameState.LOGGED_IN) {
 			onItemContainerChanged(InventoryID.INV, client.getItemContainer(InventoryID.INV));
 			onItemContainerChanged(InventoryID.WORN, client.getItemContainer(InventoryID.WORN));
 			readRunePouch();
@@ -387,8 +331,7 @@ public class ItemTracker
 		addDeposited(excess(depositBox.onGameTick(this::carried, isDepositBoxOpen()),
 			excess(varbitStorages, varbitStoragesBefore)));
 		varbitStoragesBefore = varbitStorages;
-		if (needCargoHoldRead && client.getGameState() == GameState.LOGGED_IN)
-		{
+		if (needCargoHoldRead && client.getGameState() == GameState.LOGGED_IN) {
 			needCargoHoldRead = false;
 			readCargoHold();
 		}
@@ -396,19 +339,16 @@ public class ItemTracker
 		saveCaches();
 		readTextBox();
 		checkedStorages.onGameTick(carried().keySet());
-		if (checkedStorages.takeChanged())
-		{
+		if (checkedStorages.takeChanged()) {
 			dirty = true;
 		}
 
-		if (!dirty)
-		{
+		if (!dirty) {
 			return null;
 		}
 		dirty = false;
 
-		if (!inventoryKnown)
-		{
+		if (!inventoryKnown) {
 			return GameSnapshot.Items.UNKNOWN;
 		}
 
@@ -424,16 +364,13 @@ public class ItemTracker
 			checkedStorages.knownStorages(), checkedStorages.storagesWithoutCheck());
 	}
 
-	private void readTextBox()
-	{
-		if (!textBoxOpened)
-		{
+	private void readTextBox() {
+		if (!textBoxOpened) {
 			return;
 		}
 		textBoxOpened = false;
 		Widget text = client.getWidget(InterfaceID.Objectbox.TEXT);
-		if (text != null && text.getText() != null)
-		{
+		if (text != null && text.getText() != null) {
 			checkedStorages.onMessage(text.getText());
 		}
 	}
@@ -442,15 +379,12 @@ public class ItemTracker
 	 * Lägger det som lämnats in via en deposit box i bankcachen. Finns ingen cache än skapas en med
 	 * bara det inlämnade, markerad som aldrig sedd, så att panelen fortfarande ber om att banken öppnas.
 	 */
-	private void addDeposited(Map<Integer, Long> deposited)
-	{
-		if (deposited.isEmpty())
-		{
+	private void addDeposited(Map<Integer, Long> deposited) {
+		if (deposited.isEmpty()) {
 			return;
 		}
 		// Utan profil vet vi inte vilken cache det gäller, och en tidig cache skulle hindra att den sparade laddas.
-		if (cacheProfileKey == null)
-		{
+		if (cacheProfileKey == null) {
 			log.debug("Deposit without a profile ignored: {}", deposited);
 			return;
 		}
@@ -465,50 +399,40 @@ public class ItemTracker
 	 * eller första öppningen) startar ett tyst synkfönster: målen klaras då av föremål som legat
 	 * där sedan tidigare, och ska bockas av med ≈-datum utan popup.
 	 */
-	private void readCargoHold()
-	{
+	private void readCargoHold() {
 		int containerId = CargoHold.containerFor(
 			client.getVarbitValue(VarbitID.SAILING_PLAYER_IS_ON_PLAYER_BOAT),
 			client.getVarbitValue(VarbitID.SAILING_BOAT_SPAWNED));
 		ItemContainer container = null;
-		if (containerId != -1)
-		{
-			if (!isOnOwnBoat())
-			{
+		if (containerId != -1) {
+			if (!isOnOwnBoat()) {
 				// Någon annans båt, eller så har båten inte laddats än: försök igen nästa tick.
 				needCargoHoldRead = true;
-			}
-			else if (!lostCargoHolds.contains(containerId))
-			{
+			} else if (!lostCargoHolds.contains(containerId)) {
 				container = findCargoHold(containerId);
 			}
 		}
 
 		Map<Integer, Long> contents = container == null ? Collections.<Integer, Long>emptyMap() : count(container);
 		boolean readable = container != null;
-		if (readable != cargoHoldReadable || !contents.equals(cargoHold))
-		{
+		if (readable != cargoHoldReadable || !contents.equals(cargoHold)) {
 			log.debug("Cargo hold: container {}, latest {}, readable {}, {} item types",
 				containerId, latestCargoHoldId, readable, contents.size());
 		}
-		if (readable && !cargoHoldReadable && !contents.isEmpty())
-		{
+		if (readable && !cargoHoldReadable && !contents.isEmpty()) {
 			initialSync.start();
 		}
 		cargoHoldReadable = readable;
-		if (!contents.equals(cargoHold))
-		{
+		if (!contents.equals(cargoHold)) {
 			cargoHold = contents;
 			dirty = true;
 		}
 	}
 
-	private boolean isOnOwnBoat()
-	{
+	private boolean isOnOwnBoat() {
 		Player player = client.getLocalPlayer();
 		WorldView view = player == null ? null : player.getWorldView();
-		if (view == null || view.isTopLevel())
-		{
+		if (view == null || view.isTopLevel()) {
 			return false;
 		}
 		WorldEntity boat = client.getTopLevelWorldView().worldEntities().byIndex(view.getId());
@@ -517,29 +441,24 @@ public class ItemTracker
 
 	// Den variant (med eller utan flagga) som uppdaterades senast är färskast.
 	@Nullable
-	private ItemContainer findCargoHold(int containerId)
-	{
+	private ItemContainer findCargoHold(int containerId) {
 		int flaggedId = containerId | CargoHold.NOT_OWN_INVENTORY;
 		ItemContainer flagged = client.getItemContainer(flaggedId);
 		ItemContainer plain = client.getItemContainer(containerId);
-		if (plain == null || (flagged != null && latestCargoHoldId == flaggedId))
-		{
+		if (plain == null || (flagged != null && latestCargoHoldId == flaggedId)) {
 			return flagged;
 		}
 		return plain;
 	}
 
-	private void loadCaches(String profileKey)
-	{
+	private void loadCaches(String profileKey) {
 		cacheProfileKey = profileKey;
 		// Har förrådet redan setts den här sessionen är det färskare än cachen.
-		if (bank == null)
-		{
+		if (bank == null) {
 			bank = ContainerCache.fromJson(gson,
 				configManager.getConfiguration(GielinorGoalsConfig.GROUP, profileKey, BANK_CACHE_KEY));
 		}
-		if (seedVault == null)
-		{
+		if (seedVault == null) {
 			seedVault = ContainerCache.fromJson(gson,
 				configManager.getConfiguration(GielinorGoalsConfig.GROUP, profileKey, SEED_VAULT_CACHE_KEY));
 		}
@@ -547,28 +466,23 @@ public class ItemTracker
 	}
 
 	// Sparar högst en gång per tick, även om banken ändras många gånger.
-	private void saveCaches()
-	{
-		if (cacheProfileKey == null)
-		{
+	private void saveCaches() {
+		if (cacheProfileKey == null) {
 			return;
 		}
 
-		if (saveBank && bank != null)
-		{
+		if (saveBank && bank != null) {
 			configManager.setConfiguration(GielinorGoalsConfig.GROUP, cacheProfileKey, BANK_CACHE_KEY, bank.toJson(gson));
 			saveBank = false;
 		}
-		if (saveSeedVault && seedVault != null)
-		{
+		if (saveSeedVault && seedVault != null) {
 			configManager.setConfiguration(GielinorGoalsConfig.GROUP, cacheProfileKey, SEED_VAULT_CACHE_KEY,
 				seedVault.toJson(gson));
 			saveSeedVault = false;
 		}
 	}
 
-	private Map<Integer, Long> count(ItemContainer container)
-	{
+	private Map<Integer, Long> count(ItemContainer container) {
 		return count(container.getItems(), itemManager::canonicalize);
 	}
 
@@ -576,13 +490,10 @@ public class ItemTracker
 	 * Summerar ett förråds föremål per grundföremål. Tomma platser och placeholders
 	 * (antal 0) hoppas över; noterade föremål räknas om via {@code canonicalize}.
 	 */
-	static Map<Integer, Long> count(Item[] items, IntUnaryOperator canonicalize)
-	{
+	static Map<Integer, Long> count(Item[] items, IntUnaryOperator canonicalize) {
 		Map<Integer, Long> counts = new HashMap<>();
-		for (Item item : items)
-		{
-			if (item == null || item.getId() < 0 || item.getQuantity() <= 0)
-			{
+		for (Item item : items) {
+			if (item == null || item.getId() < 0 || item.getQuantity() <= 0) {
 				continue;
 			}
 			counts.merge(canonicalize.applyAsInt(item.getId()), (long) item.getQuantity(), Long::sum);
@@ -590,11 +501,9 @@ public class ItemTracker
 		return counts;
 	}
 
-	static Map<Integer, Long> sum(Collection<Map<Integer, Long>> sources)
-	{
+	static Map<Integer, Long> sum(Collection<Map<Integer, Long>> sources) {
 		Map<Integer, Long> totals = new HashMap<>();
-		for (Map<Integer, Long> source : sources)
-		{
+		for (Map<Integer, Long> source : sources) {
 			source.forEach((id, quantity) -> totals.merge(id, quantity, Long::sum));
 		}
 		return totals;
@@ -603,14 +512,11 @@ public class ItemTracker
 	/**
 	 * @return hur mycket mer av varje föremål som finns i {@code items} än i {@code other}; bara det som är fler
 	 */
-	static Map<Integer, Long> excess(Map<Integer, Long> items, Map<Integer, Long> other)
-	{
+	static Map<Integer, Long> excess(Map<Integer, Long> items, Map<Integer, Long> other) {
 		Map<Integer, Long> excess = new HashMap<>();
-		items.forEach((id, quantity) ->
-		{
+		items.forEach((id, quantity) -> {
 			long base = other.getOrDefault(id, 0L);
-			if (quantity > base)
-			{
+			if (quantity > base) {
 				excess.put(id, quantity - base);
 			}
 		});

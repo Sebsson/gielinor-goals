@@ -32,8 +32,7 @@ import net.runelite.api.gameval.SoundEffectID;
  * Konstantnamnen sparas i config och får inte bytas.
  */
 @RequiredArgsConstructor
-public enum CompletionSound
-{
+public enum CompletionSound {
 	TROPHY_DING("Trophy ding", SoundEffectID.LEAGUE_TROPHY_DING),
 	FANFARE("Fanfare", SoundEffectID.FANFARE),
 	RELIC_UNLOCK("Relic unlock", SoundEffectID.RELIC_UNLOCK_HIGH_SOUND_1),
@@ -45,8 +44,7 @@ public enum CompletionSound
 	private final int soundId;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return label;
 	}
 }

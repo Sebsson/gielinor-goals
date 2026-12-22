@@ -34,11 +34,9 @@ import lombok.*;
  * Samma föremål kan finnas på flera sidor. Några föremål har fler id:n än det loggen visar;
  * de räknas om till loggens eget id med {@link #canonical}.
  */
-public final class CollectionLogStructure
-{
+public final class CollectionLogStructure {
 	@Value
-	public static class Page
-	{
+	public static class Page {
 		// Sidans struct-id, som är stabilt även om sidorna byter ordning.
 		int id;
 		String tab;
@@ -47,8 +45,7 @@ public final class CollectionLogStructure
 	}
 
 	@Value
-	public static class LogItem
-	{
+	public static class LogItem {
 		int id;
 		String name;
 		// Sidorna föremålet finns på, i loggens ordning.
@@ -56,8 +53,7 @@ public final class CollectionLogStructure
 
 		// Sidans namn skiljer föremål med samma namn åt.
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return pages.isEmpty() ? name : name + " (" + pages.get(0).getName() + ")";
 		}
 	}
@@ -79,29 +75,23 @@ public final class CollectionLogStructure
 	 * @param aliases andra id:n → loggens id
 	 * @param names   föremålets namn
 	 */
-	public CollectionLogStructure(List<Page> pages, Map<Integer, Integer> aliases, IntFunction<String> names)
-	{
+	public CollectionLogStructure(List<Page> pages, Map<Integer, Integer> aliases, IntFunction<String> names) {
 		this.pages = Collections.unmodifiableList(new ArrayList<>(pages));
 		Map<Integer, List<Page>> pagesByItem = new LinkedHashMap<>();
 		Set<String> ambiguousPages = new HashSet<>();
-		for (Page page : pages)
-		{
-			if (pagesByName.put(page.getName(), page) != null)
-			{
+		for (Page page : pages) {
+			if (pagesByName.put(page.getName(), page) != null) {
 				ambiguousPages.add(page.getName());
 			}
-			for (int id : new HashSet<>(page.getItemIds()))
-			{
+			for (int id : new HashSet<>(page.getItemIds())) {
 				pagesByItem.computeIfAbsent(id, key -> new ArrayList<>()).add(page);
 			}
 		}
 		pagesByName.keySet().removeAll(ambiguousPages);
 
 		Map<Integer, LogItem> byId = new LinkedHashMap<>();
-		for (Page page : pages)
-		{
-			for (int id : page.getItemIds())
-			{
+		for (Page page : pages) {
+			for (int id : page.getItemIds()) {
 				byId.computeIfAbsent(id, key ->
 					new LogItem(key, names.apply(key), Collections.unmodifiableList(pagesByItem.get(key))));
 			}
@@ -109,11 +99,9 @@ public final class CollectionLogStructure
 		items = Collections.unmodifiableMap(byId);
 
 		Map<Integer, Integer> known = new HashMap<>();
-		aliases.forEach((from, to) ->
-		{
+		aliases.forEach((from, to) -> {
 			// Ett id som loggen själv visar är aldrig ett alias.
-			if (items.containsKey(to) && !items.containsKey(from))
-			{
+			if (items.containsKey(to) && !items.containsKey(from)) {
 				known.put(from, to);
 			}
 		});
@@ -125,43 +113,36 @@ public final class CollectionLogStructure
 		itemsByName.keySet().removeAll(ambiguousItems);
 	}
 
-	private void addName(@Nullable String name, int itemId, Set<String> ambiguous)
-	{
-		if (name == null)
-		{
+	private void addName(@Nullable String name, int itemId, Set<String> ambiguous) {
+		if (name == null) {
 			return;
 		}
 		Integer previous = itemsByName.put(nameKey(name), itemId);
-		if (previous != null && previous != itemId)
-		{
+		if (previous != null && previous != itemId) {
 			ambiguous.add(nameKey(name));
 		}
 	}
 
-	private static String nameKey(String name)
-	{
+	private static String nameKey(String name) {
 		return name.trim().toLowerCase(Locale.ROOT);
 	}
 
 	/**
 	 * @return loggens id för föremålet, eller -1 om det inte finns i loggen
 	 */
-	public int canonical(int itemId)
-	{
+	public int canonical(int itemId) {
 		return items.containsKey(itemId) ? itemId : aliases.getOrDefault(itemId, -1);
 	}
 
 	/**
 	 * @return loggens id, eller -1 om namnet är okänt eller delas av flera föremål
 	 */
-	int itemByName(String name)
-	{
+	int itemByName(String name) {
 		return itemsByName.getOrDefault(nameKey(name), -1);
 	}
 
 	@Nullable
-	Page pageByName(String name)
-	{
+	Page pageByName(String name) {
 		return pagesByName.get(name.trim());
 	}
 }

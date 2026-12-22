@@ -34,10 +34,8 @@ import net.runelite.client.util.*;
  * Bygger {@link PinnedRow} ur målen. Körs på EDT när målen eller progressen ändras, aldrig
  * per frame.
  */
-public final class PinnedRows
-{
-	private PinnedRows()
-	{
+public final class PinnedRows {
+	private PinnedRows() {
 	}
 
 	/**
@@ -45,19 +43,16 @@ public final class PinnedRows
 	 * @param counterValue räknarens värde per nyckel, -1 om okänt
 	 */
 	public static List<PinnedRow> build(List<Goal> goals, GoalTree tree, Function<String, GoalProgress> progressById,
-		ToLongFunction<String> counterValue)
-	{
+		ToLongFunction<String> counterValue) {
 		List<PinnedRow> rows = new ArrayList<>();
-		for (Goal goal : goals)
-		{
+		for (Goal goal : goals) {
 			rows.add(row(goal, tree, progressById, counterValue));
 		}
 		return Collections.unmodifiableList(rows);
 	}
 
 	public static PinnedRow row(Goal goal, GoalTree tree, Function<String, GoalProgress> progressById,
-		ToLongFunction<String> counterValue)
-	{
+		ToLongFunction<String> counterValue) {
 		// Räknarmål visar hur många delmål som är klara, som i panelen.
 		GoalProgress progress = goal.isAggregate()
 			? GoalEvaluator.aggregateProgress(tree, goal)
@@ -68,35 +63,28 @@ public final class PinnedRows
 		List<String> extra = new ArrayList<>();
 		DropSource source = DryMeter.visibleSource(goal, progressById.apply(goal.getId()));
 		String dry = source == null ? null : DryMeter.rowText(goal, counterValue.applyAsLong(source.counterKey()));
-		if (dry != null)
-		{
+		if (dry != null) {
 			extra.add(dry);
 		}
 
 		StringBuilder tooltip = new StringBuilder(Text.escapeJagex(goal.getDisplayTitle()));
-		if (value != null)
-		{
+		if (value != null) {
 			tooltip.append("</br>").append(Text.escapeJagex(value));
 		}
-		if (goal.getRequirement() != null && progress != null && !goal.isAggregate())
-		{
+		if (goal.getRequirement() != null && progress != null && !goal.isAggregate()) {
 			String described = goal.getRequirement().describeProgress(progress);
-			if (described != null && !described.equals(value))
-			{
+			if (described != null && !described.equals(value)) {
 				tooltip.append("</br>").append(Text.escapeJagex(described).replace("\n", "</br>"));
 			}
 		}
 		String hint = UiText.unknownHint(goal, progressById.apply(goal.getId()));
-		if (hint != null)
-		{
+		if (hint != null) {
 			tooltip.append("</br>").append(Text.escapeJagex(hint).replace("\n", "</br>"));
 		}
-		for (String line : extra)
-		{
+		for (String line : extra) {
 			tooltip.append("</br>").append(Text.escapeJagex(line));
 		}
-		if (goal.isCompleted())
-		{
+		if (goal.isCompleted()) {
 			tooltip.append("</br>Completed");
 		}
 
@@ -116,14 +104,11 @@ public final class PinnedRows
 	// Item-mål med exakta siffror ("1,240 / 5,000"), övriga med samma text som progressbaren
 	// i panelen (KC-mål t.ex. "123 / 500 kc").
 	@Nullable
-	static String value(Goal goal, @Nullable GoalProgress progress)
-	{
-		if (progress == null)
-		{
+	static String value(Goal goal, @Nullable GoalProgress progress) {
+		if (progress == null) {
 			return null;
 		}
-		if (goal.getRequirement() instanceof ItemRequirement && !goal.isAggregate())
-		{
+		if (goal.getRequirement() instanceof ItemRequirement && !goal.isAggregate()) {
 			return QuantityFormatter.formatNumber(progress.getCurrent()) + " / "
 				+ QuantityFormatter.formatNumber(progress.getTarget());
 		}
@@ -131,8 +116,7 @@ public final class PinnedRows
 	}
 
 	// Hela procent, men aldrig "100%" för ett mål som inte är klart.
-	static String percent(double fraction)
-	{
+	static String percent(double fraction) {
 		int percent = (int) Math.floor(fraction * 100);
 		return Math.min(99, Math.max(0, percent)) + "%";
 	}

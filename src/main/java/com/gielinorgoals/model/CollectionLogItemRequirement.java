@@ -33,76 +33,64 @@ import lombok.*;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class CollectionLogItemRequirement extends Requirement
-{
+public class CollectionLogItemRequirement extends Requirement {
 	private int itemId;
 	private String itemName;
 
 	// För Gson.
-	CollectionLogItemRequirement()
-	{
+	CollectionLogItemRequirement() {
 	}
 
-	public CollectionLogItemRequirement(int itemId, String itemName)
-	{
+	public CollectionLogItemRequirement(int itemId, String itemName) {
 		this.itemId = itemId;
 		this.itemName = itemName;
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.COLLECTION_LOG_ITEM;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		return "Log: " + (itemName == null || itemName.isEmpty() ? "Item " + itemId : itemName);
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return itemId > 0;
 	}
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		// Null när sidan inte är läst: okänt är inte samma sak som att föremålet saknas.
 		Boolean logged = data.isCollectionLogged(itemId);
-		if (logged == null)
-		{
+		if (logged == null) {
 			return null;
 		}
 		return new GoalProgress(logged ? 1 : 0, 1, logged, logged ? "Logged" : "Not logged");
 	}
 
 	@Override
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		return progress.isComplete() ? "In your collection log" : "Not in your collection log yet";
 	}
 
 	@Override
-	public String unknownHint()
-	{
+	public String unknownHint() {
 		return "Not read yet. Open this item's page in your collection log,\n"
 			+ "or click Search in the log to read all of it.";
 	}
 
 	@Override
-	public Boolean isLive(GameData data)
-	{
+	public Boolean isLive(GameData data) {
 		return data.isCollectionLogUnlockLive(itemId);
 	}
 
 	// Namnet är bara för visning.
 	@Override
-	public boolean isSameGoal(@Nullable Requirement other)
-	{
+	public boolean isSameGoal(@Nullable Requirement other) {
 		return other instanceof CollectionLogItemRequirement && ((CollectionLogItemRequirement) other).itemId == itemId;
 	}
 }

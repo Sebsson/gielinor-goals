@@ -39,16 +39,13 @@ import net.runelite.client.ui.*;
  * "Save as template...": sparar ett mål och hela delgrafen under det som en egen template.
  * Kommer målet från en egen template kan den skrivas över eller sparas som en ny.
  */
-final class SaveTemplateDialog
-{
+final class SaveTemplateDialog {
 	private static final int INDENT_PX = 14;
 
-	private SaveTemplateDialog()
-	{
+	private SaveTemplateDialog() {
 	}
 
-	static void show(Component owner, Goal goal, GoalManager goalManager, CustomTemplates custom)
-	{
+	static void show(Component owner, Goal goal, GoalManager goalManager, CustomTemplates custom) {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
 		TemplateExport.Result export = TemplateExport.export(goalManager.getTree(), goal, goal.getDisplayTitle(), "",
 			List.of());
@@ -60,46 +57,36 @@ final class SaveTemplateDialog
 		Object[] options = source != null
 			? new Object[]{"Save over '" + source.getName() + "'", "Save as new", "Cancel"}
 			: new Object[]{"Save", "Cancel"};
-		while (true)
-		{
+		while (true) {
 			int choice = JOptionPane.showOptionDialog(owner, content, "Save as template", JOptionPane.DEFAULT_OPTION,
 				JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
 			boolean overwrite = source != null && choice == 0;
 			boolean asNew = source != null ? choice == 1 : choice == 0;
-			if (!overwrite && !asNew)
-			{
+			if (!overwrite && !asNew) {
 				return;
 			}
-			if (!GoalActions.stillSameProfile(owner, guard))
-			{
+			if (!GoalActions.stillSameProfile(owner, guard)) {
 				return;
 			}
 			TemplateExport.Result named = TemplateExport.export(goalManager.getTree(), goal, form.templateName(),
 				form.description(), form.tags());
-			try
-			{
+			try {
 				String id;
-				if (overwrite)
-				{
+				if (overwrite) {
 					id = source.getId();
 					custom.replace(id, named);
-				}
-				else
-				{
+				} else {
 					id = custom.add(named);
 				}
 				// Målet kopplas till den sparade templaten, utom när det kommer från en inbyggd
 				// template; då behålls den kopplingen.
-				if (goal.getTemplateId() == null || CustomTemplates.isCustomId(goal.getTemplateId()))
-				{
+				if (goal.getTemplateId() == null || CustomTemplates.isCustomId(goal.getTemplateId())) {
 					goalManager.adoptTemplate(goal.getId(), id, named.getKeys());
 				}
 				Dialogs.info(owner, "Saved '" + named.getName() + "' under My templates.",
 					"Save as template");
 				return;
-			}
-			catch (CustomTemplates.TemplateException e)
-			{
+			} catch (CustomTemplates.TemplateException e) {
 				Dialogs.warn(owner, e.getMessage(), "Save as template");
 			}
 		}
@@ -108,26 +95,21 @@ final class SaveTemplateDialog
 	/**
 	 * Kommaseparerade taggar, utan tomma.
 	 */
-	static List<String> parseTags(String text)
-	{
+	static List<String> parseTags(String text) {
 		List<String> tags = new ArrayList<>();
-		for (String tag : text.split(","))
-		{
+		for (String tag : text.split(",")) {
 			String trimmed = tag.trim();
-			if (!trimmed.isEmpty() && !tags.contains(trimmed))
-			{
+			if (!trimmed.isEmpty() && !tags.contains(trimmed)) {
 				tags.add(trimmed);
 			}
 		}
 		return tags;
 	}
 
-	private static JPanel content(TemplateExport.Result export, TemplateDetailsForm form)
-	{
+	private static JPanel content(TemplateExport.Result export, TemplateDetailsForm form) {
 		JPanel preview = new JPanel(new DynamicGridLayout(0, 1, 0, 1));
 		@Nullable TemplateNode root = buildPreview(export);
-		if (root != null)
-		{
+		if (root != null) {
 			addRows(preview, root, 0);
 		}
 		JScrollPane scroll = new JScrollPane(preview);
@@ -137,8 +119,7 @@ final class SaveTemplateDialog
 
 		String text = export.getNodeCount() + (export.getNodeCount() == 1 ? " goal" : " goals")
 			+ ". Not saved: done status, dates, counters and kill count.";
-		if (export.getConvertedXpGains() > 0)
-		{
+		if (export.getConvertedXpGains() > 0) {
 			text += " XP gain goals are saved as manual goals, since their start XP belongs to this account.";
 		}
 		JLabel summary = Dialogs.wrapped(360, UiText.escapeHtml(text));
@@ -152,30 +133,23 @@ final class SaveTemplateDialog
 	}
 
 	@Nullable
-	private static TemplateNode buildPreview(TemplateExport.Result export)
-	{
-		try
-		{
+	private static TemplateNode buildPreview(TemplateExport.Result export) {
+		try {
 			return export.preview();
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			return null;
 		}
 	}
 
-	static void addRows(JPanel panel, TemplateNode node, int depth)
-	{
+	static void addRows(JPanel panel, TemplateNode node, int depth) {
 		String text = node.getDisplayTitle() + (node.getRef() != null ? "  (shared, listed above)" : "");
 		JLabel label = new JLabel(text);
 		label.setBorder(new EmptyBorder(1, 4 + depth * INDENT_PX, 1, 4));
-		if (node.getRef() != null)
-		{
+		if (node.getRef() != null) {
 			label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		}
 		panel.add(label);
-		for (TemplateNode child : node.getChildren())
-		{
+		for (TemplateNode child : node.getChildren()) {
 			addRows(panel, child, depth + 1);
 		}
 	}

@@ -36,13 +36,11 @@ import net.runelite.api.Quest;
  * inte kan skilja ut dem.
  */
 @Slf4j
-public final class QuestCapeExclusions
-{
+public final class QuestCapeExclusions {
 	static final String RESOURCE = "quest-cape-exclusions.json";
 
 	// Fälten fylls av Gson.
-	private static final class Data
-	{
+	private static final class Data {
 		List<String> miniquests;
 		List<String> subquests;
 	}
@@ -52,8 +50,7 @@ public final class QuestCapeExclusions
 	@Getter
 	private final Set<Quest> subquests;
 
-	private QuestCapeExclusions(Set<Quest> miniquests, Set<Quest> subquests)
-	{
+	private QuestCapeExclusions(Set<Quest> miniquests, Set<Quest> subquests) {
 		this.miniquests = Collections.unmodifiableSet(miniquests);
 		this.subquests = Collections.unmodifiableSet(subquests);
 	}
@@ -61,44 +58,35 @@ public final class QuestCapeExclusions
 	/**
 	 * Ingen exkludering alls; för tester som jämför med och utan listan.
 	 */
-	static QuestCapeExclusions none()
-	{
+	static QuestCapeExclusions none() {
 		return new QuestCapeExclusions(new HashSet<>(), new HashSet<>());
 	}
 
 	/**
 	 * Läser listan via klassladdarens resurser. Går den inte att läsa räknas alla quests.
 	 */
-	public static QuestCapeExclusions load(Gson gson)
-	{
+	public static QuestCapeExclusions load(Gson gson) {
 		Data data = TemplateResources.read(gson, RESOURCE, Data.class);
 		return data == null ? none() : new QuestCapeExclusions(toQuests(data.miniquests), toQuests(data.subquests));
 	}
 
 	// Namn som inte finns i enumen (t.ex. efter ett namnbyte i RuneLite) hoppas över.
-	private static Set<Quest> toQuests(List<String> names)
-	{
+	private static Set<Quest> toQuests(List<String> names) {
 		Set<Quest> quests = new HashSet<>();
-		if (names == null)
-		{
+		if (names == null) {
 			return quests;
 		}
-		for (String name : names)
-		{
-			try
-			{
+		for (String name : names) {
+			try {
 				quests.add(Quest.valueOf(name));
-			}
-			catch (IllegalArgumentException e)
-			{
+			} catch (IllegalArgumentException e) {
 				log.debug("Unknown quest in {}: {}", RESOURCE, name);
 			}
 		}
 		return quests;
 	}
 
-	public boolean countsForCape(Quest quest)
-	{
+	public boolean countsForCape(Quest quest) {
 		return !miniquests.contains(quest) && !subquests.contains(quest);
 	}
 }

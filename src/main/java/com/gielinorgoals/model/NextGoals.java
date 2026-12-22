@@ -33,14 +33,12 @@ import lombok.Value;
  * De första målen ur {@link ReadyGoals}, för overlayn och kartans markering. Urvalet och
  * ordningen bestäms där; här väljs bara hur många och hur de visas.
  */
-public final class NextGoals
-{
+public final class NextGoals {
 	/**
 	 * Oföränderlig rad för overlayn, så att den kan ritas på klienttråden.
 	 */
 	@Value
-	public static class Entry
-	{
+	public static class Entry {
 		String title;
 		// Null för manuella mål eller när spelets data inte är känd.
 		@Nullable
@@ -52,8 +50,7 @@ public final class NextGoals
 	 * Det overlayn visar: en rubrik och rader. Utan rader visas ingenting.
 	 */
 	@Value
-	public static class View
-	{
+	public static class View {
 		public static final View EMPTY = new View("", Collections.emptyList());
 
 		String title;
@@ -63,43 +60,36 @@ public final class NextGoals
 	// Krav som får plats på raden för ett blockerat quest.
 	private static final int MISSING_LIMIT = 2;
 
-	private NextGoals()
-	{
+	private NextGoals() {
 	}
 
 	/**
 	 * Nästa mål. Är inget möjligt enbart för att quests saknar krav visas det första av dem och
 	 * vad det behöver, i stället för att overlayn försvinner utan förklaring.
 	 */
-	public static View view(ReadyGoals ready, Function<String, GoalProgress> progressById, int limit)
-	{
-		if (ready.getState() == ReadyGoals.State.ALL_BLOCKED)
-		{
+	public static View view(ReadyGoals ready, Function<String, GoalProgress> progressById, int limit) {
+		if (ready.getState() == ReadyGoals.State.ALL_BLOCKED) {
 			return blockedView(ready.getBlocked());
 		}
 		List<Entry> entries = select(ready, progressById, limit);
 		return entries.isEmpty() ? View.EMPTY : new View(entries.size() == 1 ? "Next goal" : "Next goals", entries);
 	}
 
-	private static View blockedView(List<ReadyGoals.Item> blocked)
-	{
+	private static View blockedView(List<ReadyGoals.Item> blocked) {
 		ReadyGoals.Item first = blocked.get(0);
 		List<Entry> entries = new ArrayList<>();
 		entries.add(new Entry(first.getGoal().getDisplayTitle(), null, 0.0));
 		entries.add(new Entry(first.getCheck().missingText(MISSING_LIMIT), null, 0.0));
 		int more = blocked.size() - 1;
-		if (more > 0)
-		{
+		if (more > 0) {
 			entries.add(new Entry("+" + more + (more == 1 ? " more blocked quest" : " more blocked quests"), null, 0.0));
 		}
 		return new View("No goals ready", Collections.unmodifiableList(entries));
 	}
 
-	public static List<Entry> select(ReadyGoals ready, Function<String, GoalProgress> progressById, int limit)
-	{
+	public static List<Entry> select(ReadyGoals ready, Function<String, GoalProgress> progressById, int limit) {
 		List<Entry> entries = new ArrayList<>();
-		for (Goal goal : selectGoals(ready, limit))
-		{
+		for (Goal goal : selectGoals(ready, limit)) {
 			GoalProgress progress = progressById.apply(goal.getId());
 			entries.add(new Entry(goal.getDisplayTitle(),
 				progress == null ? null : progress.getLabel(),
@@ -111,11 +101,9 @@ public final class NextGoals
 	/**
 	 * Samma urval som {@link #select} men som mål, t.ex. för att markera dem på kartan.
 	 */
-	public static List<Goal> selectGoals(ReadyGoals ready, int limit)
-	{
+	public static List<Goal> selectGoals(ReadyGoals ready, int limit) {
 		List<Goal> goals = new ArrayList<>();
-		for (ReadyGoals.Item item : ready.getReady().subList(0, Math.min(limit, ready.getReady().size())))
-		{
+		for (ReadyGoals.Item item : ready.getReady().subList(0, Math.min(limit, ready.getReady().size()))) {
 			goals.add(item.getGoal());
 		}
 		return Collections.unmodifiableList(goals);

@@ -40,8 +40,7 @@ import javax.annotation.Nullable;
  * </ul>
  * Föremål som en gång lästs tas aldrig bort; det går inte att förlora en plats i loggen.
  */
-final class CollectionLogReader
-{
+final class CollectionLogReader {
 	// Tick utan nya uppgifter innan de godtas.
 	static final int COMMIT_TICKS = 2;
 	// Fler nya föremål än så i "senaste föremål" på en gång är en inläsning, inte nya fynd.
@@ -74,8 +73,7 @@ final class CollectionLogReader
 	/**
 	 * Ny inloggning, världsbyte eller nytt konto: glöm allt, så att inget följer med till nästa profil.
 	 */
-	void reset()
-	{
+	void reset() {
 		load(null);
 		countSeen = false;
 		unlockSeen = false;
@@ -89,13 +87,11 @@ final class CollectionLogReader
 	/**
 	 * Byter till en profils sparade uppgifter. Det som väntar behålls men får vänta om från början.
 	 */
-	void load(@Nullable CollectionLogCache cache)
-	{
+	void load(@Nullable CollectionLogCache cache) {
 		items.clear();
 		pages.clear();
 		count = 0;
-		if (cache != null)
-		{
+		if (cache != null) {
 			items.addAll(cache.getItems());
 			pages.addAll(cache.getPages());
 			count = cache.getCount();
@@ -105,16 +101,13 @@ final class CollectionLogReader
 		quietTicks = 0;
 	}
 
-	CollectionLogCache toCache(long now)
-	{
+	CollectionLogCache toCache(long now) {
 		return new CollectionLogCache(now, items, pages, count);
 	}
 
-	void observeItem(int itemId, long quantity)
-	{
+	void observeItem(int itemId, long quantity) {
 		// Spelet skickar även föremål man saknar, med antal 0.
-		if (quantity > 0 && pendingItems.add(itemId))
-		{
+		if (quantity > 0 && pendingItems.add(itemId)) {
 			quietTicks = 0;
 		}
 	}
@@ -123,22 +116,17 @@ final class CollectionLogReader
 	 * En sida som visas, tillsammans med allt som finns i loggens container just nu. Finns där
 	 * föremål från en annan sida hör innehållet till den, och sidan räknas inte som läst.
 	 */
-	void observePage(CollectionLogStructure structure, String pageName, Set<Integer> containerItems)
-	{
+	void observePage(CollectionLogStructure structure, String pageName, Set<Integer> containerItems) {
 		CollectionLogStructure.Page page = structure.pageByName(pageName);
-		if (page == null || pages.contains(page.getId()))
-		{
+		if (page == null || pages.contains(page.getId())) {
 			return;
 		}
-		for (int itemId : containerItems)
-		{
-			if (!page.getItemIds().contains(structure.canonical(itemId)))
-			{
+		for (int itemId : containerItems) {
+			if (!page.getItemIds().contains(structure.canonical(itemId))) {
 				return;
 			}
 		}
-		if (pendingPages.add(page.getId()))
-		{
+		if (pendingPages.add(page.getId())) {
 			quietTicks = 0;
 		}
 	}
@@ -146,10 +134,8 @@ final class CollectionLogReader
 	/**
 	 * Spelets räknare. 0 betyder att den inte har skickats.
 	 */
-	void observeCount(int value)
-	{
-		if (value > 0 && value != pendingCount)
-		{
+	void observeCount(int value) {
+		if (value > 0 && value != pendingCount) {
 			pendingCount = value;
 			quietTicks = 0;
 		}
@@ -158,8 +144,7 @@ final class CollectionLogReader
 	/**
 	 * En plats i listan "senaste föremål".
 	 */
-	void observeLatest(int slot, int itemId)
-	{
+	void observeLatest(int slot, int itemId) {
 		pendingLatest.put(slot, itemId);
 		quietTicks = 0;
 	}
@@ -167,8 +152,7 @@ final class CollectionLogReader
 	/**
 	 * Spelet meddelade ett nytt föremål. Gäller alltid den egna loggen.
 	 */
-	void observeUnlock(String itemName)
-	{
+	void observeUnlock(String itemName) {
 		pendingUnlocks.add(itemName);
 	}
 
@@ -176,11 +160,9 @@ final class CollectionLogReader
 	 * @param otherLog om någon annans logg är öppen
 	 * @return om något ändrades
 	 */
-	boolean tick(CollectionLogStructure structure, boolean otherLog)
-	{
+	boolean tick(CollectionLogStructure structure, boolean otherLog) {
 		boolean changed = false;
-		for (String name : pendingUnlocks)
-		{
+		for (String name : pendingUnlocks) {
 			unlockSeen = true;
 			// -1 om namnet delas av flera föremål: då vet man inte vilket det var, och målet väntar på
 			// en annan källa.
@@ -188,20 +170,17 @@ final class CollectionLogReader
 		}
 		pendingUnlocks.clear();
 
-		if (otherLog || otherLogOpen)
-		{
+		if (otherLog || otherLogOpen) {
 			// Även ticket efter att den stängts, så att sena uppgifter inte räknas.
 			otherLogOpen = otherLog;
 			discardPending();
 			return changed;
 		}
-		if (!hasPending() || ++quietTicks < COMMIT_TICKS)
-		{
+		if (!hasPending() || ++quietTicks < COMMIT_TICKS) {
 			return changed;
 		}
 		changed |= commitLatest(structure);
-		for (int itemId : pendingItems)
-		{
+		for (int itemId : pendingItems) {
 			changed |= add(structure.canonical(itemId));
 		}
 		changed |= pages.addAll(pendingPages);
@@ -210,13 +189,11 @@ final class CollectionLogReader
 		return changed;
 	}
 
-	private boolean hasPending()
-	{
+	private boolean hasPending() {
 		return !pendingItems.isEmpty() || !pendingPages.isEmpty() || !pendingLatest.isEmpty() || pendingCount > 0;
 	}
 
-	private void discardPending()
-	{
+	private void discardPending() {
 		pendingItems.clear();
 		pendingPages.clear();
 		pendingLatest.clear();
@@ -224,17 +201,14 @@ final class CollectionLogReader
 		quietTicks = 0;
 	}
 
-	private boolean commitCount()
-	{
-		if (pendingCount == 0)
-		{
+	private boolean commitCount() {
+		if (pendingCount == 0) {
 			return false;
 		}
 		// Det första värdet i en session kan gälla sådant som hände tidigare, t.ex. på mobilen.
 		boolean nowLive = countSeen || unlockSeen;
 		countSeen = true;
-		if (pendingCount == count)
-		{
+		if (pendingCount == count) {
 			return false;
 		}
 		count = pendingCount;
@@ -242,52 +216,42 @@ final class CollectionLogReader
 		return true;
 	}
 
-	private boolean commitLatest(CollectionLogStructure structure)
-	{
-		if (pendingLatest.isEmpty())
-		{
+	private boolean commitLatest(CollectionLogStructure structure) {
+		if (pendingLatest.isEmpty()) {
 			return false;
 		}
 		latest.putAll(pendingLatest);
 		Set<Integer> current = new HashSet<>();
-		for (int itemId : latest.values())
-		{
+		for (int itemId : latest.values()) {
 			int canonical = structure.canonical(itemId);
-			if (canonical > 0)
-			{
+			if (canonical > 0) {
 				current.add(canonical);
 			}
 		}
-		if (current.isEmpty())
-		{
+		if (current.isEmpty()) {
 			// Nollställda värden vid inloggning säger inget om vad som fanns innan.
 			return false;
 		}
 		Set<Integer> added = new HashSet<>(current);
-		if (latestBaseline != null)
-		{
+		if (latestBaseline != null) {
 			added.removeAll(latestBaseline);
 		}
 		boolean isLive = latestBaseline != null && added.size() <= MAX_LIVE_LATEST;
 		latestBaseline = current;
 		boolean changed = false;
-		for (int itemId : added)
-		{
+		for (int itemId : added) {
 			changed |= isLive ? addLive(itemId) : add(itemId);
 		}
 		return changed;
 	}
 
-	private boolean add(int canonicalId)
-	{
+	private boolean add(int canonicalId) {
 		return canonicalId > 0 && items.add(canonicalId);
 	}
 
-	private boolean addLive(int canonicalId)
-	{
+	private boolean addLive(int canonicalId) {
 		// Redan känt betyder oftast att en annan källa hann före med samma föremål.
-		if (!add(canonicalId))
-		{
+		if (!add(canonicalId)) {
 			return false;
 		}
 		unlockSeen = true;
@@ -298,31 +262,23 @@ final class CollectionLogReader
 	/**
 	 * Ögonblicksbild för kraven. Andra id:n för samma föremål får samma svar som loggens eget.
 	 */
-	CollectionLogSnapshot snapshot(CollectionLogStructure structure)
-	{
+	CollectionLogSnapshot snapshot(CollectionLogStructure structure) {
 		// Har man läst lika många föremål som spelet räknar till finns resten inte i loggen.
 		boolean complete = count > 0 && items.size() >= count;
 		Map<Integer, Boolean> logged = new HashMap<>();
-		for (CollectionLogStructure.LogItem item : structure.getItems().values())
-		{
-			if (items.contains(item.getId()))
-			{
+		for (CollectionLogStructure.LogItem item : structure.getItems().values()) {
+			if (items.contains(item.getId())) {
 				logged.put(item.getId(), true);
-			}
-			else if (complete || item.getPages().stream().anyMatch(page -> pages.contains(page.getId())))
-			{
+			} else if (complete || item.getPages().stream().anyMatch(page -> pages.contains(page.getId()))) {
 				logged.put(item.getId(), false);
 			}
 		}
 		Set<Integer> liveIds = new HashSet<>(live);
-		structure.getAliases().forEach((alias, id) ->
-		{
-			if (logged.containsKey(id))
-			{
+		structure.getAliases().forEach((alias, id) -> {
+			if (logged.containsKey(id)) {
 				logged.put(alias, logged.get(id));
 			}
-			if (live.contains(id))
-			{
+			if (live.contains(id)) {
 				liveIds.add(alias);
 			}
 		});

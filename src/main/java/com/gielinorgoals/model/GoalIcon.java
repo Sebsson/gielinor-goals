@@ -35,13 +35,11 @@ import net.runelite.client.hiscore.HiscoreSkill;
  */
 @Getter
 @EqualsAndHashCode
-public class GoalIcon
-{
+public class GoalIcon {
 	/**
 	 * Sidoflikarnas ikoner som kan väljas; kopplas till sprites i UI-lagret.
 	 */
-	public enum SideIcon
-	{
+	public enum SideIcon {
 		QUEST,
 		STATS,
 		COMBAT,
@@ -58,14 +56,11 @@ public class GoalIcon
 	private SideIcon sideIcon;
 
 	// För Gson.
-	GoalIcon()
-	{
+	GoalIcon() {
 	}
 
-	public static GoalIcon item(int itemId)
-	{
-		if (itemId < 0)
-		{
+	public static GoalIcon item(int itemId) {
+		if (itemId < 0) {
 			throw new IllegalArgumentException("Invalid item id");
 		}
 		GoalIcon icon = new GoalIcon();
@@ -73,33 +68,26 @@ public class GoalIcon
 		return icon;
 	}
 
-	public static GoalIcon activity(HiscoreSkill skill)
-	{
+	public static GoalIcon activity(HiscoreSkill skill) {
 		GoalIcon icon = new GoalIcon();
 		icon.activity = skill.name();
 		return icon;
 	}
 
-	public static GoalIcon side(SideIcon sideIcon)
-	{
+	public static GoalIcon side(SideIcon sideIcon) {
 		GoalIcon icon = new GoalIcon();
 		icon.sideIcon = sideIcon;
 		return icon;
 	}
 
 	@Nullable
-	public HiscoreSkill hiscoreSkill()
-	{
-		if (activity == null)
-		{
+	public HiscoreSkill hiscoreSkill() {
+		if (activity == null) {
 			return null;
 		}
-		try
-		{
+		try {
 			return HiscoreSkill.valueOf(activity);
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			return null;
 		}
 	}
@@ -107,11 +95,9 @@ public class GoalIcon
 	/**
 	 * Trasiga ikoner från sparfilen (t.ex. en borttagen hiscore-aktivitet) visas inte alls.
 	 */
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		int set = (itemId != null ? 1 : 0) + (activity != null ? 1 : 0) + (sideIcon != null ? 1 : 0);
-		if (set != 1)
-		{
+		if (set != 1) {
 			return false;
 		}
 		return (itemId == null || itemId >= 0) && (activity == null || hiscoreSkill() != null);

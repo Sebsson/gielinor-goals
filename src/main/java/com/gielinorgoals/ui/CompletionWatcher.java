@@ -33,8 +33,7 @@ import javax.annotation.Nullable;
  * att jämföra med, så då pulserar ingenting; annars skulle alla klara mål i det nya
  * kontot se nyss klarade ut. Används bara på EDT.
  */
-final class CompletionWatcher
-{
+final class CompletionWatcher {
 	@Nullable
 	private Set<String> before;
 	@Nullable
@@ -43,16 +42,12 @@ final class CompletionWatcher
 	/**
 	 * @return mål som är klara nu men inte var det vid förra anropet för samma profil
 	 */
-	Set<String> update(@Nullable String profileKey, Set<String> completedNow)
-	{
+	Set<String> update(@Nullable String profileKey, Set<String> completedNow) {
 		boolean comparable = before != null && Objects.equals(profileKey, this.profileKey);
 		Set<String> fresh = new HashSet<>();
-		if (comparable)
-		{
-			for (String id : completedNow)
-			{
-				if (!before.contains(id))
-				{
+		if (comparable) {
+			for (String id : completedNow) {
+				if (!before.contains(id)) {
 					fresh.add(id);
 				}
 			}
@@ -65,8 +60,7 @@ final class CompletionWatcher
 	/**
 	 * Glöm förra läget, t.ex. när fönstret öppnas efter att ha varit stängt.
 	 */
-	void reset()
-	{
+	void reset() {
 		before = null;
 	}
 }

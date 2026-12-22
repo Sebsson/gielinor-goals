@@ -33,8 +33,7 @@ import lombok.*;
  */
 @Getter
 @Setter
-public class Goal
-{
+public class Goal {
 	private String id;
 	private String title;
 	private String note;
@@ -81,12 +80,10 @@ public class Goal
 	// delmål kan finnas under flera föräldrar men bara lagras en gång.
 	private List<String> childIds = new ArrayList<>();
 
-	public Goal()
-	{
+	public Goal() {
 	}
 
-	public Goal(String title)
-	{
+	public Goal(String title) {
 		this.id = UUID.randomUUID().toString();
 		this.title = title;
 		this.createdAt = System.currentTimeMillis();
@@ -95,17 +92,14 @@ public class Goal
 	/**
 	 * Egen titel om den finns, annars kravets standardbeskrivning.
 	 */
-	public String getDisplayTitle()
-	{
-		if ((title == null || title.trim().isEmpty()) && requirement != null)
-		{
+	public String getDisplayTitle() {
+		if ((title == null || title.trim().isEmpty()) && requirement != null) {
 			return requirement.describe();
 		}
 		return title == null ? "" : title;
 	}
 
-	public boolean hasChildren()
-	{
+	public boolean hasChildren() {
 		return childIds != null && !childIds.isEmpty();
 	}
 
@@ -113,21 +107,18 @@ public class Goal
 	 * Bockar av eller avmarkerar målet med ett exakt datum. Avmarkering nollställer
 	 * både datumet och approx-flaggan.
 	 */
-	public void markCompleted(boolean completed, long now)
-	{
+	public void markCompleted(boolean completed, long now) {
 		markCompleted(completed, now, false);
 	}
 
 	/**
 	 * @param approx true om {@code now} bara är när målet upptäcktes som klart
 	 */
-	public void markCompleted(boolean completed, long now, boolean approx)
-	{
+	public void markCompleted(boolean completed, long now, boolean approx) {
 		this.completed = completed;
 		this.completedAt = completed ? now : null;
 		this.completedAtApprox = completed && approx;
-		if (!completed)
-		{
+		if (!completed) {
 			obtainedAtKc = null;
 		}
 	}

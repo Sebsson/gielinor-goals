@@ -34,8 +34,7 @@ import lombok.Getter;
  * Föremåls-id är redan omräknade till grundföremål (inte noterade, inte placeholders).
  */
 @Getter
-public class ContainerCache
-{
+public class ContainerCache {
 	/**
 	 * {@code savedAt} för ett förråd som aldrig öppnats men fått saker inlämnade.
 	 */
@@ -45,12 +44,10 @@ public class ContainerCache
 	private Map<Integer, Long> items;
 
 	// För Gson.
-	ContainerCache()
-	{
+	ContainerCache() {
 	}
 
-	public ContainerCache(long savedAt, Map<Integer, Long> items)
-	{
+	public ContainerCache(long savedAt, Map<Integer, Long> items) {
 		this.savedAt = savedAt;
 		this.items = Collections.unmodifiableMap(new HashMap<>(items));
 	}
@@ -58,23 +55,20 @@ public class ContainerCache
 	/**
 	 * @return false om förrådet aldrig har öppnats, bara fått saker inlämnade (t.ex. via en deposit box)
 	 */
-	public boolean isSeen()
-	{
+	public boolean isSeen() {
 		return savedAt != NEVER_SEEN;
 	}
 
 	/**
 	 * @return en kopia med {@code added} tillagt; när förrådet senast sågs ändras inte
 	 */
-	public ContainerCache withAdded(Map<Integer, Long> added)
-	{
+	public ContainerCache withAdded(Map<Integer, Long> added) {
 		Map<Integer, Long> merged = new HashMap<>(items);
 		added.forEach((id, quantity) -> merged.merge(id, quantity, Long::sum));
 		return new ContainerCache(savedAt, merged);
 	}
 
-	public String toJson(Gson gson)
-	{
+	public String toJson(Gson gson) {
 		return gson.toJson(this);
 	}
 
@@ -82,24 +76,18 @@ public class ContainerCache
 	 * @return null om datan saknas eller inte går att tolka; cachen byggs då om nästa gång förrådet öppnas
 	 */
 	@Nullable
-	public static ContainerCache fromJson(Gson gson, @Nullable String json)
-	{
-		if (json == null || json.isEmpty())
-		{
+	public static ContainerCache fromJson(Gson gson, @Nullable String json) {
+		if (json == null || json.isEmpty()) {
 			return null;
 		}
 
-		try
-		{
+		try {
 			ContainerCache cache = gson.fromJson(json, ContainerCache.class);
-			if (cache == null || cache.items == null)
-			{
+			if (cache == null || cache.items == null) {
 				return null;
 			}
 			return new ContainerCache(cache.savedAt, cache.items);
-		}
-		catch (JsonParseException | NumberFormatException e)
-		{
+		} catch (JsonParseException | NumberFormatException e) {
 			return null;
 		}
 	}

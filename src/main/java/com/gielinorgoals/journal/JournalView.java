@@ -33,8 +33,7 @@ import lombok.Value;
  * Oföränderlig kopia av en profils milstolpar. Dagboken ägs av klienttråden; UI:t får bara den här.
  */
 @Value
-public class JournalView
-{
+public class JournalView {
 	String profileKey;
 	Journal.Status status;
 	List<Milestone> milestones;

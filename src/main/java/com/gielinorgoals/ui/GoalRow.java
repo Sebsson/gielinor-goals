@@ -41,8 +41,7 @@ import net.runelite.client.ui.components.ProgressBar;
 /**
  * En rad i mållistan: expandera, bocka av, titel och en meny med övriga åtgärder.
  */
-class GoalRow extends JPanel
-{
+class GoalRow extends JPanel {
 	private static final int INDENT_PX = 12;
 	// Önskad bredd i px för titel och ikon på rotnivå; minskar med djupet. Raden får
 	// ändå aldrig bli bredare än vyporten.
@@ -105,8 +104,7 @@ class GoalRow extends JPanel
 	 */
 	GoalRow(Goal goal, @Nullable String parentId, @Nullable String grandparentId, @Nullable GoalRow parentRow,
 		@Nullable GoalProgress progress, int depth, GoalTree tree, GoalManager goalManager, DialogServices services,
-		boolean editable, boolean highlighted, List<Goal> parents, @Nullable RowDragController drag)
-	{
+		boolean editable, boolean highlighted, List<Goal> parents, @Nullable RowDragController drag) {
 		this.goal = goal;
 		this.parentId = parentId;
 		this.grandparentId = grandparentId;
@@ -151,14 +149,11 @@ class GoalRow extends JPanel
 		center.add(titleLabel, BorderLayout.CENTER);
 		// Räknarmål visar hur många delmål som är klara i stället för kravets progress.
 		GoalProgress shown = counter != null ? counter : progress;
-		if (shown != null && !goal.isCompleted())
-		{
+		if (shown != null && !goal.isCompleted()) {
 			bar = buildProgressBar(shown, counter != null);
 			bar.setToolTipText(tooltip);
 			center.add(bar, BorderLayout.SOUTH);
-		}
-		else
-		{
+		} else {
 			bar = null;
 		}
 
@@ -167,26 +162,22 @@ class GoalRow extends JPanel
 		// Märken före menyknappen: fäst på skärmen och delat mål.
 		JPanel badges = new JPanel(new BorderLayout(3, 0));
 		badges.setOpaque(false);
-		if (goalManager.isPinned(goal.getId()))
-		{
+		if (goalManager.isPinned(goal.getId())) {
 			JLabel pin = new JLabel(PIN_ICON);
 			pin.setToolTipText("Pinned to screen");
 			badges.add(pin, BorderLayout.WEST);
 		}
-		if (parents.size() > 1)
-		{
+		if (parents.size() > 1) {
 			JLabel link = new JLabel(LINK_ICON);
 			link.setToolTipText("Also under: " + otherParentTitles());
 			badges.add(link, BorderLayout.EAST);
 		}
-		if (badges.getComponentCount() > 0)
-		{
+		if (badges.getComponentCount() > 0) {
 			right.add(badges, BorderLayout.WEST);
 		}
 		right.add(buildMenuButton(), BorderLayout.EAST);
 		// Egna räknare räknas direkt på raden.
-		if (editable && isManualCounter())
-		{
+		if (editable && isManualCounter()) {
 			right.add(buildCounterButtons(), BorderLayout.CENTER);
 		}
 
@@ -194,36 +185,29 @@ class GoalRow extends JPanel
 		add(center, BorderLayout.CENTER);
 		add(right, BorderLayout.EAST);
 
-		MouseAdapter rowMouse = new MouseAdapter()
-		{
+		MouseAdapter rowMouse = new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				maybeShowMenu(e);
 			}
 
 			@Override
-			public void mouseReleased(MouseEvent e)
-			{
+			public void mouseReleased(MouseEvent e) {
 				maybeShowMenu(e);
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				if (!lifted)
-				{
+			public void mouseEntered(MouseEvent e) {
+				if (!lifted) {
 					setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
 				}
 				handle.repaint();
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
+			public void mouseExited(MouseEvent e) {
 				// Musen kan ha gått in i en av radens egna komponenter.
-				if (getMousePosition(true) == null && !lifted)
-				{
+				if (getMousePosition(true) == null && !lifted) {
 					setBackground(baseBackground);
 				}
 				handle.repaint();
@@ -235,45 +219,37 @@ class GoalRow extends JPanel
 
 	// Greppet (⋮⋮) syns vid hovring. Bara greppet startar en dragning, så att klick på resten
 	// av raden markerar, fäller ut och bockar av som förut.
-	private DragHandle buildHandle()
-	{
+	private DragHandle buildHandle() {
 		DragHandle grip = new DragHandle(() -> drag != null
 			&& (drag.isDragging(this) || getMousePosition(true) != null));
-		if (drag == null)
-		{
+		if (drag == null) {
 			grip.setCursor(null);
 			grip.setToolTipText(null);
 			return grip;
 		}
-		MouseAdapter mouse = new MouseAdapter()
-		{
+		MouseAdapter mouse = new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				drag.start(GoalRow.this, e);
 			}
 
 			@Override
-			public void mouseDragged(MouseEvent e)
-			{
+			public void mouseDragged(MouseEvent e) {
 				drag.drag(e);
 			}
 
 			@Override
-			public void mouseReleased(MouseEvent e)
-			{
+			public void mouseReleased(MouseEvent e) {
 				drag.release(e);
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
+			public void mouseEntered(MouseEvent e) {
 				grip.repaint();
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
+			public void mouseExited(MouseEvent e) {
 				grip.repaint();
 			}
 		};
@@ -285,8 +261,7 @@ class GoalRow extends JPanel
 	/**
 	 * Markerar raden som "lyft" medan den dras.
 	 */
-	void setLifted(boolean lifted)
-	{
+	void setLifted(boolean lifted) {
 		this.lifted = lifted;
 		setBackground(lifted ? LIFTED_COLOR : getMousePosition(true) != null
 			? ColorScheme.DARKER_GRAY_HOVER_COLOR : baseBackground);
@@ -294,50 +269,40 @@ class GoalRow extends JPanel
 	}
 
 	@Override
-	public void removeNotify()
-	{
+	public void removeNotify() {
 		// En rad som tas bort mitt i en dragning avbryter den, så att timern inte lever kvar.
-		if (drag != null && drag.isDragging(this))
-		{
+		if (drag != null && drag.isDragging(this)) {
 			drag.cancel();
 		}
 		super.removeNotify();
 	}
 
 	// Var linjen för en släppt rad börjar, i höjd med radens indrag.
-	int getIndentPx()
-	{
+	int getIndentPx() {
 		return depth * INDENT_PX;
 	}
 
 	// Grön för klara, orange för automatiska mål på väg, grå för manuella.
-	private Color statusColor()
-	{
-		if (goal.isCompleted())
-		{
+	private Color statusColor() {
+		if (goal.isCompleted()) {
 			return ColorScheme.PROGRESS_COMPLETE_COLOR;
 		}
 		return goal.getRequirement() != null ? ColorScheme.BRAND_ORANGE : ColorScheme.MEDIUM_GRAY_COLOR;
 	}
 
-	private JLabel buildExpandToggle()
-	{
+	private JLabel buildExpandToggle() {
 		// RuneScape-typsnittet saknar pilsymboler, därför vanliga tecken.
 		JLabel toggle = new JLabel(goal.hasChildren() ? (goal.isExpanded() ? "-" : "+") : "");
 		toggle.setPreferredSize(new Dimension(8, 16));
 		toggle.setHorizontalAlignment(SwingConstants.CENTER);
 		toggle.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		if (goal.hasChildren())
-		{
+		if (goal.hasChildren()) {
 			toggle.setToolTipText(goal.isExpanded() ? "Collapse" : "Expand");
 			toggle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			toggle.addMouseListener(new MouseAdapter()
-			{
+			toggle.addMouseListener(new MouseAdapter() {
 				@Override
-				public void mouseClicked(MouseEvent e)
-				{
-					if (SwingUtilities.isLeftMouseButton(e))
-					{
+				public void mouseClicked(MouseEvent e) {
+					if (SwingUtilities.isLeftMouseButton(e)) {
 						goalManager.toggleExpanded(goal.getId());
 					}
 				}
@@ -346,8 +311,7 @@ class GoalRow extends JPanel
 		return toggle;
 	}
 
-	String getGoalId()
-	{
+	String getGoalId() {
 		return goal.getId();
 	}
 
@@ -357,21 +321,17 @@ class GoalRow extends JPanel
 	 * @return false om raden behöver byggas om, t.ex. för att progressbaren ska dyka upp
 	 * eller försvinna
 	 */
-	boolean updateProgress(@Nullable GoalProgress newProgress)
-	{
+	boolean updateProgress(@Nullable GoalProgress newProgress) {
 		// Räknarmålens siffror beror på delmålen, som bara ändras när målen sparas.
-		if (counter != null)
-		{
+		if (counter != null) {
 			return true;
 		}
 		boolean wantsBar = newProgress != null && !goal.isCompleted();
-		if (wantsBar != (bar != null))
-		{
+		if (wantsBar != (bar != null)) {
 			return false;
 		}
 		progress = newProgress;
-		if (bar != null)
-		{
+		if (bar != null) {
 			applyProgress(bar, newProgress, false);
 		}
 		updateCheckBox(checkBox);
@@ -379,15 +339,13 @@ class GoalRow extends JPanel
 		setToolTipText(tooltip);
 		center.setToolTipText(tooltip);
 		titleLabel.setToolTipText(tooltip);
-		if (bar != null)
-		{
+		if (bar != null) {
 			bar.setToolTipText(tooltip);
 		}
 		return true;
 	}
 
-	private JCheckBox buildCheckBox()
-	{
+	private JCheckBox buildCheckBox() {
 		JCheckBox checkBox = new JCheckBox();
 		checkBox.setOpaque(false);
 		checkBox.setFocusPainted(false);
@@ -397,23 +355,17 @@ class GoalRow extends JPanel
 		return checkBox;
 	}
 
-	private void updateCheckBox(JCheckBox checkBox)
-	{
+	private void updateCheckBox(JCheckBox checkBox) {
 		// Ett uppfyllt automatiskt mål skulle bara bockas av igen, så rutan låses. Samma sak
 		// för ett mål som är klart för att ett senare mål är klart (doneWhen).
 		boolean lockedByGame = progress != null && progress.isComplete();
 		boolean doneByOther = goalManager.isDoneByOtherGoal(goal);
 		checkBox.setEnabled(editable && !lockedByGame && !doneByOther);
-		if (lockedByGame)
-		{
+		if (lockedByGame) {
 			checkBox.setToolTipText("Completed automatically");
-		}
-		else if (doneByOther)
-		{
+		} else if (doneByOther) {
 			checkBox.setToolTipText("Done because a later goal is done");
-		}
-		else
-		{
+		} else {
 			checkBox.setToolTipText(goal.isCompleted() ? "Mark as not done" : "Mark as done");
 		}
 	}
@@ -421,8 +373,7 @@ class GoalRow extends JPanel
 	/**
 	 * @param counterColors räknarmål färgas som overlayen (vitt, gult, grönt)
 	 */
-	private static ProgressBar buildProgressBar(GoalProgress progress, boolean counterColors)
-	{
+	private static ProgressBar buildProgressBar(GoalProgress progress, boolean counterColors) {
 		ProgressBar bar = new ProgressBar();
 		bar.setMaximumValue(PROGRESS_STEPS);
 		applyProgress(bar, progress, counterColors);
@@ -431,44 +382,35 @@ class GoalRow extends JPanel
 		return bar;
 	}
 
-	private static void applyProgress(ProgressBar bar, GoalProgress progress, boolean counterColors)
-	{
+	private static void applyProgress(ProgressBar bar, GoalProgress progress, boolean counterColors) {
 		bar.setValue((int) Math.round(progress.fraction() * PROGRESS_STEPS));
 		bar.setCenterLabel(progress.getLabel());
 		bar.setLeftLabel("");
 		bar.setRightLabel("");
-		if (counterColors)
-		{
+		if (counterColors) {
 			bar.setForeground(ProgressColors.forFraction(progress.fraction()));
-		}
-		else
-		{
+		} else {
 			bar.setForeground(progress.isComplete()
 				? ColorScheme.PROGRESS_COMPLETE_COLOR
 				: ColorScheme.PROGRESS_INPROGRESS_COLOR);
 		}
 	}
 
-	private JLabel buildTitle(int depth, String tooltip)
-	{
+	private JLabel buildTitle(int depth, String tooltip) {
 		int width = Math.max(MIN_TEXT_WIDTH, BASE_TEXT_WIDTH - depth * INDENT_PX);
 		String text = UiText.escapeHtml(goal.getDisplayTitle());
-		if (hasTemplateUpdate())
-		{
+		if (hasTemplateUpdate()) {
 			text += " <font color='#ff9800'>(update)</font>";
 		}
 		// Räknarmål har siffrorna i progressbaren i stället.
-		if (goal.hasChildren() && counter == null)
-		{
+		if (goal.hasChildren() && counter == null) {
 			text += " <font color='#a0a0a0'>(" + countCompletedChildren() + "/" + goal.getChildIds().size() + ")</font>";
 		}
-		if (goal.isCompleted())
-		{
+		if (goal.isCompleted()) {
 			text = "<strike>" + text + "</strike>";
 		}
 		String dry = DryMeter.rowText(goal, dropKc());
-		if (dry != null)
-		{
+		if (dry != null) {
 			text += "<br><font color='#a0a0a0'>" + UiText.escapeHtml(dry) + "</font>";
 		}
 
@@ -483,83 +425,68 @@ class GoalRow extends JPanel
 		title.setHtml(text);
 		title.setToolTipText(tooltip);
 
-		title.addMouseListener(new MouseAdapter()
-		{
+		title.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				if (editable && SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2)
-				{
+			public void mouseClicked(MouseEvent e) {
+				if (editable && SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2) {
 					edit();
 				}
 			}
 
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				maybeShowMenu(e);
 			}
 
 			@Override
-			public void mouseReleased(MouseEvent e)
-			{
+			public void mouseReleased(MouseEvent e) {
 				maybeShowMenu(e);
 			}
 		});
 		return title;
 	}
 
-	private JLabel buildMenuButton()
-	{
+	private JLabel buildMenuButton() {
 		JLabel button = new JLabel("...");
 		button.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		button.setToolTipText("More options");
 		button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		button.setVisible(editable);
-		button.addMouseListener(new MouseAdapter()
-		{
+		button.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mouseClicked(MouseEvent e)
-			{
+			public void mouseClicked(MouseEvent e) {
 				buildMenu().show(button, 0, button.getHeight());
 			}
 		});
 		return button;
 	}
 
-	private void maybeShowMenu(MouseEvent e)
-	{
-		if (editable && e.isPopupTrigger())
-		{
+	private void maybeShowMenu(MouseEvent e) {
+		if (editable && e.isPopupTrigger()) {
 			buildMenu().show(e.getComponent(), e.getX(), e.getY());
 		}
 	}
 
-	private JPopupMenu buildMenu()
-	{
+	private JPopupMenu buildMenu() {
 		return actions().menu(GoalActions.Context.panel(parentId, grandparentId));
 	}
 
-	private GoalActions actions()
-	{
+	private GoalActions actions() {
 		return new GoalActions(this, goal, tree, goalManager, services);
 	}
 
 	// Templaten byggs om bara när målen har ändrats; resultatet cachas per revision.
-	private boolean hasTemplateUpdate()
-	{
+	private boolean hasTemplateUpdate() {
 		return goal.getTemplateId() != null
 			&& services.getTemplateUpdates().hasUpdate(tree, goal, goalManager.getRevision());
 	}
 
-	private boolean isManualCounter()
-	{
+	private boolean isManualCounter() {
 		return goal.getRequirement() instanceof KillCountRequirement
 			&& ((KillCountRequirement) goal.getRequirement()).getActivityType() == KillCountRequirement.ActivityType.MANUAL;
 	}
 
-	private JPanel buildCounterButtons()
-	{
+	private JPanel buildCounterButtons() {
 		String key = ((KillCountRequirement) goal.getRequirement()).counterKey();
 		JPanel buttons = new JPanel(new BorderLayout(4, 0));
 		buttons.setOpaque(false);
@@ -568,20 +495,16 @@ class GoalRow extends JPanel
 		return buttons;
 	}
 
-	private static JLabel counterButton(String text, String tooltip, Runnable action)
-	{
+	private static JLabel counterButton(String text, String tooltip, Runnable action) {
 		JLabel button = new JLabel(text);
 		button.setFont(FontManager.getRunescapeBoldFont());
 		button.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		button.setToolTipText(tooltip);
 		button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		button.addMouseListener(new MouseAdapter()
-		{
+		button.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				if (SwingUtilities.isLeftMouseButton(e))
-				{
+			public void mouseClicked(MouseEvent e) {
+				if (SwingUtilities.isLeftMouseButton(e)) {
 					action.run();
 				}
 			}
@@ -590,35 +513,29 @@ class GoalRow extends JPanel
 	}
 
 	// T.ex. "From chat, 2 minutes ago" eller att värdet inte är känt än.
-	private String counterSource()
-	{
+	private String counterSource() {
 		return UiText.counterSource(goalManager.getCounters()
 			.get(((KillCountRequirement) goal.getRequirement()).counterKey()));
 	}
 
 	// Räknarens värde för målets drop-källa, -1 om okänt eller om ingen mätare ska visas.
-	private long dropKc()
-	{
+	private long dropKc() {
 		DropSource source = DryMeter.visibleSource(goal, progress);
 		return source == null ? -1 : goalManager.getCounters().value(source.counterKey());
 	}
 
 	// Föräldrarna utom den raden visas under, t.ex. "Barrows gloves, Quest cape".
-	private String otherParentTitles()
-	{
+	private String otherParentTitles() {
 		List<String> titles = new ArrayList<>();
-		for (Goal parent : parents)
-		{
-			if (!parent.getId().equals(parentId))
-			{
+		for (Goal parent : parents) {
+			if (!parent.getId().equals(parentId)) {
 				titles.add(parent.getDisplayTitle());
 			}
 		}
 		return String.join(", ", titles);
 	}
 
-	private static BufferedImage drawLinkIcon()
-	{
+	private static BufferedImage drawLinkIcon() {
 		BufferedImage image = new BufferedImage(12, 12, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -633,8 +550,7 @@ class GoalRow extends JPanel
 	}
 
 	// En liten nål: rött huvud och en grå spets snett nedåt.
-	private static BufferedImage drawPinIcon()
-	{
+	private static BufferedImage drawPinIcon() {
 		BufferedImage image = new BufferedImage(12, 12, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -647,8 +563,7 @@ class GoalRow extends JPanel
 		return image;
 	}
 
-	private void edit()
-	{
+	private void edit() {
 		actions().edit();
 	}
 
@@ -656,68 +571,55 @@ class GoalRow extends JPanel
 	 * Hover-text: målets fulla namn, exakta siffror för progressen, diary-tips och anteckning.
 	 * Byggs en gång när raden skapas.
 	 */
-	private String buildTooltip()
-	{
+	private String buildTooltip() {
 		StringBuilder html = new StringBuilder("<html><b>").append(UiText.escapeHtml(goal.getDisplayTitle())).append("</b>");
 
 		String numbers = progress != null && goal.getRequirement() != null
 			? goal.getRequirement().describeProgress(progress)
 			: null;
-		if (counter != null)
-		{
+		if (counter != null) {
 			html.append("<br>").append(counter.getLabel()).append(" sub-goals done");
 		}
-		if (numbers != null)
-		{
+		if (numbers != null) {
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));
 		}
 		html.append(UiText.readHintsHtml(goal, progress, goalManager.getKnownStorages(),
 			goalManager.getStoragesWithoutCheck()));
-		if (goal.getRequirement() instanceof KillCountRequirement)
-		{
+		if (goal.getRequirement() instanceof KillCountRequirement) {
 			html.append("<br><i>").append(counterSource()).append("</i>");
 		}
 		DropSource drop = DryMeter.visibleSource(goal, progress);
-		if (drop != null && !goal.isCompleted())
-		{
+		if (drop != null && !goal.isCompleted()) {
 			html.append("<br>Drop rate ").append(UiText.escapeHtml(drop.describe()));
-			if (drop.isApproximate())
-			{
+			if (drop.isApproximate()) {
 				html.append("<br><i>").append(UiText.escapeHtml(drop.getApproximateNote())).append("</i>");
 			}
 			String chance = DryMeter.chanceText(goal, dropKc());
 			html.append("<br>").append(chance != null ? UiText.escapeHtml(chance)
 				: "<i>Kill count not known yet</i>");
 		}
-		if (hasTemplateUpdate())
-		{
+		if (hasTemplateUpdate()) {
 			html.append("<br><i>The template has changed. Right-click and choose \"Update from template...\".</i>");
 		}
-		if (parents.size() > 1)
-		{
+		if (parents.size() > 1) {
 			html.append("<br><i>Also under: ").append(UiText.escapeHtml(otherParentTitles())).append("</i>");
 		}
 
-		if (goal.getRequirement() instanceof DiaryRequirement && !goal.hasChildren() && !goal.isCompleted())
-		{
+		if (goal.getRequirement() instanceof DiaryRequirement && !goal.hasChildren() && !goal.isCompleted()) {
 			html.append("<br><i>Open the ")
 				.append(UiText.escapeHtml(((DiaryRequirement) goal.getRequirement()).getArea().getDisplayName()))
 				.append(" diary journal in game to add its tasks as sub-goals.</i>");
 		}
-		if (goal.getNote() != null)
-		{
+		if (goal.getNote() != null) {
 			html.append("<br><br>").append(UiText.escapeHtml(goal.getNote()).replace("\n", "<br>"));
 		}
 		return html.append("</html>").toString();
 	}
 
-	private int countCompletedChildren()
-	{
+	private int countCompletedChildren() {
 		int count = 0;
-		for (Goal child : tree.getChildren(goal))
-		{
-			if (child.isCompleted())
-			{
+		for (Goal child : tree.getChildren(goal)) {
+			if (child.isCompleted()) {
 				count++;
 			}
 		}

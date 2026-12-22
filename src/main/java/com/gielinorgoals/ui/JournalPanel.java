@@ -44,8 +44,7 @@ import net.runelite.client.ui.ColorScheme;
  * Innehållet i dagboksfönstret: en månad åt gången, nyaste dagen först. Läser bara den kopia av
  * milstolparna som klienttråden lämnat ({@link JournalView}) och målen. EDT.
  */
-class JournalPanel extends JPanel
-{
+class JournalPanel extends JPanel {
 	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
 
 	static final String LOG_IN = "Log in to read the journal for your account.";
@@ -58,14 +57,12 @@ class JournalPanel extends JPanel
 
 	// En månad, eller det som saknar datum när month är null.
 	@Value
-	static class Page
-	{
+	static class Page {
 		@Nullable
 		YearMonth month;
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return month == null ? "Before this journal" : month.format(MONTH);
 		}
 	}
@@ -77,14 +74,11 @@ class JournalPanel extends JPanel
 	@Getter(AccessLevel.PACKAGE)
 	private final JComboBox<Page> pageBox = new JComboBox<>();
 	private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-	private final JTextArea notice = new JTextArea()
-	{
+	private final JTextArea notice = new JTextArea() {
 		@Override
-		public Dimension getPreferredSize()
-		{
+		public Dimension getPreferredSize() {
 			// Utan höjd räknar textfältet med en enda rad, och resten av texten klipps bort.
-			if (getHeight() == 0 && getWidth() > 0)
-			{
+			if (getHeight() == 0 && getWidth() > 0) {
 				setSize(getWidth(), Short.MAX_VALUE);
 			}
 			return super.getPreferredSize();
@@ -101,8 +95,7 @@ class JournalPanel extends JPanel
 	@Nullable
 	private String shownProfile;
 
-	JournalPanel(GoalManager goalManager, Supplier<JournalView> views, JournalDays.Names names)
-	{
+	JournalPanel(GoalManager goalManager, Supplier<JournalView> views, JournalDays.Names names) {
 		super(new BorderLayout());
 		this.goalManager = goalManager;
 		this.views = views;
@@ -110,10 +103,8 @@ class JournalPanel extends JPanel
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
 		pageBox.setToolTipText("Which month to read");
-		pageBox.addActionListener(e ->
-		{
-			if (!updatingPages)
-			{
+		pageBox.addActionListener(e -> {
+			if (!updatingPages) {
 				showPage();
 				list.scrollToTop();
 			}
@@ -144,11 +135,9 @@ class JournalPanel extends JPanel
 	/**
 	 * Anropas vid varje ändring i målen eller milstolparna. Gör något bara när de faktiskt ändrats.
 	 */
-	void refresh()
-	{
+	void refresh() {
 		String profile = goalManager.getProfileKey();
-		if (!Objects.equals(profile, shownProfile))
-		{
+		if (!Objects.equals(profile, shownProfile)) {
 			shownProfile = profile;
 			days = Collections.emptyList();
 			builtFrom = null;
@@ -158,16 +147,14 @@ class JournalPanel extends JPanel
 
 		// Milstolpar från en annan profil hör till ett konto som inte visas längre, eller inte än.
 		JournalView view = views.get();
-		if (profile == null || view == null || !profile.equals(view.getProfileKey()))
-		{
+		if (profile == null || view == null || !profile.equals(view.getProfileKey())) {
 			builtFrom = null;
 			showNotice(LOG_IN);
 			return;
 		}
 		ZoneId zone = ZoneId.systemDefault();
 		List<Object> source = Arrays.asList(goalManager.getRevision(), view, zone);
-		if (source.equals(builtFrom))
-		{
+		if (source.equals(builtFrom)) {
 			return;
 		}
 		builtFrom = source;
@@ -182,59 +169,48 @@ class JournalPanel extends JPanel
 	/**
 	 * Visar den nyaste månaden uppifrån, t.ex. när fönstret öppnas.
 	 */
-	void showNewest()
-	{
-		if (pageBox.getItemCount() > 0)
-		{
+	void showNewest() {
+		if (pageBox.getItemCount() > 0) {
 			pageBox.setSelectedIndex(0);
 		}
 		list.scrollToTop();
 	}
 
-	private void showNotice(@Nullable String text)
-	{
+	private void showNotice(@Nullable String text) {
 		notice.setVisible(text != null);
 		notice.setText(text == null ? "" : text);
 	}
 
 	// Den valda månaden behålls så länge den finns, annars visas den nyaste. Står man högst upp i den
 	// nyaste månaden följer man med till en ny, så att det som just hände syns.
-	private void updatePages(boolean forget)
-	{
+	private void updatePages(boolean forget) {
 		List<Page> pages = days.stream().map(JournalPanel::pageOf).distinct().collect(Collectors.toList());
 		List<Page> shown = new ArrayList<>();
-		for (int i = 0; i < pageBox.getItemCount(); i++)
-		{
+		for (int i = 0; i < pageBox.getItemCount(); i++) {
 			shown.add(pageBox.getItemAt(i));
 		}
 		toolbar.setVisible(!pages.isEmpty());
-		if (pages.equals(shown))
-		{
+		if (pages.equals(shown)) {
 			return;
 		}
 		boolean atNewest = pageBox.getSelectedIndex() <= 0 && list.isAtTop();
 		Object selected = forget || atNewest ? null : pageBox.getSelectedItem();
 		updatingPages = true;
 		pageBox.setModel(new DefaultComboBoxModel<>(pages.toArray(new Page[0])));
-		if (selected != null && pages.contains(selected))
-		{
+		if (selected != null && pages.contains(selected)) {
 			pageBox.setSelectedItem(selected);
-		}
-		else
-		{
+		} else {
 			list.scrollToTop();
 		}
 		updatingPages = false;
 	}
 
-	private static Page pageOf(JournalDay day)
-	{
+	private static Page pageOf(JournalDay day) {
 		return new Page(day.getDate() == null ? null : YearMonth.from(day.getDate()));
 	}
 
 	// Texten skrivs bara för den månad som visas.
-	private void showPage()
-	{
+	private void showPage() {
 		Object page = pageBox.getSelectedItem();
 		ZoneId zone = ZoneId.systemDefault();
 		list.show(days.stream().filter(day -> pageOf(day).equals(page))
@@ -243,14 +219,12 @@ class JournalPanel extends JPanel
 			.collect(Collectors.toList()));
 	}
 
-	JTextArea getNoticeArea()
-	{
+	JTextArea getNoticeArea() {
 		return notice;
 	}
 
 	@Nullable
-	String getNotice()
-	{
+	String getNotice() {
 		return notice.isVisible() ? notice.getText() : null;
 	}
 }

@@ -36,10 +36,8 @@ import net.runelite.client.util.QuantityFormatter;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class SkillRequirement extends Requirement
-{
-	public enum Mode
-	{
+public class SkillRequirement extends Requirement {
+	public enum Mode {
 		LEVEL,
 		XP,
 		// Tjäna target XP räknat från startXp.
@@ -57,30 +55,24 @@ public class SkillRequirement extends Requirement
 	private long startXp;
 
 	// För Gson.
-	SkillRequirement()
-	{
+	SkillRequirement() {
 	}
 
-	private SkillRequirement(Skill skill, Mode mode, long target)
-	{
+	private SkillRequirement(Skill skill, Mode mode, long target) {
 		this.skill = skill;
 		this.mode = mode;
 		this.target = target;
 	}
 
-	public static SkillRequirement level(Skill skill, int level)
-	{
-		if (level < MIN_LEVEL || level > MAX_LEVEL)
-		{
+	public static SkillRequirement level(Skill skill, int level) {
+		if (level < MIN_LEVEL || level > MAX_LEVEL) {
 			throw new IllegalArgumentException("Level must be between " + MIN_LEVEL + " and " + MAX_LEVEL);
 		}
 		return new SkillRequirement(skill, Mode.LEVEL, level);
 	}
 
-	public static SkillRequirement xp(Skill skill, long xp)
-	{
-		if (xp < 1 || xp > MAX_XP)
-		{
+	public static SkillRequirement xp(Skill skill, long xp) {
+		if (xp < 1 || xp > MAX_XP) {
 			throw new IllegalArgumentException("XP must be between 1 and " + MAX_XP);
 		}
 		return new SkillRequirement(skill, Mode.XP, xp);
@@ -89,10 +81,8 @@ public class SkillRequirement extends Requirement
 	/**
 	 * Tjäna {@code gain} XP räknat från {@code startXp}, spelarens XP när målet skapas.
 	 */
-	public static SkillRequirement xpGain(Skill skill, long startXp, long gain)
-	{
-		if (startXp < 0 || gain < 1 || startXp + gain > MAX_XP)
-		{
+	public static SkillRequirement xpGain(Skill skill, long startXp, long gain) {
+		if (startXp < 0 || gain < 1 || startXp + gain > MAX_XP) {
 			throw new IllegalArgumentException("Start XP plus gain must be at most " + MAX_XP);
 		}
 		SkillRequirement requirement = new SkillRequirement(skill, Mode.XP_GAIN, gain);
@@ -101,20 +91,16 @@ public class SkillRequirement extends Requirement
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.SKILL;
 	}
 
 	@Override
-	public String describe()
-	{
-		if (mode == Mode.LEVEL)
-		{
+	public String describe() {
+		if (mode == Mode.LEVEL) {
 			return target + " " + skill.getName();
 		}
-		if (mode == Mode.XP_GAIN)
-		{
+		if (mode == Mode.XP_GAIN) {
 			return "Gain " + QuantityFormatter.formatNumber(target) + " " + skill.getName() + " XP";
 		}
 		return QuantityFormatter.formatNumber(target) + " " + skill.getName() + " XP";
@@ -123,14 +109,11 @@ public class SkillRequirement extends Requirement
 	// Skill.OVERALL är markerad som deprecated men måste ändå uteslutas här.
 	@SuppressWarnings("deprecation")
 	@Override
-	public boolean isValid()
-	{
-		if (skill == null || skill == Skill.OVERALL || mode == null)
-		{
+	public boolean isValid() {
+		if (skill == null || skill == Skill.OVERALL || mode == null) {
 			return false;
 		}
-		switch (mode)
-		{
+		switch (mode) {
 			case LEVEL:
 				return target >= MIN_LEVEL && target <= MAX_LEVEL;
 			case XP_GAIN:
@@ -143,10 +126,8 @@ public class SkillRequirement extends Requirement
 	/**
 	 * XP som krävs för att målet ska vara klart.
 	 */
-	public long targetXp()
-	{
-		switch (mode)
-		{
+	public long targetXp() {
+		switch (mode) {
 			case LEVEL:
 				return Experience.getXpForLevel((int) target);
 			case XP_GAIN:
@@ -158,24 +139,20 @@ public class SkillRequirement extends Requirement
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		long xp = data.getXp(skill);
-		if (xp < 0)
-		{
+		if (xp < 0) {
 			return null;
 		}
 
 		boolean complete = xp >= targetXp();
-		if (mode == Mode.LEVEL)
-		{
+		if (mode == Mode.LEVEL) {
 			int level = Experience.getLevelForXp((int) Math.min(xp, MAX_XP));
 			String label = level + "/" + target;
 			return new GoalProgress(xp, targetXp(), complete, label);
 		}
 
-		if (mode == Mode.XP_GAIN)
-		{
+		if (mode == Mode.XP_GAIN) {
 			// Progress räknas som tjänad XP, så att baren börjar på noll.
 			long gained = Math.max(0, xp - startXp);
 			String label = QuantityFormatter.quantityToStackSize(gained) + "/"
@@ -188,14 +165,11 @@ public class SkillRequirement extends Requirement
 	}
 
 	@Override
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		long left = Math.max(0, progress.getTarget() - progress.getCurrent());
 		String leftText = progress.isComplete() ? "Done" : QuantityFormatter.formatNumber(left) + " XP left";
-		switch (mode)
-		{
-			case LEVEL:
-			{
+		switch (mode) {
+			case LEVEL: {
 				int level = Experience.getLevelForXp((int) Math.min(progress.getCurrent(), MAX_XP));
 				return "Level " + level + " / " + target + "\n"
 					+ QuantityFormatter.formatNumber(progress.getCurrent()) + " / "

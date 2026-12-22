@@ -36,8 +36,7 @@ import net.runelite.api.Skill;
  * att något annat pågår som kan förklara det. Vid tvekan räknas inget. Klienttråden.
  */
 @Slf4j
-class StorageFills
-{
+class StorageFills {
 	// Så länge efter klicket som flytten väntas, i ticks.
 	private static final int FILL_TICKS = 3;
 	// Så länge ett annat klick kan vara orsaken till att något försvinner, i ticks. Lika länge som en fyllning
@@ -63,11 +62,9 @@ class StorageFills
 	/**
 	 * Spelaren valde Fill på förvaringen eller använde ett föremål på den.
 	 */
-	void onFillClicked(StorageType type)
-	{
+	void onFillClicked(StorageType type) {
 		dialogFill = type;
-		if (otherClickTicks == 0)
-		{
+		if (otherClickTicks == 0) {
 			waiting.put(type, FILL_TICKS);
 		}
 	}
@@ -78,10 +75,8 @@ class StorageFills
 	 *
 	 * @return true om valet hörde till en Fill
 	 */
-	boolean onDialogOption()
-	{
-		if (dialogFill == null)
-		{
+	boolean onDialogOption() {
+		if (dialogFill == null) {
 			return false;
 		}
 		StorageType type = dialogFill;
@@ -92,8 +87,7 @@ class StorageFills
 	/**
 	 * Ett klick som inte är en Fill eller ett val i en dialog: en dialog som Fill öppnade är stängd.
 	 */
-	void onOtherDialogEnded()
-	{
+	void onOtherDialogEnded() {
 		dialogFill = null;
 	}
 
@@ -103,10 +97,8 @@ class StorageFills
 	 * @param action menyvalet i små bokstäver
 	 * @param selectsItem om klicket bara markerar ett föremål ("Use" utan mål)
 	 */
-	void onOtherClick(String action, boolean selectsItem)
-	{
-		if (mayMoveItems(action, selectsItem))
-		{
+	void onOtherClick(String action, boolean selectsItem) {
+		if (mayMoveItems(action, selectsItem)) {
 			onItemsMayLeave();
 		}
 	}
@@ -116,30 +108,25 @@ class StorageFills
 	 * @param selectsItem om klicket bara markerar ett föremål ("Use" utan mål)
 	 * @return om klicket kan flytta föremål till eller från inventory på ett sätt vi inte känner till
 	 */
-	static boolean mayMoveItems(String action, boolean selectsItem)
-	{
+	static boolean mayMoveItems(String action, boolean selectsItem) {
 		return !selectsItem && !HARMLESS_OPTIONS.contains(action) && !action.startsWith("withdraw");
 	}
 
 	/**
 	 * Föremål kan vara på väg ut ur inventory av en annan orsak, t.ex. släng, insättning eller tömning.
 	 */
-	void onItemsMayLeave()
-	{
+	void onItemsMayLeave() {
 		waiting.clear();
 		otherClickTicks = OTHER_CLICK_TICKS;
 	}
 
-	void onXpGained(Skill skill)
-	{
-		if (!HARMLESS_SKILLS.contains(skill))
-		{
+	void onXpGained(Skill skill) {
+		if (!HARMLESS_SKILLS.contains(skill)) {
 			waiting.clear();
 		}
 	}
 
-	void reset()
-	{
+	void reset() {
 		waiting.clear();
 		dialogFill = null;
 		otherClickTicks = 0;
@@ -148,8 +135,7 @@ class StorageFills
 	/**
 	 * Vid varje tick, före {@link #takeMoved}.
 	 */
-	void onGameTick()
-	{
+	void onGameTick() {
 		waiting.replaceAll((type, ticks) -> ticks - 1);
 		waiting.values().removeIf(ticks -> ticks < 0);
 		otherClickTicks = Math.max(0, otherClickTicks - 1);
@@ -163,28 +149,22 @@ class StorageFills
 	 * @return det som flyttats till varje förvaring
 	 */
 	Map<StorageType, Map<Integer, Long>> takeMoved(Map<Integer, Long> lost, Map<Integer, Long> gained,
-		Map<Integer, Long> lostInTotal, Set<Integer> carried)
-	{
+		Map<Integer, Long> lostInTotal, Set<Integer> carried) {
 		Map<StorageType, Map<Integer, Long>> result = new EnumMap<>(StorageType.class);
-		for (StorageType type : new ArrayList<>(waiting.keySet()))
-		{
+		for (StorageType type : new ArrayList<>(waiting.keySet())) {
 			Map<Integer, Long> moved = new HashMap<>();
-			for (int itemId : type.getContentIds())
-			{
+			for (int itemId : type.getContentIds()) {
 				long quantity = Math.min(lost.getOrDefault(itemId, 0L), lostInTotal.getOrDefault(itemId, 0L));
-				if (quantity > 0)
-				{
+				if (quantity > 0) {
 					moved.put(itemId, quantity);
 				}
 			}
-			if (moved.isEmpty())
-			{
+			if (moved.isEmpty()) {
 				continue;
 			}
 			waiting.remove(type);
 			// Dyker något annat upp i samma tick kan föremålen ha gjorts om eller sålts.
-			if (!type.getContentIds().containsAll(gained.keySet()) || !type.fits(moved, carried))
-			{
+			if (!type.getContentIds().containsAll(gained.keySet()) || !type.fits(moved, carried)) {
 				log.debug("Not counted as filling {}: lost {}, gained {}", type, moved, gained);
 				continue;
 			}

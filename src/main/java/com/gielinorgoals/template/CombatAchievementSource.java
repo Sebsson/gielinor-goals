@@ -31,8 +31,7 @@ import javax.annotation.Nullable;
 /**
  * Spelets combat achievements, för templates som bygger mål av dem. Läses på klienttråden.
  */
-public interface CombatAchievementSource
-{
+public interface CombatAchievementSource {
 	/**
 	 * Ingen källa, t.ex. i tester utan klient: templaten ber användaren logga in.
 	 */

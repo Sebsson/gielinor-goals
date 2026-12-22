@@ -34,8 +34,7 @@ import lombok.Getter;
  * öppen, så innehållet sparas mellan sessioner.
  */
 @Getter
-public class CollectionLogCache
-{
+public class CollectionLogCache {
 	private long savedAt;
 	// Föremål som finns i loggen, med det id som loggen själv använder.
 	private LinkedHashSet<Integer> items;
@@ -45,12 +44,10 @@ public class CollectionLogCache
 	private int count;
 
 	// För Gson.
-	CollectionLogCache()
-	{
+	CollectionLogCache() {
 	}
 
-	public CollectionLogCache(long savedAt, Set<Integer> items, Set<Integer> pages, int count)
-	{
+	public CollectionLogCache(long savedAt, Set<Integer> items, Set<Integer> pages, int count) {
 		this.savedAt = savedAt;
 		// Sorterat, så att samma innehåll alltid ger samma text.
 		this.items = new LinkedHashSet<>(new TreeSet<>(items));
@@ -58,18 +55,15 @@ public class CollectionLogCache
 		this.count = Math.max(0, count);
 	}
 
-	public Set<Integer> getItems()
-	{
+	public Set<Integer> getItems() {
 		return Collections.unmodifiableSet(items);
 	}
 
-	public Set<Integer> getPages()
-	{
+	public Set<Integer> getPages() {
 		return Collections.unmodifiableSet(pages);
 	}
 
-	public String toJson(Gson gson)
-	{
+	public String toJson(Gson gson) {
 		return gson.toJson(this);
 	}
 
@@ -77,24 +71,18 @@ public class CollectionLogCache
 	 * @return null om datan saknas eller inte går att tolka; loggen läses då på nytt när den öppnas
 	 */
 	@Nullable
-	public static CollectionLogCache fromJson(Gson gson, @Nullable String json)
-	{
-		if (json == null || json.isEmpty())
-		{
+	public static CollectionLogCache fromJson(Gson gson, @Nullable String json) {
+		if (json == null || json.isEmpty()) {
 			return null;
 		}
-		try
-		{
+		try {
 			CollectionLogCache cache = gson.fromJson(json, CollectionLogCache.class);
 			if (cache == null || cache.items == null || cache.pages == null
-				|| cache.items.contains(null) || cache.pages.contains(null))
-			{
+				|| cache.items.contains(null) || cache.pages.contains(null)) {
 				return null;
 			}
 			return new CollectionLogCache(cache.savedAt, cache.items, cache.pages, cache.count);
-		}
-		catch (JsonParseException | NumberFormatException e)
-		{
+		} catch (JsonParseException | NumberFormatException e) {
 			return null;
 		}
 	}

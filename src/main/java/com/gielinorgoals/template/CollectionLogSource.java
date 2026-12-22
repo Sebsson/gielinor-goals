@@ -31,8 +31,7 @@ import javax.annotation.Nullable;
  * Collection loggens uppbyggnad, för templates som bygger mål av en sida. Säger inget om vad
  * spelaren har loggat eller hur det läses; det sköter loggmålen själva.
  */
-public interface CollectionLogSource
-{
+public interface CollectionLogSource {
 	/**
 	 * Ingen källa, t.ex. i tester utan klient: templaten ber användaren logga in.
 	 */

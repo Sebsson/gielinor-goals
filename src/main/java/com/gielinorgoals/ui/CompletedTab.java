@@ -42,8 +42,7 @@ import net.runelite.client.util.LinkBrowser;
  * bara om när målen sparas (GoalManager-revisionen), när filter eller sortering
  * byts, när config ändras eller när dagen byts — inte när bara progressen ändras.
  */
-class CompletedTab extends JPanel
-{
+class CompletedTab extends JPanel {
 	// Önskad textbredd i pixlar; raden får ändå aldrig bli bredare än vyporten.
 	private static final int TEXT_WIDTH = 160;
 	private static final int ICON_WIDTH = 24;
@@ -66,8 +65,7 @@ class CompletedTab extends JPanel
 	private final String approxPrefix;
 
 	CompletedTab(GoalManager goalManager, GielinorGoalsConfig config, DialogServices services,
-		Consumer<String> showInTree, Runnable openJournal)
-	{
+		Consumer<String> showInTree, Runnable openJournal) {
 		this.goalManager = goalManager;
 		this.config = config;
 		this.services = services;
@@ -94,8 +92,7 @@ class CompletedTab extends JPanel
 		add(buildList(), BorderLayout.CENTER);
 	}
 
-	private JPanel buildFilters()
-	{
+	private JPanel buildFilters() {
 		typeBox.setToolTipText("Show only one kind of goal");
 		typeBox.setMaximumRowCount(CompletedLog.TypeFilter.values().length);
 		sortBox.setToolTipText("Sort by completion date");
@@ -115,8 +112,7 @@ class CompletedTab extends JPanel
 		return filters;
 	}
 
-	private JScrollPane buildList()
-	{
+	private JScrollPane buildList() {
 		listPanel.setOpaque(false);
 		JPanel wrapper = new ViewportWidthPanel(new BorderLayout(), "Completed");
 		wrapper.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -133,14 +129,12 @@ class CompletedTab extends JPanel
 	/**
 	 * Bygger om listan om något den beror på har ändrats. Anropas på EDT.
 	 */
-	void refresh()
-	{
+	void refresh() {
 		ZoneId zone = ZoneId.systemDefault();
 		List<Object> key = List.of(goalManager.getRevision(), goalManager.isEditable(),
 			typeBox.getSelectedIndex(), sortBox.getSelectedIndex(), rootsOnlyBox.isSelected(),
 			config.showTimeToComplete(), LocalDate.now(zone), zone);
-		if (Objects.equals(key, builtFrom))
-		{
+		if (Objects.equals(key, builtFrom)) {
 			return;
 		}
 		builtFrom = key;
@@ -152,23 +146,20 @@ class CompletedTab extends JPanel
 		updateStats(CompletedLog.stats(goalManager.getTree(), now, zone), now, zone);
 
 		listPanel.removeAll();
-		if (sections.isEmpty())
-		{
+		if (sections.isEmpty()) {
 			boolean anyCompleted = goalManager.getTree().flatten().stream().anyMatch(Goal::isCompleted);
 			listPanel.add(smallLabel(anyCompleted
 				? "<html>No completed goals match the filter.</html>"
 				: "<html>No completed goals yet. They show up here with the date they were done.</html>",
 				ColorScheme.LIGHT_GRAY_COLOR));
 		}
-		for (CompletedLog.Section section : sections)
-		{
+		for (CompletedLog.Section section : sections) {
 			JLabel header = new JLabel(section.getHeader() + " (" + section.getEntries().size() + ")");
 			header.setFont(FontManager.getRunescapeBoldFont());
 			header.setForeground(ColorScheme.BRAND_ORANGE);
 			header.setBorder(new EmptyBorder(6, 0, 2, 0));
 			listPanel.add(header);
-			for (CompletedLog.Entry entry : section.getEntries())
-			{
+			for (CompletedLog.Entry entry : section.getEntries()) {
 				listPanel.add(buildRow(entry, zone));
 			}
 		}
@@ -177,10 +168,8 @@ class CompletedTab extends JPanel
 	}
 
 	// "42 goals done · 7 this month · Latest: Fire cape (2 days ago)" och snittid om den finns.
-	private void updateStats(CompletedLog.Stats stats, long now, ZoneId zone)
-	{
-		if (stats.getTotal() == 0)
-		{
+	private void updateStats(CompletedLog.Stats stats, long now, ZoneId zone) {
+		if (stats.getTotal() == 0) {
 			statsLabel.setVisible(false);
 			return;
 		}
@@ -189,21 +178,18 @@ class CompletedTab extends JPanel
 			.append(stats.getTotal()).append(stats.getTotal() == 1 ? " goal done" : " goals done")
 			.append(" \u00b7 ").append(stats.getThisMonth()).append(" this month");
 		Goal latest = stats.getLatest();
-		if (latest != null)
-		{
+		if (latest != null) {
 			text.append(" \u00b7 Latest: ").append(UiText.escapeHtml(latest.getDisplayTitle()))
 				.append(" (").append(CompletedLog.daysAgo(latest.getCompletedAt(), now, zone)).append(")");
 		}
-		if (stats.getAverageMs() != null)
-		{
+		if (stats.getAverageMs() != null) {
 			text.append("<br>Average time per goal: ").append(CompletedLog.formatDuration(stats.getAverageMs()));
 		}
 		statsLabel.setText(text.append("</html>").toString());
 		statsLabel.setVisible(true);
 	}
 
-	private JPanel buildRow(CompletedLog.Entry entry, ZoneId zone)
-	{
+	private JPanel buildRow(CompletedLog.Entry entry, ZoneId zone) {
 		Goal goal = entry.getGoal();
 		JPanel row = new JPanel(new BorderLayout(4, 0));
 		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -221,8 +207,7 @@ class CompletedTab extends JPanel
 		// Titlar radbryts efter radens verkliga bredd; en fast CSS-bredd gjorde raden
 		// bredare än sidopanelen (#26).
 		text.add(wrappingLabel(UiText.escapeHtml(goal.getDisplayTitle()), Color.WHITE));
-		if (entry.getParents() != null)
-		{
+		if (entry.getParents() != null) {
 			text.add(wrappingLabel("in " + UiText.escapeHtml(entry.getParents()), ColorScheme.MEDIUM_GRAY_COLOR));
 		}
 
@@ -232,8 +217,7 @@ class CompletedTab extends JPanel
 		date.setToolTipText(goal.isCompletedAtApprox() ? dateText + " – " + APPROX_TOOLTIP : dateText);
 		text.add(date);
 		String obtained = DryMeter.completedText(goal);
-		if (obtained != null)
-		{
+		if (obtained != null) {
 			JLabel obtainedLabel = smallLabel(obtained, ColorScheme.LIGHT_GRAY_COLOR);
 			obtainedLabel.setToolTipText(obtained);
 			text.add(obtainedLabel);
@@ -242,66 +226,53 @@ class CompletedTab extends JPanel
 		row.add(icon, BorderLayout.WEST);
 		row.add(text, BorderLayout.CENTER);
 
-		MouseAdapter mouse = new MouseAdapter()
-		{
+		MouseAdapter mouse = new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				maybeShowMenu(e, goal);
 			}
 
 			@Override
-			public void mouseReleased(MouseEvent e)
-			{
+			public void mouseReleased(MouseEvent e) {
 				maybeShowMenu(e, goal);
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
+			public void mouseEntered(MouseEvent e) {
 				row.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				if (row.getMousePosition(true) == null)
-				{
+			public void mouseExited(MouseEvent e) {
+				if (row.getMousePosition(true) == null) {
 					row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 				}
 			}
 		};
 		// Etiketter med tooltip fångar musen själva, så alla behöver lyssnaren.
-		for (Component component : text.getComponents())
-		{
+		for (Component component : text.getComponents()) {
 			component.addMouseListener(mouse);
 		}
-		for (JComponent component : new JComponent[]{row, icon, text})
-		{
+		for (JComponent component : new JComponent[]{row, icon, text}) {
 			component.addMouseListener(mouse);
 		}
 		return row;
 	}
 
-	private String dateText(Goal goal, ZoneId zone)
-	{
-		if (goal.getCompletedAt() == null)
-		{
+	private String dateText(Goal goal, ZoneId zone) {
+		if (goal.getCompletedAt() == null) {
 			return "Date unknown";
 		}
 		String text = CompletedLog.formatDate(goal.getCompletedAt(), zone);
-		if (goal.isCompletedAtApprox())
-		{
+		if (goal.isCompletedAtApprox()) {
 			text = approxPrefix + text;
 		}
 		String took = config.showTimeToComplete() ? CompletedLog.timeToComplete(goal) : null;
 		return took == null ? text : text + " · " + took;
 	}
 
-	private void maybeShowMenu(MouseEvent e, Goal goal)
-	{
-		if (!e.isPopupTrigger())
-		{
+	private void maybeShowMenu(MouseEvent e, Goal goal) {
+		if (!e.isPopupTrigger()) {
 			return;
 		}
 
@@ -310,8 +281,7 @@ class CompletedTab extends JPanel
 		show.addActionListener(a -> showInTree.accept(goal.getId()));
 		menu.add(show);
 		String wikiUrl = WikiLinks.url(goal);
-		if (wikiUrl != null)
-		{
+		if (wikiUrl != null) {
 			JMenuItem wiki = new JMenuItem("Open on wiki");
 			wiki.addActionListener(a -> LinkBrowser.browse(wikiUrl));
 			menu.add(wiki);
@@ -329,8 +299,7 @@ class CompletedTab extends JPanel
 		menu.show(source, e.getX(), e.getY());
 	}
 
-	private static WrappingLabel wrappingLabel(String html, Color color)
-	{
+	private static WrappingLabel wrappingLabel(String html, Color color) {
 		WrappingLabel label = new WrappingLabel(TEXT_WIDTH);
 		label.setFont(FontManager.getRunescapeSmallFont());
 		label.setForeground(color);
@@ -339,8 +308,7 @@ class CompletedTab extends JPanel
 		return label;
 	}
 
-	private static JLabel smallLabel(String text, Color color)
-	{
+	private static JLabel smallLabel(String text, Color color) {
 		JLabel label = new JLabel(text);
 		Font font = FontManager.getRunescapeSmallFont();
 		label.setFont(font);

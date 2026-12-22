@@ -46,8 +46,7 @@ import net.runelite.client.hiscore.Skill;
 @Slf4j
 @Singleton
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
-public class HiscoreFetcher
-{
+public class HiscoreFetcher {
 	// Efter inloggning räcker det med en hämtning då och då; hiscores uppdateras inte ofta.
 	static final long LOGIN_COOLDOWN_MS = 10 * 60 * 1000;
 	// När ett nytt KC-mål skapas vill man se startvärdet, men utan att spamma vid många mål.
@@ -74,18 +73,15 @@ public class HiscoreFetcher
 	 * @param newGoal true när ett nytt KC-mål har skapats (kortare cooldown)
 	 * @return true om en hämtning startades
 	 */
-	public boolean request(@Nullable String profileKey, boolean newGoal)
-	{
+	public boolean request(@Nullable String profileKey, boolean newGoal) {
 		Player player = client.getLocalPlayer();
-		if (!config.fetchHiscores() || profileKey == null || player == null || player.getName() == null)
-		{
+		if (!config.fetchHiscores() || profileKey == null || player == null || player.getName() == null) {
 			return false;
 		}
 
 		long now = System.currentTimeMillis();
 		long cooldown = newGoal ? NEW_GOAL_COOLDOWN_MS : LOGIN_COOLDOWN_MS;
-		if (Objects.equals(profileKey, lastProfile) && now - lastFetchAt < cooldown)
-		{
+		if (Objects.equals(profileKey, lastProfile) && now - lastFetchAt < cooldown) {
 			return false;
 		}
 		lastProfile = profileKey;
@@ -93,10 +89,8 @@ public class HiscoreFetcher
 
 		String name = player.getName();
 		HiscoreEndpoint endpoint = endpoint();
-		hiscoreClient.lookupAsync(name, endpoint).whenComplete((result, error) ->
-		{
-			if (error != null || result == null)
-			{
+		hiscoreClient.lookupAsync(name, endpoint).whenComplete((result, error) -> {
+			if (error != null || result == null) {
 				log.debug("Hiscore lookup failed", error);
 				return;
 			}
@@ -107,15 +101,12 @@ public class HiscoreFetcher
 	}
 
 	// Säsongs- och deadman-världar har egna hiscores; annars avgör kontotypen.
-	private HiscoreEndpoint endpoint()
-	{
+	private HiscoreEndpoint endpoint() {
 		HiscoreEndpoint fromWorld = HiscoreEndpoint.fromWorldTypes(client.getWorldType());
-		if (fromWorld != HiscoreEndpoint.NORMAL)
-		{
+		if (fromWorld != HiscoreEndpoint.NORMAL) {
 			return fromWorld;
 		}
-		switch (client.getVarbitValue(VarbitID.IRONMAN))
-		{
+		switch (client.getVarbitValue(VarbitID.IRONMAN)) {
 			case ACCOUNT_IRONMAN:
 				return HiscoreEndpoint.IRONMAN;
 			case ACCOUNT_ULTIMATE:
@@ -131,16 +122,13 @@ public class HiscoreFetcher
 	 * Bossar och aktiviteter med kända värden, nycklade som i räknarlagret. Ej rankad (−1)
 	 * betyder okänt och tas inte med.
 	 */
-	static Map<String, Long> toCounters(HiscoreResult result)
-	{
+	static Map<String, Long> toCounters(HiscoreResult result) {
 		Map<String, Long> values = new HashMap<>();
-		for (Map.Entry<HiscoreSkill, Skill> entry : result.getSkills().entrySet())
-		{
+		for (Map.Entry<HiscoreSkill, Skill> entry : result.getSkills().entrySet()) {
 			HiscoreSkill skill = entry.getKey();
 			Skill score = entry.getValue();
 			if (score == null || score.getLevel() < 0
-				|| (skill.getType() != HiscoreSkillType.BOSS && skill.getType() != HiscoreSkillType.ACTIVITY))
-			{
+				|| (skill.getType() != HiscoreSkillType.BOSS && skill.getType() != HiscoreSkillType.ACTIVITY)) {
 				continue;
 			}
 			values.put(KillCountRequirement.counterKey(KillCountRequirement.ActivityType.HISCORE, skill.name()),

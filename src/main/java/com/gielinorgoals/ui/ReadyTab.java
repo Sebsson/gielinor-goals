@@ -43,8 +43,7 @@ import net.runelite.client.ui.*;
  * Listan byggs om bara när något på den ändrats; raderna som är likadana som förut återanvänds
  * då. Ändras bara progressen uppdateras raderna på plats.
  */
-class ReadyTab extends JPanel
-{
+class ReadyTab extends JPanel {
 	private static final String BLOCKED = "Blocked quests";
 
 	private final GoalManager goalManager;
@@ -63,16 +62,14 @@ class ReadyTab extends JPanel
 	private Map<Object, Component> components = new HashMap<>();
 
 	@Value
-	private static class Header
-	{
+	private static class Header {
 		String title;
 		int count;
 		boolean collapsed;
 	}
 
 	ReadyTab(GoalManager goalManager, ReadyGoalsSource readyGoals, DialogServices services,
-		BiConsumer<Goal, JLabel> icons, Consumer<String> showInActive)
-	{
+		BiConsumer<Goal, JLabel> icons, Consumer<String> showInActive) {
 		this.goalManager = goalManager;
 		this.readyGoals = readyGoals;
 		this.services = services;
@@ -87,8 +84,7 @@ class ReadyTab extends JPanel
 		add(buildList(), BorderLayout.CENTER);
 	}
 
-	private JScrollPane buildList()
-	{
+	private JScrollPane buildList() {
 		listPanel.setOpaque(false);
 		JPanel wrapper = new ViewportWidthPanel(new BorderLayout(), "Ready");
 		wrapper.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -105,8 +101,7 @@ class ReadyTab extends JPanel
 	/**
 	 * Uppdaterar listan. Anropas på EDT, bara när fliken visas.
 	 */
-	void refresh()
-	{
+	void refresh() {
 		ReadyGoals ready = readyGoals.get();
 		String status = statusText(ready);
 		statusLabel.setVisible(status != null);
@@ -114,53 +109,43 @@ class ReadyTab extends JPanel
 
 		List<Object> content = new ArrayList<>();
 		ready.byGroup().forEach((group, items) -> addGroup(content, group.getLabel(), items));
-		if (!ready.getBlocked().isEmpty())
-		{
+		if (!ready.getBlocked().isEmpty()) {
 			addGroup(content, BLOCKED, ready.getBlocked());
 		}
 
-		if (!content.equals(builtFor))
-		{
+		if (!content.equals(builtFor)) {
 			rebuild(content);
 			builtFor = content;
 		}
-		for (Component component : listPanel.getComponents())
-		{
-			if (component instanceof ReadyRow)
-			{
+		for (Component component : listPanel.getComponents()) {
+			if (component instanceof ReadyRow) {
 				((ReadyRow) component).update();
 			}
 		}
 	}
 
-	private void addGroup(List<Object> content, String title, List<ReadyGoals.Item> items)
-	{
+	private void addGroup(List<Object> content, String title, List<ReadyGoals.Item> items) {
 		boolean hidden = collapsed.contains(title);
 		content.add(new Header(title, items.size(), hidden));
-		if (!hidden)
-		{
+		if (!hidden) {
 			items.forEach(item -> content.add(ReadyRow.Model.of(item, goalManager)));
 		}
 	}
 
 	// Byter bara ut det som skiljer. Att ta bort och lägga tillbaka hundratals rader är det som
 	// tar tid i Swing, även när raderna själva återanvänds.
-	private void rebuild(List<Object> content)
-	{
+	private void rebuild(List<Object> content) {
 		Map<Object, Component> existing = components;
 		components = new HashMap<>();
-		for (Object entry : content)
-		{
+		for (Object entry : content) {
 			Component component = existing.remove(entry);
 			components.put(entry, component != null ? component : build(entry));
 		}
 		existing.values().forEach(listPanel::remove);
 
-		for (int i = 0; i < content.size(); i++)
-		{
+		for (int i = 0; i < content.size(); i++) {
 			Component component = components.get(content.get(i));
-			if (i >= listPanel.getComponentCount() || listPanel.getComponent(i) != component)
-			{
+			if (i >= listPanel.getComponentCount() || listPanel.getComponent(i) != component) {
 				listPanel.add(component, i);
 			}
 		}
@@ -168,14 +153,12 @@ class ReadyTab extends JPanel
 		listPanel.repaint();
 	}
 
-	private Component build(Object entry)
-	{
+	private Component build(Object entry) {
 		return entry instanceof Header ? buildHeader((Header) entry)
 			: new ReadyRow((ReadyRow.Model) entry, goalManager, services, icons, showInActive);
 	}
 
-	private JLabel buildHeader(Header header)
-	{
+	private JLabel buildHeader(Header header) {
 		// RuneScape-typsnittet saknar pilsymboler, därför vanliga tecken.
 		JLabel label = new JLabel((header.isCollapsed() ? "+ " : "- ") + header.getTitle()
 			+ " (" + header.getCount() + ")");
@@ -185,13 +168,10 @@ class ReadyTab extends JPanel
 		label.setBorder(new EmptyBorder(6, 0, 2, 0));
 		label.setToolTipText(header.isCollapsed() ? "Expand" : "Collapse");
 		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		label.addMouseListener(new MouseAdapter()
-		{
+		label.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (SwingUtilities.isLeftMouseButton(e))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (SwingUtilities.isLeftMouseButton(e)) {
 					toggle(header.getTitle());
 				}
 			}
@@ -199,10 +179,8 @@ class ReadyTab extends JPanel
 		return label;
 	}
 
-	void toggle(String title)
-	{
-		if (!collapsed.remove(title))
-		{
+	void toggle(String title) {
+		if (!collapsed.remove(title)) {
 			collapsed.add(title);
 		}
 		refresh();
@@ -210,18 +188,14 @@ class ReadyTab extends JPanel
 
 	// Vad listan säger när den är tom, eller att kraven inte är kontrollerade än.
 	@Nullable
-	private String statusText(ReadyGoals ready)
-	{
-		if (!goalManager.hasProfile())
-		{
+	private String statusText(ReadyGoals ready) {
+		if (!goalManager.hasProfile()) {
 			return "Log in to see the goals for your account.";
 		}
-		if (goalManager.getLoadStatus() == LoadResult.Status.CORRUPT)
-		{
+		if (goalManager.getLoadStatus() == LoadResult.Status.CORRUPT) {
 			return "Saved goals could not be read. A backup of the old data was kept.";
 		}
-		switch (ready.getState())
-		{
+		switch (ready.getState()) {
 			case NO_GOALS:
 				return "No goals yet. Add one in the Active tab and it shows up here when you can do it.";
 			case ALL_DONE:
@@ -239,8 +213,7 @@ class ReadyTab extends JPanel
 	}
 
 	@Nullable
-	String getStatusText()
-	{
+	String getStatusText() {
 		return statusLabel.isVisible() ? statusLabel.getText() : null;
 	}
 }

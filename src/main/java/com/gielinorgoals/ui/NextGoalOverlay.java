@@ -39,8 +39,7 @@ import net.runelite.client.ui.overlay.components.*;
  * som en oföränderlig lista, så att render (som körs varje frame) inte gör något arbete.
  */
 @Singleton
-public class NextGoalOverlay extends OverlayPanel
-{
+public class NextGoalOverlay extends OverlayPanel {
 	private static final int WIDTH = 190;
 
 	private final Client client;
@@ -50,8 +49,7 @@ public class NextGoalOverlay extends OverlayPanel
 	private volatile NextGoals.View view = NextGoals.View.EMPTY;
 
 	@Inject
-	NextGoalOverlay(Client client, GielinorGoalsConfig config)
-	{
+	NextGoalOverlay(Client client, GielinorGoalsConfig config) {
 		this.client = client;
 		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
@@ -59,11 +57,9 @@ public class NextGoalOverlay extends OverlayPanel
 	}
 
 	@Override
-	public Dimension render(Graphics2D graphics)
-	{
+	public Dimension render(Graphics2D graphics) {
 		NextGoals.View current = view;
-		if (!config.showOverlay() || current.getEntries().isEmpty() || client.getGameState() != GameState.LOGGED_IN)
-		{
+		if (!config.showOverlay() || current.getEntries().isEmpty() || client.getGameState() != GameState.LOGGED_IN) {
 			return null;
 		}
 
@@ -73,8 +69,7 @@ public class NextGoalOverlay extends OverlayPanel
 			.color(ColorScheme.BRAND_ORANGE)
 			.build());
 
-		for (NextGoals.Entry entry : current.getEntries())
-		{
+		for (NextGoals.Entry entry : current.getEntries()) {
 			panelComponent.getChildren().add(LineComponent.builder()
 				.left(entry.getTitle())
 				.right(entry.getProgressLabel() == null ? "" : entry.getProgressLabel())

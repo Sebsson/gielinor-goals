@@ -38,16 +38,14 @@ import net.runelite.client.config.ConfigManager;
 @Slf4j
 @Singleton
 @RequiredArgsConstructor
-public class JournalStore
-{
+public class JournalStore {
 	static final String KEY = "adventureJournal";
 	static final String CORRUPT_BACKUP_KEY = "adventureJournalCorruptBackup";
 
 	/**
 	 * Var dagboken sparas. I pluginet är det ConfigManager; tester använder en karta.
 	 */
-	public interface Storage
-	{
+	public interface Storage {
 		@Nullable
 		String get(String profileKey, String key);
 
@@ -58,19 +56,15 @@ public class JournalStore
 	private final Gson gson;
 
 	@Inject
-	JournalStore(ConfigManager configManager, Gson gson)
-	{
-		this(new Storage()
-		{
+	JournalStore(ConfigManager configManager, Gson gson) {
+		this(new Storage() {
 			@Override
-			public String get(String profileKey, String key)
-			{
+			public String get(String profileKey, String key) {
 				return configManager.getConfiguration(GielinorGoalsConfig.GROUP, profileKey, key);
 			}
 
 			@Override
-			public void set(String profileKey, String key, String value)
-			{
+			public void set(String profileKey, String key, String value) {
 				configManager.setConfiguration(GielinorGoalsConfig.GROUP, profileKey, key, value);
 			}
 		}, gson);
@@ -79,12 +73,10 @@ public class JournalStore
 	/**
 	 * Laddar för att fortsätta skriva. Rådatan i en trasig fil sparas undan innan något skriver över den.
 	 */
-	public Journal load(String profileKey)
-	{
+	public Journal load(String profileKey) {
 		String json = storage.get(profileKey, KEY);
 		Journal journal = Journal.fromJson(gson, json);
-		if (journal.getStatus() == Journal.Status.CORRUPT)
-		{
+		if (journal.getStatus() == Journal.Status.CORRUPT) {
 			log.warn("Could not read the adventure journal, keeping a backup");
 			storage.set(profileKey, CORRUPT_BACKUP_KEY, json);
 		}
@@ -94,10 +86,8 @@ public class JournalStore
 	/**
 	 * Skriver aldrig över en fil från en nyare version.
 	 */
-	public void save(String profileKey, Journal journal)
-	{
-		if (journal.getStatus() != Journal.Status.NEWER_VERSION)
-		{
+	public void save(String profileKey, Journal journal) {
+		if (journal.getStatus() != Journal.Status.NEWER_VERSION) {
 			// ConfigManager håller värdet i minnet och skriver till disk själv i bakgrunden.
 			storage.set(profileKey, KEY, journal.toJson(gson));
 		}

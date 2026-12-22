@@ -35,8 +35,7 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public class TemplateNode
-{
+public class TemplateNode {
 	private final String title;
 	@Nullable
 	private final Requirement requirement;
@@ -114,44 +113,37 @@ public class TemplateNode
 	@Nullable
 	private Integer templateVersion;
 
-	public static TemplateNode aggregate(String title)
-	{
+	public static TemplateNode aggregate(String title) {
 		return new TemplateNode(title, null, true);
 	}
 
 	/**
 	 * Ett mål med krav och utan egen titel; titeln blir kravets standardbeskrivning.
 	 */
-	public static TemplateNode aggregate(String title, GoalIcon icon)
-	{
+	public static TemplateNode aggregate(String title, GoalIcon icon) {
 		TemplateNode node = aggregate(title);
 		node.setIcon(icon);
 		return node;
 	}
 
-	public static TemplateNode requirement(Requirement requirement)
-	{
+	public static TemplateNode requirement(Requirement requirement) {
 		return new TemplateNode("", requirement, false);
 	}
 
-	public TemplateNode add(TemplateNode child)
-	{
+	public TemplateNode add(TemplateNode child) {
 		children.add(child);
 		return this;
 	}
 
-	public List<TemplateNode> getChildren()
-	{
+	public List<TemplateNode> getChildren() {
 		return Collections.unmodifiableList(children);
 	}
 
 	/**
 	 * Titeln som visas: egen titel, annars kravets beskrivning.
 	 */
-	public String getDisplayTitle()
-	{
-		if (title.isEmpty() && requirement != null)
-		{
+	public String getDisplayTitle() {
+		if (title.isEmpty() && requirement != null) {
 			return requirement.describe();
 		}
 		return title;
@@ -160,19 +152,16 @@ public class TemplateNode
 	/**
 	 * Stabil nyckel för noden, t.ex. "quest:117"; se {@link TemplateKeys}.
 	 */
-	public String getKey()
-	{
+	public String getKey() {
 		return TemplateKeys.of(this);
 	}
 
 	/**
 	 * Antal noder i trädet, inklusive den här.
 	 */
-	public int size()
-	{
+	public int size() {
 		int count = 1;
-		for (TemplateNode child : children)
-		{
+		for (TemplateNode child : children) {
 			count += child.size();
 		}
 		return count;

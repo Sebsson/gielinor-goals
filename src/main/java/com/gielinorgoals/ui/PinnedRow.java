@@ -34,8 +34,7 @@ import lombok.*;
  */
 @Value
 @Builder(toBuilder = true)
-public class PinnedRow
-{
+public class PinnedRow {
 	String goalId;
 	String title;
 	// T.ex. "1,240 / 5,000"; null för manuella mål och när spelets data inte är känd.

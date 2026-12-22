@@ -32,8 +32,7 @@ import java.util.function.IntFunction;
  * Ett enda mål för total level eller combat level, för snabb åtkomst från dialogen.
  * Finns målet redan kopplas templaten till det i stället för att skapa en dubblett.
  */
-public final class AccountLevelTemplate extends GeneratedTemplate
-{
+public final class AccountLevelTemplate extends GeneratedTemplate {
 	// Spec: 500 som lägsta; högsta följer antalet skills (2376 med Sailing).
 	static final int MIN_TOTAL = 500;
 
@@ -41,15 +40,13 @@ public final class AccountLevelTemplate extends GeneratedTemplate
 	private final IntFunction<Requirement> requirement;
 
 	private AccountLevelTemplate(String id, String name, String description, String category, List<String> tags,
-		TemplateParameter level, IntFunction<Requirement> requirement)
-	{
+		TemplateParameter level, IntFunction<Requirement> requirement) {
 		super(id, name, description, category, tags, level);
 		this.level = level;
 		this.requirement = requirement;
 	}
 
-	public static AccountLevelTemplate totalLevel()
-	{
+	public static AccountLevelTemplate totalLevel() {
 		return new AccountLevelTemplate("total-level", "Total level N", "Reach a total level, e.g. 1500",
 			TemplateCategories.SKILLS,
 			List.of("total", "total level", "total lvl", "skill total"),
@@ -57,8 +54,7 @@ public final class AccountLevelTemplate extends GeneratedTemplate
 			TotalLevelRequirement::new);
 	}
 
-	public static AccountLevelTemplate combatLevel()
-	{
+	public static AccountLevelTemplate combatLevel() {
 		return new AccountLevelTemplate("combat-level", "Combat level N", "Reach a combat level, e.g. 100",
 			TemplateCategories.SKILLS,
 			List.of("combat", "combat level", "cb", "cmb", "cb level"),
@@ -67,8 +63,7 @@ public final class AccountLevelTemplate extends GeneratedTemplate
 			CombatLevelRequirement::new);
 	}
 
-	public static AccountLevelTemplate collectionLogSlots()
-	{
+	public static AccountLevelTemplate collectionLogSlots() {
 		return new AccountLevelTemplate("collection-log-slots", "Collection log slots",
 			"Reach a number of slots in the collection log, e.g. 500", TemplateCategories.COLLECTION_LOG,
 			List.of("collection log", "clog", "slots", "log slots", "collections logged"),
@@ -78,14 +73,12 @@ public final class AccountLevelTemplate extends GeneratedTemplate
 	}
 
 	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return requirement.apply(level.getDefaultValue());
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		return TemplateNode.requirement(requirement.apply(level.valueIn(parameters)));
 	}
 }

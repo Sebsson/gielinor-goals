@@ -43,8 +43,7 @@ import lombok.*;
  * template-parsern. Ett fel ger ett begripligt meddelande och ingen import alls.
  */
 @Singleton
-public class ShareCodec
-{
+public class ShareCodec {
 	public static final String PREFIX = "GG1:";
 	// Strängen som klistras in eller läses från fil.
 	public static final int MAX_STRING_CHARS = 4_000_000;
@@ -54,8 +53,7 @@ public class ShareCodec
 	/**
 	 * Vad strängen innehåller: en template, eller mål som slås ihop med profilens.
 	 */
-	public enum Kind
-	{
+	public enum Kind {
 		TEMPLATE,
 		GOALS
 	}
@@ -63,17 +61,14 @@ public class ShareCodec
 	/**
 	 * Ett fel i en inklistrad sträng, med ett meddelande som kan visas för användaren.
 	 */
-	public static final class ShareException extends Exception
-	{
-		public ShareException(String message)
-		{
+	public static final class ShareException extends Exception {
+		public ShareException(String message) {
 			super(message);
 		}
 	}
 
 	// Fälten fylls av Gson.
-	private static final class Envelope
-	{
+	private static final class Envelope {
 		Integer formatVersion;
 		String kind;
 		JsonTemplate.FileSpec template;
@@ -83,8 +78,7 @@ public class ShareCodec
 	 * En tolkad och kontrollerad sträng.
 	 */
 	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-	public static final class Payload
-	{
+	public static final class Payload {
 		@Getter
 		private final Kind kind;
 		@Getter(AccessLevel.PACKAGE)
@@ -92,13 +86,11 @@ public class ShareCodec
 		@Getter
 		private final JsonTemplate template;
 
-		public String getName()
-		{
+		public String getName() {
 			return spec.name;
 		}
 
-		public int getNodeCount()
-		{
+		public int getNodeCount() {
 			return CustomTemplates.countNodes(spec.root);
 		}
 	}
@@ -106,16 +98,14 @@ public class ShareCodec
 	private final Gson gson;
 
 	@Inject
-	public ShareCodec(Gson gson)
-	{
+	public ShareCodec(Gson gson) {
 		this.gson = gson;
 	}
 
 	/**
 	 * Ett mål med delgraf, eller alla mål ({@link TemplateExport#exportAll}).
 	 */
-	public String encode(TemplateExport.Result export, Kind kind)
-	{
+	public String encode(TemplateExport.Result export, Kind kind) {
 		return encode(export.getSpec(), kind);
 	}
 
@@ -125,11 +115,9 @@ public class ShareCodec
 	 * @return strängen, eller null om templaten inte finns längre
 	 */
 	@Nullable
-	public String encode(CustomTemplates custom, String templateId)
-	{
+	public String encode(CustomTemplates custom, String templateId) {
 		JsonTemplate.FileSpec spec = custom.spec(templateId);
-		if (spec == null)
-		{
+		if (spec == null) {
 			return null;
 		}
 		// Id:t hör till den som delar; mottagaren får ett eget när den sparar.
@@ -138,20 +126,16 @@ public class ShareCodec
 		return encode(spec, Kind.TEMPLATE);
 	}
 
-	String encode(JsonTemplate.FileSpec spec, Kind kind)
-	{
+	String encode(JsonTemplate.FileSpec spec, Kind kind) {
 		Envelope envelope = new Envelope();
 		envelope.formatVersion = JsonTemplate.FORMAT_VERSION;
 		envelope.kind = kind.name().toLowerCase(Locale.ROOT);
 		envelope.template = spec;
 		byte[] json = gson.toJson(envelope).getBytes(StandardCharsets.UTF_8);
 		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-		try (GZIPOutputStream gzip = new GZIPOutputStream(bytes))
-		{
+		try (GZIPOutputStream gzip = new GZIPOutputStream(bytes)) {
 			gzip.write(json);
-		}
-		catch (IOException e)
-		{
+		} catch (IOException e) {
 			// Skrivs till minnet; kan inte hända.
 			throw new IllegalStateException(e);
 		}
@@ -163,23 +147,18 @@ public class ShareCodec
 	 *
 	 * @throws ShareException med vad som var fel
 	 */
-	public Payload decode(String text) throws ShareException
-	{
-		if (text.length() > MAX_STRING_CHARS)
-		{
+	public Payload decode(String text) throws ShareException {
+		if (text.length() > MAX_STRING_CHARS) {
 			throw new ShareException("The share string is too long (more than " + MAX_STRING_CHARS / 1_000_000
 				+ " million characters).");
 		}
 		// Radbrytningar och mellanslag kan komma med när strängen kopieras.
 		String compact = text.replaceAll("\\s+", "");
-		if (compact.isEmpty())
-		{
+		if (compact.isEmpty()) {
 			throw new ShareException("Paste a share string first.");
 		}
-		if (!compact.startsWith(PREFIX))
-		{
-			if (compact.matches("GG\\d+:.*"))
-			{
+		if (!compact.startsWith(PREFIX)) {
+			if (compact.matches("GG\\d+:.*")) {
 				throw new ShareException("The share string is from a newer version of Gielinor Goals. Update the plugin"
 					+ " and try again.");
 			}
@@ -187,37 +166,28 @@ public class ShareCodec
 		}
 
 		byte[] packed;
-		try
-		{
+		try {
 			packed = Base64.getDecoder().decode(compact.substring(PREFIX.length()));
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			throw new ShareException("The share string is damaged: it contains characters that don't belong there.");
 		}
 		String json = new String(unpack(packed), StandardCharsets.UTF_8);
 
 		JsonElement element;
-		try
-		{
+		try {
 			element = gson.fromJson(json, JsonElement.class);
-		}
-		catch (JsonParseException e)
-		{
+		} catch (JsonParseException e) {
 			throw new ShareException("The share string is damaged: its contents can't be read.");
 		}
-		if (element == null)
-		{
+		if (element == null) {
 			throw new ShareException("The share string is empty.");
 		}
 
-		try
-		{
+		try {
 			ImportValidator.validateEnvelope(element);
 			Envelope envelope = gson.fromJson(element, Envelope.class);
 			if (envelope.formatVersion == null || envelope.formatVersion < 1
-				|| envelope.formatVersion > JsonTemplate.FORMAT_VERSION)
-			{
+				|| envelope.formatVersion > JsonTemplate.FORMAT_VERSION) {
 				throw new ShareException("The share string is from a newer version of Gielinor Goals. Update the"
 					+ " plugin and try again.");
 			}
@@ -230,60 +200,43 @@ public class ShareCodec
 			// Bygg en gång till för att få fel i enskilda noder (t.ex. okända quests) nu.
 			template.build(Map.of());
 			return new Payload(kind, spec, template);
-		}
-		catch (JsonParseException | NumberFormatException e)
-		{
+		} catch (JsonParseException | NumberFormatException e) {
 			throw new ShareException("The share string has a value of the wrong kind, e.g. text where a number"
 				+ " should be.");
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			throw new ShareException("The share string can't be imported: " + e.getMessage());
 		}
 	}
 
-	private static Kind kindOf(@Nullable String kind) throws ShareException
-	{
-		if ("template".equals(kind))
-		{
+	private static Kind kindOf(@Nullable String kind) throws ShareException {
+		if ("template".equals(kind)) {
 			return Kind.TEMPLATE;
 		}
-		if ("goals".equals(kind))
-		{
+		if ("goals".equals(kind)) {
 			return Kind.GOALS;
 		}
 		throw new ShareException("The share string has an unknown kind of content.");
 	}
 
 	// Packar upp, men aldrig mer än gränsen: en liten sträng kan annars bli gigabyte.
-	private static byte[] unpack(byte[] packed) throws ShareException
-	{
-		try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(packed)))
-		{
+	private static byte[] unpack(byte[] packed) throws ShareException {
+		try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(packed))) {
 			ByteArrayOutputStream out = new ByteArrayOutputStream();
 			byte[] buffer = new byte[8192];
 			int read;
-			while ((read = in.read(buffer)) != -1)
-			{
-				if (out.size() + read > MAX_UNPACKED_BYTES)
-				{
+			while ((read = in.read(buffer)) != -1) {
+				if (out.size() + read > MAX_UNPACKED_BYTES) {
 					throw new ShareException("The share string is too large when unpacked (more than "
 						+ MAX_UNPACKED_BYTES / (1024 * 1024) + " MB).");
 				}
 				out.write(buffer, 0, read);
 			}
 			return out.toByteArray();
-		}
-		catch (EOFException e)
-		{
+		} catch (EOFException e) {
 			throw new ShareException("The share string is incomplete. Was it cut off when it was copied?");
-		}
-		catch (ZipException e)
-		{
+		} catch (ZipException e) {
 			throw new ShareException("The share string is damaged: its contents can't be unpacked.");
-		}
-		catch (IOException e)
-		{
+		} catch (IOException e) {
 			throw new ShareException("The share string is damaged: its contents can't be unpacked.");
 		}
 	}

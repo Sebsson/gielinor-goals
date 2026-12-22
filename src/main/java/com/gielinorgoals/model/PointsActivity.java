@@ -39,8 +39,7 @@ import net.runelite.api.gameval.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum PointsActivity
-{
+public enum PointsActivity {
 	SLAYER("Slayer points", Source.VARBIT, VarbitID.SLAYER_POINTS, "Slayer reward point", Skill.SLAYER),
 	TITHE_FARM("Tithe Farm points", Source.VARBIT, VarbitID.HOSIDIUS_TITHE_REWARDPOINTS, "Tithe Farm", Skill.FARMING),
 	GIANTS_FOUNDRY("Giants' Foundry reputation", Source.VARP, VarPlayerID.GIANTS_FOUNDRY_REWARD_SHOP_POINTS,
@@ -54,8 +53,7 @@ public enum PointsActivity
 	/**
 	 * Var värdet finns: en varbit eller en hel varp.
 	 */
-	public enum Source
-	{
+	public enum Source {
 		VARBIT,
 		VARP
 	}
@@ -71,14 +69,12 @@ public enum PointsActivity
 	/**
 	 * @return poängen, eller -1 om värdet inte är läst
 	 */
-	public int read(GameData data)
-	{
+	public int read(GameData data) {
 		return source == Source.VARBIT ? data.getVarbit(id) : data.getVarp(id);
 	}
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return displayName;
 	}
 }

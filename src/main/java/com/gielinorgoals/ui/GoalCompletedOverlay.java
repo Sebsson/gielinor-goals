@@ -41,8 +41,7 @@ import net.runelite.client.ui.overlay.*;
  * sedan ritas samma sak varje frame med en genomskinlighet som styrs av tiden.
  */
 @Singleton
-public class GoalCompletedOverlay extends Overlay
-{
+public class GoalCompletedOverlay extends Overlay {
 	private static final int PADDING_X = 12;
 	private static final int PADDING_Y = 8;
 	private static final int ICON_BOX = 32;
@@ -69,8 +68,7 @@ public class GoalCompletedOverlay extends Overlay
 	private volatile String shownGoalId;
 
 	@Inject
-	GoalCompletedOverlay(Client client, ClientThread clientThread, NotificationQueue queue)
-	{
+	GoalCompletedOverlay(Client client, ClientThread clientThread, NotificationQueue queue) {
 		this.client = client;
 		this.clientThread = clientThread;
 		this.queue = queue;
@@ -80,23 +78,19 @@ public class GoalCompletedOverlay extends Overlay
 	}
 
 	@Override
-	public Dimension render(Graphics2D graphics)
-	{
-		if (client.getGameState() != GameState.LOGGED_IN)
-		{
+	public Dimension render(Graphics2D graphics) {
+		if (client.getGameState() != GameState.LOGGED_IN) {
 			return null;
 		}
 
 		long now = System.currentTimeMillis();
 		PopupNotice notice = queue.current(now, isHovered());
 		shownGoalId = notice == null ? null : notice.getGoalId();
-		if (notice == null)
-		{
+		if (notice == null) {
 			return null;
 		}
 
-		if (notice.takeSound())
-		{
+		if (notice.takeSound()) {
 			// Ljudet spelas en gång, när notisen börjar visas.
 			int soundId = notice.getSoundId();
 			clientThread.invokeLater(() -> client.playSoundEffect(soundId));
@@ -106,8 +100,7 @@ public class GoalCompletedOverlay extends Overlay
 		Font textFont = FontManager.getRunescapeFont();
 		FontMetrics titleMetrics = graphics.getFontMetrics(titleFont);
 		FontMetrics textMetrics = graphics.getFontMetrics(textFont);
-		if (notice.width < 0)
-		{
+		if (notice.width < 0) {
 			layout(notice, titleMetrics, textMetrics);
 		}
 
@@ -130,11 +123,9 @@ public class GoalCompletedOverlay extends Overlay
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAntialias);
 
 		int textX = PADDING_X;
-		if (notice.isHasIcon())
-		{
+		if (notice.isHasIcon()) {
 			BufferedImage icon = notice.getIcon();
-			if (icon != null)
-			{
+			if (icon != null) {
 				int iconX = PADDING_X + (ICON_BOX - icon.getWidth()) / 2;
 				int iconY = (height - icon.getHeight()) / 2;
 				graphics.drawImage(icon, iconX, iconY, null);
@@ -146,8 +137,7 @@ public class GoalCompletedOverlay extends Overlay
 		drawShadowed(graphics, titleFont, TITLE, notice.getTitle(), textX, y);
 		y += titleMetrics.getDescent() + LINE_GAP + textMetrics.getAscent();
 		drawShadowed(graphics, textFont, NAME, notice.getName(), textX, y);
-		if (notice.getDetail() != null)
-		{
+		if (notice.getDetail() != null) {
 			y += textMetrics.getDescent() + LINE_GAP + textMetrics.getAscent();
 			drawShadowed(graphics, textFont, DETAIL, notice.getDetail(), textX, y);
 		}
@@ -159,20 +149,17 @@ public class GoalCompletedOverlay extends Overlay
 
 	// Notisen stannar kvar medan musen är över den, så att man hinner läsa.
 	// Ytan från förra framen räcker; notisen flyttar sig inte medan den visas.
-	private boolean isHovered()
-	{
+	private boolean isHovered() {
 		Rectangle bounds = getBounds();
 		Point mouse = client.getMouseCanvasPosition();
 		return bounds != null && mouse != null && !bounds.isEmpty() && bounds.contains(mouse.getX(), mouse.getY());
 	}
 
 	// Räknas ut en gång per notis; texten ändras inte medan den visas.
-	private static void layout(PopupNotice notice, FontMetrics titleMetrics, FontMetrics textMetrics)
-	{
+	private static void layout(PopupNotice notice, FontMetrics titleMetrics, FontMetrics textMetrics) {
 		int textWidth = Math.max(titleMetrics.stringWidth(notice.getTitle()), textMetrics.stringWidth(notice.getName()));
 		int textHeight = titleMetrics.getHeight() + LINE_GAP + textMetrics.getHeight();
-		if (notice.getDetail() != null)
-		{
+		if (notice.getDetail() != null) {
 			textWidth = Math.max(textWidth, textMetrics.stringWidth(notice.getDetail()));
 			textHeight += LINE_GAP + textMetrics.getHeight();
 		}
@@ -182,8 +169,7 @@ public class GoalCompletedOverlay extends Overlay
 		notice.height = PADDING_Y * 2 + Math.max(textHeight, notice.isHasIcon() ? ICON_BOX : 0);
 	}
 
-	private static void drawShadowed(Graphics2D graphics, Font font, Color color, String text, int x, int y)
-	{
+	private static void drawShadowed(Graphics2D graphics, Font font, Color color, String text, int x, int y) {
 		graphics.setFont(font);
 		graphics.setColor(Color.BLACK);
 		graphics.drawString(text, x + 1, y + 1);

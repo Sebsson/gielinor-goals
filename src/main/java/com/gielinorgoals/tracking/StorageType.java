@@ -35,8 +35,7 @@ import net.runelite.api.gameval.ItemID;
  * veta vad de innehåller är spelarens egen "Check", se {@link CheckedStorages}.
  */
 @RequiredArgsConstructor
-public enum StorageType
-{
+public enum StorageType {
 	FISH_BARREL("fish barrel", "barrel", 28, 28, List.of("fish barrel", "fish sack barrel"),
 		Set.of(ItemID.FISH_BARREL_CLOSED, ItemID.FISH_BARREL_OPEN,
 			ItemID.FISH_SACK_BARREL_CLOSED, ItemID.FISH_SACK_BARREL_OPEN),
@@ -117,17 +116,14 @@ public enum StorageType
 	 * @param carried id på allt i inventory och utrustning; avgör vilken variant av förvaringen som bärs
 	 * @return om innehållet får plats
 	 */
-	boolean fits(Map<Integer, Long> contents, Set<Integer> carried)
-	{
+	boolean fits(Map<Integer, Long> contents, Set<Integer> carried) {
 		boolean silklined = this == HERB_SACK && (carried.contains(ItemID.SLAYER_HERB_SACK_SILK)
 			|| carried.contains(ItemID.SLAYER_HERB_SACK_SILK_OPEN));
 		int perItem = silklined ? SILKLINED_PER_HERB : maxPerItem;
 		int total = silklined ? SILKLINED_PER_HERB * contentIds.size() : maxTotal;
 		long sum = 0;
-		for (long quantity : contents.values())
-		{
-			if (quantity > perItem)
-			{
+		for (long quantity : contents.values()) {
+			if (quantity > perItem) {
 				return false;
 			}
 			sum += quantity;
@@ -136,15 +132,11 @@ public enum StorageType
 	}
 
 	@Nullable
-	static StorageType ofItemName(String name)
-	{
+	static StorageType ofItemName(String name) {
 		String lower = name.toLowerCase(Locale.ROOT);
-		for (StorageType type : values())
-		{
-			for (String itemName : type.itemNames)
-			{
-				if (lower.contains(itemName))
-				{
+		for (StorageType type : values()) {
+			for (String itemName : type.itemNames) {
+				if (lower.contains(itemName)) {
 					return type;
 				}
 			}
@@ -153,12 +145,9 @@ public enum StorageType
 	}
 
 	@Nullable
-	static StorageType ofItemId(int itemId)
-	{
-		for (StorageType type : values())
-		{
-			if (type.itemIds.contains(itemId))
-			{
+	static StorageType ofItemId(int itemId) {
+		for (StorageType type : values()) {
+			if (type.itemIds.contains(itemId)) {
 				return type;
 			}
 		}
@@ -168,13 +157,10 @@ public enum StorageType
 	/**
 	 * @return förvaringarna som kan innehålla något av föremålen
 	 */
-	public static List<StorageType> holding(Collection<Integer> itemIds)
-	{
+	public static List<StorageType> holding(Collection<Integer> itemIds) {
 		List<StorageType> types = new ArrayList<>();
-		for (StorageType type : values())
-		{
-			if (itemIds.stream().anyMatch(type.contentIds::contains))
-			{
+		for (StorageType type : values()) {
+			if (itemIds.stream().anyMatch(type.contentIds::contains)) {
 				types.add(type);
 			}
 		}

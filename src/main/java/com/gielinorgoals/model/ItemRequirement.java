@@ -41,8 +41,7 @@ import net.runelite.client.util.QuantityFormatter;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class ItemRequirement extends Requirement
-{
+public class ItemRequirement extends Requirement {
 	public static final long MAX_QUANTITY = Integer.MAX_VALUE;
 
 	private int itemId;
@@ -59,25 +58,20 @@ public class ItemRequirement extends Requirement
 	 */
 	@Getter
 	@EqualsAndHashCode
-	public static final class CountsAlso
-	{
+	public static final class CountsAlso {
 		private int itemId;
 		private long each;
 		private boolean includeVariants;
 
 		// För Gson.
-		CountsAlso()
-		{
+		CountsAlso() {
 		}
 
-		public CountsAlso(int itemId, long each, boolean includeVariants)
-		{
-			if (itemId < 0)
-			{
+		public CountsAlso(int itemId, long each, boolean includeVariants) {
+			if (itemId < 0) {
 				throw new IllegalArgumentException("Invalid item id");
 			}
-			if (each < 1 || each > MAX_QUANTITY)
-			{
+			if (each < 1 || each > MAX_QUANTITY) {
 				throw new IllegalArgumentException("Each must be between 1 and " + MAX_QUANTITY);
 			}
 			this.itemId = itemId;
@@ -85,30 +79,24 @@ public class ItemRequirement extends Requirement
 			this.includeVariants = includeVariants;
 		}
 
-		boolean isValid()
-		{
+		boolean isValid() {
 			return itemId >= 0 && each >= 1 && each <= MAX_QUANTITY;
 		}
 
-		Set<Integer> countedItemIds()
-		{
+		Set<Integer> countedItemIds() {
 			return ids(itemId, includeVariants);
 		}
 	}
 
 	// För Gson.
-	ItemRequirement()
-	{
+	ItemRequirement() {
 	}
 
-	public ItemRequirement(int itemId, String itemName, long quantity, boolean includeVariants)
-	{
-		if (itemId < 0)
-		{
+	public ItemRequirement(int itemId, String itemName, long quantity, boolean includeVariants) {
+		if (itemId < 0) {
 			throw new IllegalArgumentException("Invalid item id");
 		}
-		if (quantity < 1 || quantity > MAX_QUANTITY)
-		{
+		if (quantity < 1 || quantity > MAX_QUANTITY) {
 			throw new IllegalArgumentException("Quantity must be between 1 and " + MAX_QUANTITY);
 		}
 		this.itemId = itemId;
@@ -118,14 +106,12 @@ public class ItemRequirement extends Requirement
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.ITEM;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		String name = itemName == null || itemName.isEmpty() ? "Item " + itemId : itemName;
 		return quantity == 1 ? name : QuantityFormatter.formatNumber(quantity) + " x " + name;
 	}
@@ -133,8 +119,7 @@ public class ItemRequirement extends Requirement
 	/**
 	 * Samma mål med motsvarigheter som också räknas.
 	 */
-	public ItemRequirement withCountsAlso(@Nullable List<CountsAlso> countsAlso)
-	{
+	public ItemRequirement withCountsAlso(@Nullable List<CountsAlso> countsAlso) {
 		ItemRequirement copy = new ItemRequirement(itemId, itemName, quantity, includeVariants);
 		copy.countsAlso = countsAlso == null || countsAlso.isEmpty() ? null : List.copyOf(countsAlso);
 		return copy;
@@ -143,20 +128,15 @@ public class ItemRequirement extends Requirement
 	/**
 	 * Motsvarigheterna; tom lista om det inte finns några.
 	 */
-	public List<CountsAlso> getCountsAlso()
-	{
+	public List<CountsAlso> getCountsAlso() {
 		return countsAlso == null ? Collections.emptyList() : countsAlso;
 	}
 
 	@Override
-	public boolean isValid()
-	{
-		if (countsAlso != null)
-		{
-			for (CountsAlso also : countsAlso)
-			{
-				if (also == null || !also.isValid())
-				{
+	public boolean isValid() {
+		if (countsAlso != null) {
+			for (CountsAlso also : countsAlso) {
+				if (also == null || !also.isValid()) {
 					return false;
 				}
 			}
@@ -167,17 +147,14 @@ public class ItemRequirement extends Requirement
 	/**
 	 * Föremåls-id som räknas mot målet.
 	 */
-	public Set<Integer> countedItemIds()
-	{
+	public Set<Integer> countedItemIds() {
 		return ids(itemId, includeVariants);
 	}
 
-	private static Set<Integer> ids(int itemId, boolean includeVariants)
-	{
+	private static Set<Integer> ids(int itemId, boolean includeVariants) {
 		Set<Integer> ids = new LinkedHashSet<>();
 		ids.add(itemId);
-		if (includeVariants)
-		{
+		if (includeVariants) {
 			Collection<Integer> variations = ItemVariationMapping.getVariations(ItemVariationMapping.map(itemId));
 			ids.addAll(variations);
 		}
@@ -186,19 +163,15 @@ public class ItemRequirement extends Requirement
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		long count = count(countedItemIds(), data);
-		if (count < 0)
-		{
+		if (count < 0) {
 			return null;
 		}
 		// Varje ägd motsvarighet räknas som "each" st, t.ex. crystal legs som två seeds.
-		for (CountsAlso also : getCountsAlso())
-		{
+		for (CountsAlso also : getCountsAlso()) {
 			long owned = count(also.countedItemIds(), data);
-			if (owned < 0)
-			{
+			if (owned < 0) {
 				return null;
 			}
 			count += owned * also.getEach();
@@ -209,14 +182,11 @@ public class ItemRequirement extends Requirement
 	}
 
 	// Summan för id:na, eller -1 om något av dem inte är känt.
-	private static long count(Set<Integer> ids, GameData data)
-	{
+	private static long count(Set<Integer> ids, GameData data) {
 		long count = 0;
-		for (int id : ids)
-		{
+		for (int id : ids) {
 			long idCount = data.getItemCount(id);
-			if (idCount < 0)
-			{
+			if (idCount < 0) {
 				return -1;
 			}
 			count += idCount;
@@ -225,8 +195,7 @@ public class ItemRequirement extends Requirement
 	}
 
 	@Override
-	public String describeProgress(GoalProgress progress)
-	{
+	public String describeProgress(GoalProgress progress) {
 		long left = Math.max(0, progress.getTarget() - progress.getCurrent());
 		return "You have " + QuantityFormatter.formatNumber(progress.getCurrent()) + " / "
 			+ QuantityFormatter.formatNumber(progress.getTarget())
@@ -236,10 +205,8 @@ public class ItemRequirement extends Requirement
 
 	// Föremålets namn är bara för visning, och motsvarigheterna ändrar inte vad målet är.
 	@Override
-	public boolean isSameGoal(@Nullable Requirement other)
-	{
-		if (!(other instanceof ItemRequirement))
-		{
+	public boolean isSameGoal(@Nullable Requirement other) {
+		if (!(other instanceof ItemRequirement)) {
 			return false;
 		}
 		ItemRequirement item = (ItemRequirement) other;

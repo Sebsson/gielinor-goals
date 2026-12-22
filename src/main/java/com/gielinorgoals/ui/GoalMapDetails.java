@@ -43,8 +43,7 @@ import net.runelite.client.util.LinkBrowser;
  * föräldrar (klickbara), räknare, torrhetsmätare, anteckning och när det klarades.
  * Byggs om när ett mål väljs och när målen ändras. Används bara på EDT.
  */
-final class GoalMapDetails extends JPanel
-{
+final class GoalMapDetails extends JPanel {
 	static final int WIDTH = 270;
 	private static final int TEXT_WIDTH = WIDTH - 40;
 	private static final Color LINK = new Color(110, 170, 255);
@@ -68,8 +67,7 @@ final class GoalMapDetails extends JPanel
 	 * @param showGoal centrerar kartan på ett mål, t.ex. en förälder
 	 * @param edit öppnar redigeringsdialogen
 	 */
-	GoalMapDetails(GoalManager goalManager, Consumer<String> showGoal, Consumer<Goal> edit)
-	{
+	GoalMapDetails(GoalManager goalManager, Consumer<String> showGoal, Consumer<Goal> edit) {
 		this.goalManager = goalManager;
 		this.showGoal = showGoal;
 		this.edit = edit;
@@ -95,13 +93,11 @@ final class GoalMapDetails extends JPanel
 	/**
 	 * Visar målet, eller döljer panelen om målet är null eller inte finns längre.
 	 */
-	void show(@Nullable String id)
-	{
+	void show(@Nullable String id) {
 		GoalTree tree = goalManager.getTree();
 		Goal goal = id == null ? null : tree.find(id);
 		goalId = goal == null ? null : id;
-		if (goal == null)
-		{
+		if (goal == null) {
 			content.removeAll();
 			shownText = null;
 			setVisible(false);
@@ -112,14 +108,12 @@ final class GoalMapDetails extends JPanel
 		target = new JPanel();
 		build(tree, goal);
 		String text = id + "\n" + goalManager.isEditable() + "\n" + textOf(target);
-		if (text.equals(shownText) && isVisible())
-		{
+		if (text.equals(shownText) && isVisible()) {
 			return;
 		}
 		shownText = text;
 		content.removeAll();
-		for (Component component : target.getComponents())
-		{
+		for (Component component : target.getComponents()) {
 			content.add(component);
 		}
 		setVisible(true);
@@ -127,8 +121,7 @@ final class GoalMapDetails extends JPanel
 		repaint();
 	}
 
-	private void build(GoalTree tree, Goal goal)
-	{
+	private void build(GoalTree tree, Goal goal) {
 		JLabel title = text(goal.getDisplayTitle(), FontManager.getRunescapeBoldFont(), Color.WHITE);
 		target.add(title);
 		target.add(text(goal.getRequirement() == null ? (goal.isAggregate() ? "Counter of its sub-goals" : "Manual goal")
@@ -136,36 +129,28 @@ final class GoalMapDetails extends JPanel
 
 		section("Progress");
 		GoalProgress progress = goalManager.getProgress(goal.getId());
-		if (goal.isAggregate())
-		{
+		if (goal.isAggregate()) {
 			GoalProgress counter = GoalEvaluator.aggregateProgress(tree, goal);
 			line(counter.getLabel() + " sub-goals done");
 		}
-		if (progress != null && goal.getRequirement() != null)
-		{
-			for (String part : goal.getRequirement().describeProgress(progress).split("\n"))
-			{
+		if (progress != null && goal.getRequirement() != null) {
+			for (String part : goal.getRequirement().describeProgress(progress).split("\n")) {
 				line(part);
 			}
-		}
-		else if (!goal.isAggregate())
-		{
+		} else if (!goal.isAggregate()) {
 			line(goal.isCompleted() ? "Done" : "Not done yet");
 		}
 		String hint = UiText.unknownHint(goal, progress);
-		if (hint != null)
-		{
+		if (hint != null) {
 			line(hint.replace('\n', ' '));
 		}
 
-		if (goal.getRequirement() instanceof KillCountRequirement)
-		{
+		if (goal.getRequirement() instanceof KillCountRequirement) {
 			line(UiText.counterSource(goalManager.getCounters()
 				.get(((KillCountRequirement) goal.getRequirement()).counterKey())));
 		}
 
-		if (DryMeter.visibleSource(goal, progress) != null)
-		{
+		if (DryMeter.visibleSource(goal, progress) != null) {
 			section("Drop");
 			line("Drop rate " + goal.getDropSource().describe());
 			addIfPresent(goal.getDropSource().getApproximateNote());
@@ -173,41 +158,33 @@ final class GoalMapDetails extends JPanel
 			addIfPresent(DryMeter.rowText(goal, kc));
 			addIfPresent(DryMeter.chanceText(goal, kc));
 			addIfPresent(DryMeter.completedText(goal));
-			if (kc < 0 && !goal.isCompleted())
-			{
+			if (kc < 0 && !goal.isCompleted()) {
 				line("Kill count not known yet");
 			}
 		}
 
 		List<Goal> parents = tree.getParents(goal.getId());
-		if (!parents.isEmpty())
-		{
+		if (!parents.isEmpty()) {
 			section(parents.size() == 1 ? "Part of" : "Part of " + parents.size() + " goals");
-			for (Goal parent : parents)
-			{
+			for (Goal parent : parents) {
 				target.add(link(parent.getDisplayTitle(), () -> showGoal.accept(parent.getId())));
 			}
 		}
 
-		if (goal.getNote() != null && !goal.getNote().trim().isEmpty())
-		{
+		if (goal.getNote() != null && !goal.getNote().trim().isEmpty()) {
 			section("Note");
 			target.add(text(goal.getNote(), FontManager.getRunescapeSmallFont(), ColorScheme.LIGHT_GRAY_COLOR));
 		}
 
-		if (goal.isCompleted() && goal.getCompletedAt() != null)
-		{
+		if (goal.isCompleted() && goal.getCompletedAt() != null) {
 			section("Completed");
 			String date = CompletedLog.formatDate(goal.getCompletedAt(), ZoneId.systemDefault());
 			line((goal.isCompletedAtApprox() ? "About " : "") + date);
 			String took = CompletedLog.timeToComplete(goal);
-			if (took != null)
-			{
+			if (took != null) {
 				line(took);
 			}
-		}
-		else if (goal.getCreatedAt() != null)
-		{
+		} else if (goal.getCreatedAt() != null) {
 			section("Added");
 			line(CompletedLog.formatDate(goal.getCreatedAt(), ZoneId.systemDefault()));
 		}
@@ -231,40 +208,32 @@ final class GoalMapDetails extends JPanel
 		target.add(buttons);
 	}
 
-	private void section(String name)
-	{
+	private void section(String name) {
 		JLabel label = text(name, FontManager.getRunescapeSmallFont(), ColorScheme.BRAND_ORANGE);
 		label.setBorder(new EmptyBorder(10, 0, 2, 0));
 		target.add(label);
 	}
 
-	private void line(String value)
-	{
+	private void line(String value) {
 		target.add(text(value, FontManager.getRunescapeSmallFont(), Color.WHITE));
 	}
 
-	private void addIfPresent(@Nullable String value)
-	{
-		if (value != null)
-		{
+	private void addIfPresent(@Nullable String value) {
+		if (value != null) {
 			line(value);
 		}
 	}
 
-	private JComponent link(String value, Runnable action)
-	{
+	private JComponent link(String value, Runnable action) {
 		JLabel label = text(value, FontManager.getRunescapeSmallFont(), LINK);
 		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		label.setToolTipText("Show on the map");
-		label.addMouseListener(new MouseAdapter()
-		{
+		label.addMouseListener(new MouseAdapter() {
 			// Vid nedtryckning, inte vid klick: ett klick räknas inte om musen rör sig lite
 			// mellan tryck och släpp, eller om panelen hinner uppdateras emellan.
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (SwingUtilities.isLeftMouseButton(e))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (SwingUtilities.isLeftMouseButton(e)) {
 					action.run();
 				}
 			}
@@ -273,8 +242,7 @@ final class GoalMapDetails extends JPanel
 	}
 
 	// Radbryts inom panelens bredd; användarens text tolkas inte som HTML.
-	private static JLabel text(String value, Font font, Color color)
-	{
+	private static JLabel text(String value, Font font, Color color) {
 		JLabel label = Dialogs.wrapped(TEXT_WIDTH, UiText.escapeHtml(value).replace("\n", "<br>"));
 		label.setFont(font);
 		label.setForeground(color);
@@ -283,24 +251,19 @@ final class GoalMapDetails extends JPanel
 	}
 
 	// För tester: det som visas just nu.
-	Component[] componentsForTest()
-	{
+	Component[] componentsForTest() {
 		return content.getComponents();
 	}
 
 	// För tester: texten i panelen.
-	String textForTest()
-	{
+	String textForTest() {
 		return textOf(content);
 	}
 
-	private static String textOf(JPanel panel)
-	{
+	private static String textOf(JPanel panel) {
 		StringBuilder all = new StringBuilder();
-		for (Component component : panel.getComponents())
-		{
-			if (component instanceof JLabel)
-			{
+		for (Component component : panel.getComponents()) {
+			if (component instanceof JLabel) {
 				all.append(((JLabel) component).getText().replaceAll("<[^>]+>", "")).append('\n');
 			}
 		}

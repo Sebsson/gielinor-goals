@@ -32,20 +32,16 @@ import net.runelite.api.Skill;
  * En skill i steg, 60 → 70 → 80 → 90 → 99, där varje steg är delmål till nästa.
  * Befintliga mål för samma level kopplas in som vanligt.
  */
-public class SkillLadderTemplate extends GeneratedTemplate
-{
+public class SkillLadderTemplate extends GeneratedTemplate {
 	static final List<Integer> STEPS = List.of(60, 70, 80, 90, 99);
 	static final TemplateParameter SKILL = TemplateParameter.choice("skill", "Skill", options(), Skill.ATTACK.name());
 
 	// Skill.OVERALL är markerad som deprecated men måste ändå uteslutas här.
 	@SuppressWarnings("deprecation")
-	private static List<TemplateParameter.Option> options()
-	{
+	private static List<TemplateParameter.Option> options() {
 		List<Skill> skills = new ArrayList<>();
-		for (Skill skill : Skill.values())
-		{
-			if (skill != Skill.OVERALL)
-			{
+		for (Skill skill : Skill.values()) {
+			if (skill != Skill.OVERALL) {
 				skills.add(skill);
 			}
 		}
@@ -54,31 +50,26 @@ public class SkillLadderTemplate extends GeneratedTemplate
 		return TemplateParameter.options(skills, Skill::name, Skill::getName);
 	}
 
-	public SkillLadderTemplate()
-	{
+	public SkillLadderTemplate() {
 		super("skill-ladder", "Skill ladder", "One skill in steps: 60, 70, 80, 90 and 99", TemplateCategories.SKILLS,
 			List.of("skill", "ladder", "99", "skillcape", "skill cape", "level"), SKILL);
 	}
 
 	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return SkillRequirement.level(Skill.ATTACK, 99);
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		Skill skill = Skill.valueOf(SKILL.choiceIn(choices));
 		TemplateNode root = TemplateNode.aggregate(skill.getName() + " 60-99",
 			GoalIcon.side(GoalIcon.SideIcon.STATS));
 		// Byggs nerifrån: 60 först, varje steg läggs sedan under nästa.
 		TemplateNode below = null;
-		for (int level : STEPS)
-		{
+		for (int level : STEPS) {
 			TemplateNode step = TemplateNode.requirement(SkillRequirement.level(skill, level));
-			if (below != null)
-			{
+			if (below != null) {
 				step.add(below);
 			}
 			below = step;

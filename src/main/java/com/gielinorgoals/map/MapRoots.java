@@ -35,23 +35,18 @@ import javax.annotation.Nullable;
  * är klara. En klar rot med något öppet delmål visas, så att vägen dit finns kvar. Används av
  * {@link MapGraph} och av kartfönstret, så att kartan och "Show" alltid är överens.
  */
-public final class MapRoots
-{
-	private MapRoots()
-	{
+public final class MapRoots {
+	private MapRoots() {
 	}
 
 	/**
 	 * Rötterna som visas, i trädets ordning.
 	 */
-	public static List<Goal> shown(GoalTree tree, boolean hideCompleted)
-	{
+	public static List<Goal> shown(GoalTree tree, boolean hideCompleted) {
 		Map<String, Boolean> open = new HashMap<>();
 		List<Goal> shown = new ArrayList<>();
-		for (Goal root : tree.getRoots())
-		{
-			if (isShown(tree, root, hideCompleted, open))
-			{
+		for (Goal root : tree.getRoots()) {
+			if (isShown(tree, root, hideCompleted, open)) {
 				shown.add(root);
 			}
 		}
@@ -68,23 +63,18 @@ public final class MapRoots
 	 * </ul>
 	 */
 	@Nullable
-	public static String select(GoalTree tree, boolean hideCompleted, @Nullable String wanted)
-	{
-		if (wanted == null)
-		{
+	public static String select(GoalTree tree, boolean hideCompleted, @Nullable String wanted) {
+		if (wanted == null) {
 			return null;
 		}
 		List<Goal> roots = tree.getRoots();
 		List<Goal> shown = shown(tree, hideCompleted);
 		int index = indexOf(roots, wanted);
-		if (index < 0)
-		{
+		if (index < 0) {
 			return shown.isEmpty() ? null : shown.get(0).getId();
 		}
-		for (int i = index; i < roots.size(); i++)
-		{
-			if (shown.contains(roots.get(i)))
-			{
+		for (int i = index; i < roots.size(); i++) {
+			if (shown.contains(roots.get(i))) {
 				return roots.get(i).getId();
 			}
 		}
@@ -94,26 +84,20 @@ public final class MapRoots
 	/**
 	 * @param open minne för {@link #hasOpenGoal}, delas mellan anrop i samma genomgång
 	 */
-	static boolean isShown(GoalTree tree, Goal root, boolean hideCompleted, Map<String, Boolean> open)
-	{
+	static boolean isShown(GoalTree tree, Goal root, boolean hideCompleted, Map<String, Boolean> open) {
 		return !hideCompleted || hasOpenGoal(tree, root, open);
 	}
 
 	// Om målet eller något mål under det är oklart. DAG:en gör att rekursionen tar slut.
-	private static boolean hasOpenGoal(GoalTree tree, Goal goal, Map<String, Boolean> memo)
-	{
+	private static boolean hasOpenGoal(GoalTree tree, Goal goal, Map<String, Boolean> memo) {
 		Boolean known = memo.get(goal.getId());
-		if (known != null)
-		{
+		if (known != null) {
 			return known;
 		}
 		boolean open = !goal.isCompleted();
-		if (!open)
-		{
-			for (Goal child : tree.getChildren(goal))
-			{
-				if (hasOpenGoal(tree, child, memo))
-				{
+		if (!open) {
+			for (Goal child : tree.getChildren(goal)) {
+				if (hasOpenGoal(tree, child, memo)) {
 					open = true;
 					break;
 				}
@@ -123,12 +107,9 @@ public final class MapRoots
 		return open;
 	}
 
-	private static int indexOf(List<Goal> roots, String id)
-	{
-		for (int i = 0; i < roots.size(); i++)
-		{
-			if (Objects.equals(roots.get(i).getId(), id))
-			{
+	private static int indexOf(List<Goal> roots, String id) {
+		for (int i = 0; i < roots.size(); i++) {
+			if (Objects.equals(roots.get(i).getId(), id)) {
 				return i;
 			}
 		}

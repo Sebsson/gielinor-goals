@@ -36,15 +36,13 @@ import net.runelite.api.*;
  * En profils äventyrsdagbok: milstolparna och det senast kända läget. De sparas tillsammans, så att det
  * ena aldrig kommer före det andra. Har en egen version, skild från målfilens.
  */
-public class Journal
-{
+public class Journal {
 	/** Höjs vid varje ändring av formatet, även ett nytt valfritt fält (D13). */
 	static final int CURRENT_VERSION = 1;
 	// Varje sak sparas en gång, så taket nås inte av ett vanligt konto (cirka 2 200 milstolpar).
 	static final int MAX_EVENTS = 3000;
 
-	public enum Status
-	{
+	public enum Status {
 		OK,
 		// Något gick inte att läsa. Läsbara milstolpar finns kvar, men det kända läget är tomt.
 		CORRUPT,
@@ -53,39 +51,33 @@ public class Journal
 	}
 
 	// Formatet i JSON. Korta namn för milstolparna, som kan bli många.
-	private static class EventJson
-	{
+	private static class EventJson {
 		String k;
 		long t;
 		Boolean d;
 		String n;
 	}
 
-	private static class FlagsJson
-	{
+	private static class FlagsJson {
 		List<Integer> open;
 		List<Integer> done;
 
-		static FlagsJson of(KnownProgress.Flags flags)
-		{
+		static FlagsJson of(KnownProgress.Flags flags) {
 			FlagsJson json = new FlagsJson();
 			json.open = new ArrayList<>(flags.getOpen());
 			json.done = new ArrayList<>(flags.getDone());
 			return json;
 		}
 
-		KnownProgress.Flags toFlags()
-		{
-			if (open == null || done == null || open.contains(null) || done.contains(null))
-			{
+		KnownProgress.Flags toFlags() {
+			if (open == null || done == null || open.contains(null) || done.contains(null)) {
 				throw new JsonParseException("Invalid flags");
 			}
 			return new KnownProgress.Flags(open, done);
 		}
 	}
 
-	private static class KnownJson
-	{
+	private static class KnownJson {
 		FlagsJson quests;
 		FlagsJson diaries;
 		FlagsJson combatTiers;
@@ -94,8 +86,7 @@ public class Journal
 		int lowStatLogins;
 		long lastLowStatLogin;
 
-		static KnownJson of(KnownProgress known)
-		{
+		static KnownJson of(KnownProgress known) {
 			KnownJson json = new KnownJson();
 			json.quests = FlagsJson.of(known.getQuests());
 			json.diaries = FlagsJson.of(known.getDiaries());
@@ -108,25 +99,19 @@ public class Journal
 			return json;
 		}
 
-		KnownProgress toKnown()
-		{
+		KnownProgress toKnown() {
 			if (quests == null || diaries == null || combatTiers == null || levels == null
-				|| missingLogItems == null || missingLogItems.contains(null))
-			{
+				|| missingLogItems == null || missingLogItems.contains(null)) {
 				throw new JsonParseException("Incomplete known progress");
 			}
 			Map<Skill, Integer> bySkill = new EnumMap<>(Skill.class);
-			levels.forEach((name, level) ->
-			{
-				if (level == null || level < 1 || level > Experience.MAX_REAL_LEVEL)
-				{
+			levels.forEach((name, level) -> {
+				if (level == null || level < 1 || level > Experience.MAX_REAL_LEVEL) {
 					throw new JsonParseException("Invalid level");
 				}
-				for (Skill skill : Skill.values())
-				{
+				for (Skill skill : Skill.values()) {
 					// En skill som den här RuneLite-versionen inte känner till är okänd, inte ett fel.
-					if (skill.name().equals(name))
-					{
+					if (skill.name().equals(name)) {
 						bySkill.put(skill, level);
 					}
 				}
@@ -139,8 +124,7 @@ public class Journal
 		}
 	}
 
-	private static class JournalJson
-	{
+	private static class JournalJson {
 		int version = CURRENT_VERSION;
 		List<EventJson> events = new ArrayList<>();
 		KnownJson known;
@@ -153,20 +137,17 @@ public class Journal
 	// Per nyckel, i den ordning de lades till.
 	private final Map<String, Milestone> milestones = new LinkedHashMap<>();
 
-	Journal(Status status, List<Milestone> milestones, KnownProgress known)
-	{
+	Journal(Status status, List<Milestone> milestones, KnownProgress known) {
 		this.status = status;
 		this.known = known;
 		milestones.forEach(this::add);
 	}
 
-	public static Journal empty()
-	{
+	public static Journal empty() {
 		return new Journal(Status.OK, Collections.emptyList(), new KnownProgress());
 	}
 
-	public List<Milestone> getMilestones()
-	{
+	public List<Milestone> getMilestones() {
 		return Collections.unmodifiableList(new ArrayList<>(milestones.values()));
 	}
 
@@ -175,15 +156,12 @@ public class Journal
 	 *
 	 * @return om den var ny
 	 */
-	public final boolean add(Milestone milestone)
-	{
-		if (milestones.putIfAbsent(milestone.getKey(), milestone) != null)
-		{
+	public final boolean add(Milestone milestone) {
+		if (milestones.putIfAbsent(milestone.getKey(), milestone) != null) {
 			return false;
 		}
 		Iterator<Milestone> oldest = milestones.values().iterator();
-		while (milestones.size() > MAX_EVENTS)
-		{
+		while (milestones.size() > MAX_EVENTS) {
 			oldest.next();
 			oldest.remove();
 		}
@@ -195,16 +173,13 @@ public class Journal
 	 *
 	 * @return om något togs bort
 	 */
-	public boolean removeIf(Predicate<Milestone> wrong)
-	{
+	public boolean removeIf(Predicate<Milestone> wrong) {
 		return milestones.values().removeIf(wrong);
 	}
 
-	String toJson(Gson gson)
-	{
+	String toJson(Gson gson) {
 		JournalJson json = new JournalJson();
-		for (Milestone milestone : milestones.values())
-		{
+		for (Milestone milestone : milestones.values()) {
 			EventJson event = new EventJson();
 			event.k = milestone.getKey();
 			event.t = milestone.getTime();
@@ -216,45 +191,34 @@ public class Journal
 		return gson.toJson(json);
 	}
 
-	static Journal fromJson(Gson gson, @Nullable String text)
-	{
-		if (text == null || text.isEmpty())
-		{
+	static Journal fromJson(Gson gson, @Nullable String text) {
+		if (text == null || text.isEmpty()) {
 			return empty();
 		}
 
 		JsonObject root;
 		int version;
-		try
-		{
+		try {
 			root = gson.fromJson(text, JsonObject.class);
 			version = root == null ? 0 : root.get("version").getAsInt();
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// Gson kastar olika undantag beroende på vad som är fel i texten.
 			return new Journal(Status.CORRUPT, Collections.emptyList(), new KnownProgress());
 		}
-		if (version > CURRENT_VERSION)
-		{
+		if (version > CURRENT_VERSION) {
 			return new Journal(Status.NEWER_VERSION, Collections.emptyList(), new KnownProgress());
 		}
 
 		boolean corrupt = version < 1;
 		List<Milestone> milestones = new ArrayList<>();
 		JsonElement events = root == null ? null : root.get("events");
-		if (events == null || !events.isJsonArray())
-		{
+		if (events == null || !events.isJsonArray()) {
 			corrupt = true;
-		}
-		else
-		{
+		} else {
 			Set<String> keys = new HashSet<>();
-			for (JsonElement element : events.getAsJsonArray())
-			{
+			for (JsonElement element : events.getAsJsonArray()) {
 				Milestone milestone = readEvent(gson, element);
-				if (milestone == null || !keys.add(milestone.getKey()))
-				{
+				if (milestone == null || !keys.add(milestone.getKey())) {
 					corrupt = true;
 					continue;
 				}
@@ -263,17 +227,13 @@ public class Journal
 		}
 
 		KnownProgress known = null;
-		try
-		{
+		try {
 			KnownJson json = root == null ? null : gson.fromJson(root.get("known"), KnownJson.class);
 			known = json == null ? null : json.toKnown();
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// Räknas som trasig nedan.
 		}
-		if (corrupt || known == null)
-		{
+		if (corrupt || known == null) {
 			// Ett läge ur en trasig fil går inte att lita på; nästa läsning sätter ett nytt.
 			return new Journal(Status.CORRUPT, milestones, new KnownProgress());
 		}
@@ -281,20 +241,15 @@ public class Journal
 	}
 
 	@Nullable
-	private static Milestone readEvent(Gson gson, JsonElement element)
-	{
-		try
-		{
+	private static Milestone readEvent(Gson gson, JsonElement element) {
+		try {
 			EventJson event = gson.fromJson(element, EventJson.class);
-			if (event == null)
-			{
+			if (event == null) {
 				return null;
 			}
 			Milestone milestone = new Milestone(event.k, event.t, Boolean.TRUE.equals(event.d), event.n);
 			return milestone.isValid() ? milestone : null;
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			return null;
 		}
 	}

@@ -32,8 +32,7 @@ import javax.annotation.Nullable;
  * En färdig mall som bygger ett förslag på mål. Rotnoden blir ett nytt rotmål när
  * förslaget sätts in.
  */
-public interface GoalTemplate
-{
+public interface GoalTemplate {
 	/**
 	 * Stabilt id som sparas på template-roten, t.ex. "quest-cape". Får inte ändras.
 	 */
@@ -51,8 +50,7 @@ public interface GoalTemplate
 	/**
 	 * Sökord utöver namnet, t.ex. "rfd" eller "ironman".
 	 */
-	default List<String> getTags()
-	{
+	default List<String> getTags() {
 		return Collections.emptyList();
 	}
 
@@ -60,8 +58,7 @@ public interface GoalTemplate
 	 * Ett krav vars ikon representerar templaten i listan, eller null för ingen ikon.
 	 */
 	@Nullable
-	default Requirement getIconRequirement()
-	{
+	default Requirement getIconRequirement() {
 		return null;
 	}
 
@@ -69,16 +66,14 @@ public interface GoalTemplate
 	 * Egen ikon för templaten i listan när den saknar ett ikonkrav.
 	 */
 	@Nullable
-	default GoalIcon getIcon()
-	{
+	default GoalIcon getIcon() {
 		return null;
 	}
 
 	/**
 	 * Om "Show full quest chains" ska vara ibockad från början i template-dialogen.
 	 */
-	default boolean defaultExpandQuestChains()
-	{
+	default boolean defaultExpandQuestChains() {
 		return false;
 	}
 
@@ -86,13 +81,11 @@ public interface GoalTemplate
 	 * Innehållets version; höjs när templaten ändras på ett sätt som insatta mål bör få veta,
 	 * t.ex. när en manuell räknare byts mot ett mål som läses från spelet.
 	 */
-	default int getVersion()
-	{
+	default int getVersion() {
 		return 1;
 	}
 
-	default List<TemplateParameter> getParameters()
-	{
+	default List<TemplateParameter> getParameters() {
 		return Collections.emptyList();
 	}
 
@@ -111,8 +104,7 @@ public interface GoalTemplate
 	 * @param choices värden för valparametrarna; saknade eller okända får standardvalet
 	 * @throws TemplateUnavailableException om templaten behöver spelets data och den inte finns
 	 */
-	default TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	default TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		return build(parameters);
 	}
 
@@ -120,8 +112,7 @@ public interface GoalTemplate
 	 * Om templaten läser spelets data (t.ex. combat achievements ur cachen). Den byggs då på
 	 * klienttråden via {@link TemplateBuilder}, och "Update from template" gör likadant.
 	 */
-	default boolean needsClientData()
-	{
+	default boolean needsClientData() {
 		return false;
 	}
 }

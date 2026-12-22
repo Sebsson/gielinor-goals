@@ -31,11 +31,9 @@ import lombok.Value;
  * Uppgifterna i en diary-journal så som de stod när journalen öppnades i spelet.
  */
 @Value
-public class DiaryJournal
-{
+public class DiaryJournal {
 	@Value
-	public static class Task
-	{
+	public static class Task {
 		String text;
 		boolean done;
 	}
@@ -46,8 +44,7 @@ public class DiaryJournal
 	// Nivåer som hittades men hade fel antal uppgifter; används för att förklara för användaren.
 	Map<DiaryTier, Integer> mismatchedTiers;
 
-	public List<Task> tasks(DiaryTier tier)
-	{
+	public List<Task> tasks(DiaryTier tier) {
 		return tiers.getOrDefault(tier, Collections.emptyList());
 	}
 }

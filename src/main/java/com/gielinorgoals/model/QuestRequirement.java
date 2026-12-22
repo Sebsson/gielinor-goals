@@ -34,57 +34,47 @@ import net.runelite.api.*;
  */
 @Getter
 @EqualsAndHashCode(callSuper = false)
-public class QuestRequirement extends Requirement
-{
+public class QuestRequirement extends Requirement {
 	private int questId;
 	private String questName;
 
 	// För Gson.
-	QuestRequirement()
-	{
+	QuestRequirement() {
 	}
 
-	public QuestRequirement(Quest quest)
-	{
+	public QuestRequirement(Quest quest) {
 		this(quest.getId(), quest.getName());
 	}
 
-	public QuestRequirement(int questId, String questName)
-	{
+	public QuestRequirement(int questId, String questName) {
 		this.questId = questId;
 		this.questName = questName;
 	}
 
 	@Override
-	public RequirementType getType()
-	{
+	public RequirementType getType() {
 		return RequirementType.QUEST;
 	}
 
 	@Override
-	public String describe()
-	{
+	public String describe() {
 		return "Complete " + (questName == null || questName.isEmpty() ? "quest " + questId : questName);
 	}
 
 	@Override
-	public boolean isValid()
-	{
+	public boolean isValid() {
 		return questId >= 0;
 	}
 
 	@Nullable
 	@Override
-	public GoalProgress progress(GameData data)
-	{
+	public GoalProgress progress(GameData data) {
 		QuestState state = data.getQuestState(questId);
-		if (state == null)
-		{
+		if (state == null) {
 			return null;
 		}
 
-		switch (state)
-		{
+		switch (state) {
 			case FINISHED:
 				return new GoalProgress(2, 2, true, "Finished");
 			case IN_PROGRESS:
@@ -97,8 +87,7 @@ public class QuestRequirement extends Requirement
 
 	// Namnet är bara för visning och kan skilja om RuneLite byter namn på questen.
 	@Override
-	public boolean isSameGoal(@Nullable Requirement other)
-	{
+	public boolean isSameGoal(@Nullable Requirement other) {
 		return other instanceof QuestRequirement && ((QuestRequirement) other).questId == questId;
 	}
 }

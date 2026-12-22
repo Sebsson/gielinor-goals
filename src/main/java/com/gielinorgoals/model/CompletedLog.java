@@ -36,16 +36,14 @@ import lombok.*;
  * filtrerad, sorterad och grupperad under datumrubriker. Ren logik utan Swing,
  * så att gruppering och beräkningar går att testa.
  */
-public final class CompletedLog
-{
+public final class CompletedLog {
 	static final long DAY_MS = 24L * 60 * 60 * 1000;
 	static final String UNKNOWN_DATE = "Unknown date";
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
 	@Getter
 	@RequiredArgsConstructor
-	public enum TypeFilter
-	{
+	public enum TypeFilter {
 		ALL("All types"),
 		SKILL("Skills"),
 		QUEST("Quests"),
@@ -61,11 +59,9 @@ public final class CompletedLog
 
 		private final String label;
 
-		boolean matches(Goal goal)
-		{
+		boolean matches(Goal goal) {
 			Requirement requirement = goal.getRequirement();
-			switch (this)
-			{
+			switch (this) {
 				case ALL:
 					return true;
 				case MANUAL:
@@ -83,15 +79,13 @@ public final class CompletedLog
 		}
 
 		@Override
-		public String toString()
-		{
+		public String toString() {
 			return label;
 		}
 	}
 
 	@Value
-	public static class Entry
-	{
+	public static class Entry {
 		Goal goal;
 		// Föräldramålens namn, kommaseparerade; null för rotmål.
 		@Nullable
@@ -102,8 +96,7 @@ public final class CompletedLog
 	 * Sammanfattning över alla klara mål, oavsett filter.
 	 */
 	@Value
-	public static class Stats
-	{
+	public static class Stats {
 		int total;
 		int thisMonth;
 		// Senast klara målet med datum; null om inget finns.
@@ -115,34 +108,28 @@ public final class CompletedLog
 	}
 
 	@Value
-	public static class Section
-	{
+	public static class Section {
 		String header;
 		List<Entry> entries;
 	}
 
-	private CompletedLog()
-	{
+	private CompletedLog() {
 	}
 
 	/**
 	 * @param newestFirst sortering; mål utan datum hamnar alltid sist
 	 */
 	public static List<Section> build(GoalTree tree, TypeFilter type, boolean rootsOnly, boolean newestFirst,
-		long now, ZoneId zone)
-	{
+		long now, ZoneId zone) {
 		List<Entry> dated = new ArrayList<>();
 		List<Entry> undated = new ArrayList<>();
-		for (Goal goal : tree.flatten())
-		{
-			if (!goal.isCompleted() || !type.matches(goal))
-			{
+		for (Goal goal : tree.flatten()) {
+			if (!goal.isCompleted() || !type.matches(goal)) {
 				continue;
 			}
 
 			List<Goal> parents = tree.getParents(goal.getId());
-			if (rootsOnly && !parents.isEmpty())
-			{
+			if (rootsOnly && !parents.isEmpty()) {
 				continue;
 			}
 
@@ -158,55 +145,45 @@ public final class CompletedLog
 		List<Section> sections = new ArrayList<>();
 		String currentHeader = null;
 		List<Entry> current = null;
-		for (Entry entry : dated)
-		{
+		for (Entry entry : dated) {
 			String header = groupFor(entry.getGoal().getCompletedAt(), now, zone);
-			if (!header.equals(currentHeader))
-			{
+			if (!header.equals(currentHeader)) {
 				currentHeader = header;
 				current = new ArrayList<>();
 				sections.add(new Section(header, current));
 			}
 			current.add(entry);
 		}
-		if (!undated.isEmpty())
-		{
+		if (!undated.isEmpty()) {
 			sections.add(new Section(UNKNOWN_DATE, undated));
 		}
 		return sections;
 	}
 
-	public static Stats stats(GoalTree tree, long now, ZoneId zone)
-	{
+	public static Stats stats(GoalTree tree, long now, ZoneId zone) {
 		YearMonth currentMonth = YearMonth.from(Instant.ofEpochMilli(now).atZone(zone));
 		int total = 0;
 		int thisMonth = 0;
 		Goal latest = null;
 		long durationSum = 0;
 		int durations = 0;
-		for (Goal goal : tree.flatten())
-		{
-			if (!goal.isCompleted())
-			{
+		for (Goal goal : tree.flatten()) {
+			if (!goal.isCompleted()) {
 				continue;
 			}
 			total++;
 
 			Long completedAt = goal.getCompletedAt();
-			if (completedAt == null)
-			{
+			if (completedAt == null) {
 				continue;
 			}
-			if (YearMonth.from(Instant.ofEpochMilli(completedAt).atZone(zone)).equals(currentMonth))
-			{
+			if (YearMonth.from(Instant.ofEpochMilli(completedAt).atZone(zone)).equals(currentMonth)) {
 				thisMonth++;
 			}
-			if (latest == null || completedAt > latest.getCompletedAt())
-			{
+			if (latest == null || completedAt > latest.getCompletedAt()) {
 				latest = goal;
 			}
-			if (!goal.isCompletedAtApprox() && goal.getCreatedAt() != null)
-			{
+			if (!goal.isCompletedAtApprox() && goal.getCreatedAt() != null) {
 				durationSum += Math.max(0, completedAt - goal.getCreatedAt());
 				durations++;
 			}
@@ -218,13 +195,11 @@ public final class CompletedLog
 	 * Hur länge sedan ett datum var, räknat i kalenderdagar: "today", "yesterday", "3 days ago".
 	 * Räknas i dagar så att texten stämmer så länge listan inte byggts om (den byggs om när dagen byts).
 	 */
-	public static String daysAgo(long millis, long now, ZoneId zone)
-	{
+	public static String daysAgo(long millis, long now, ZoneId zone) {
 		LocalDate date = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate();
 		LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
 		long days = Math.max(0, ChronoUnit.DAYS.between(date, today));
-		if (days == 0)
-		{
+		if (days == 0) {
 			return "today";
 		}
 		return days == 1 ? "yesterday" : days + " days ago";
@@ -233,21 +208,17 @@ public final class CompletedLog
 	/**
 	 * Snittid i läsbar form: "under an hour", "5 hours", "1.5 days", "12 days".
 	 */
-	public static String formatDuration(long millis)
-	{
+	public static String formatDuration(long millis) {
 		long hourMs = 60L * 60 * 1000;
-		if (millis < hourMs)
-		{
+		if (millis < hourMs) {
 			return "under an hour";
 		}
-		if (millis < DAY_MS)
-		{
+		if (millis < DAY_MS) {
 			long hours = millis / hourMs;
 			return hours + (hours == 1 ? " hour" : " hours");
 		}
 		double days = (double) millis / DAY_MS;
-		if (days < 10)
-		{
+		if (days < 10) {
 			long tenths = Math.round(days * 10);
 			return (tenths % 10 == 0 ? String.valueOf(tenths / 10) : (tenths / 10) + "." + (tenths % 10))
 				+ (tenths == 10 ? " day" : " days");
@@ -260,27 +231,22 @@ public final class CompletedLog
 	 * annars månad och år, t.ex. "October 2026". Kollas i den ordningen, så att t.ex.
 	 * gårdagen i förra månaden ändå hamnar under Yesterday.
 	 */
-	public static String groupFor(long completedAt, long now, ZoneId zone)
-	{
+	public static String groupFor(long completedAt, long now, ZoneId zone) {
 		LocalDate date = Instant.ofEpochMilli(completedAt).atZone(zone).toLocalDate();
 		LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
 
 		// Ett datum i framtiden (fel klocka) räknas som idag.
-		if (!date.isBefore(today))
-		{
+		if (!date.isBefore(today)) {
 			return "Today";
 		}
-		if (date.equals(today.minusDays(1)))
-		{
+		if (date.equals(today.minusDays(1))) {
 			return "Yesterday";
 		}
-		if (!date.isBefore(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))))
-		{
+		if (!date.isBefore(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))) {
 			return "This week";
 		}
 		YearMonth month = YearMonth.from(date);
-		if (month.equals(YearMonth.from(today)))
-		{
+		if (month.equals(YearMonth.from(today))) {
 			return "This month";
 		}
 		return month.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + month.getYear();
@@ -289,8 +255,7 @@ public final class CompletedLog
 	/**
 	 * T.ex. "12 Nov 2026" i angiven tidszon.
 	 */
-	public static String formatDate(long millis, ZoneId zone)
-	{
+	public static String formatDate(long millis, ZoneId zone) {
 		return Instant.ofEpochMilli(millis).atZone(zone).format(DATE);
 	}
 
@@ -301,30 +266,24 @@ public final class CompletedLog
 	 * @return texten, eller null om den inte ska visas
 	 */
 	@Nullable
-	public static String timeToComplete(Goal goal)
-	{
+	public static String timeToComplete(Goal goal) {
 		Long createdAt = goal.getCreatedAt();
 		Long completedAt = goal.getCompletedAt();
-		if (!goal.isCompleted() || goal.isCompletedAtApprox() || createdAt == null || completedAt == null)
-		{
+		if (!goal.isCompleted() || goal.isCompletedAtApprox() || createdAt == null || completedAt == null) {
 			return null;
 		}
 
 		long days = Math.max(0, completedAt - createdAt) / DAY_MS;
-		if (days < 1)
-		{
+		if (days < 1) {
 			return "Took under a day";
 		}
 		return "Took " + days + (days == 1 ? " day" : " days");
 	}
 
-	private static String joinTitles(List<Goal> goals)
-	{
+	private static String joinTitles(List<Goal> goals) {
 		StringBuilder text = new StringBuilder();
-		for (Goal goal : goals)
-		{
-			if (text.length() > 0)
-			{
+		for (Goal goal : goals) {
+			if (text.length() > 0) {
 				text.append(", ");
 			}
 			text.append(goal.getDisplayTitle());

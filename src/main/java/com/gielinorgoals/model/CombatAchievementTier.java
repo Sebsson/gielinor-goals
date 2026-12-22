@@ -33,8 +33,7 @@ import net.runelite.api.gameval.VarbitID;
  */
 @Getter
 @RequiredArgsConstructor
-public enum CombatAchievementTier
-{
+public enum CombatAchievementTier {
 	EASY("Easy", VarbitID.CA_TIER_STATUS_EASY),
 	MEDIUM("Medium", VarbitID.CA_TIER_STATUS_MEDIUM),
 	HARD("Hard", VarbitID.CA_TIER_STATUS_HARD),

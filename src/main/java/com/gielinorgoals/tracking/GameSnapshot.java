@@ -33,14 +33,12 @@ import net.runelite.api.*;
 /**
  * Oföränderlig kombination av senaste data från alla trackers.
  */
-public class GameSnapshot implements GameData
-{
+public class GameSnapshot implements GameData {
 	/**
 	 * Föremålsdelen: totalsummor per grundföremål och när banken senast sågs.
 	 */
 	@Value
-	public static class Items
-	{
+	public static class Items {
 		public static final Items UNKNOWN = new Items(null, null);
 
 		// Null tills inventory har lästs efter inloggning.
@@ -53,14 +51,12 @@ public class GameSnapshot implements GameData
 		// Förvaringarna som bärs i en variant utan Check, t.ex. forestry basket (D46).
 		Set<StorageType> storagesWithoutCheck;
 
-		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt)
-		{
+		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt) {
 			this(totals, bankSeenAt, Collections.emptySet(), Collections.emptySet());
 		}
 
 		public Items(@Nullable Map<Integer, Long> totals, @Nullable Long bankSeenAt, Set<StorageType> knownStorages,
-			Set<StorageType> storagesWithoutCheck)
-		{
+			Set<StorageType> storagesWithoutCheck) {
 			this.totals = totals;
 			this.bankSeenAt = bankSeenAt;
 			this.knownStorages = Collections.unmodifiableSet(knownStorages);
@@ -73,14 +69,12 @@ public class GameSnapshot implements GameData
 	private final AchievementTracker.Achievements achievements;
 	private final CollectionLogSnapshot collectionLog;
 
-	public GameSnapshot(Map<Skill, Long> xp, Items items, AchievementTracker.Achievements achievements)
-	{
+	public GameSnapshot(Map<Skill, Long> xp, Items items, AchievementTracker.Achievements achievements) {
 		this(xp, items, achievements, CollectionLogSnapshot.UNKNOWN);
 	}
 
 	public GameSnapshot(Map<Skill, Long> xp, Items items, AchievementTracker.Achievements achievements,
-		CollectionLogSnapshot collectionLog)
-	{
+		CollectionLogSnapshot collectionLog) {
 		this.xp = Collections.unmodifiableMap(xp);
 		this.items = items;
 		this.achievements = achievements;
@@ -89,67 +83,57 @@ public class GameSnapshot implements GameData
 
 	@Nullable
 	@Override
-	public QuestState getQuestState(int questId)
-	{
+	public QuestState getQuestState(int questId) {
 		return achievements.getQuests().get(questId);
 	}
 
 	@Override
-	public int getVarbit(int varbitId)
-	{
+	public int getVarbit(int varbitId) {
 		return achievements.getVarbits().getOrDefault(varbitId, -1);
 	}
 
 	@Override
-	public int getVarp(int varpId)
-	{
+	public int getVarp(int varpId) {
 		return achievements.getVarps().getOrDefault(varpId, -1);
 	}
 
 	@Override
-	public int getQuestPoints()
-	{
+	public int getQuestPoints() {
 		return achievements.getQuestPoints();
 	}
 
 	@Nullable
 	@Override
-	public Boolean isCombatAchievementComplete(int taskId)
-	{
+	public Boolean isCombatAchievementComplete(int taskId) {
 		return achievements.getCombatAchievements().get(taskId);
 	}
 
 	@Override
-	public long getXp(Skill skill)
-	{
+	public long getXp(Skill skill) {
 		return xp.getOrDefault(skill, -1L);
 	}
 
 	@Override
-	public long getItemCount(int itemId)
-	{
+	public long getItemCount(int itemId) {
 		Map<Integer, Long> totals = items.getTotals();
 		return totals == null ? -1 : totals.getOrDefault(itemId, 0L);
 	}
 
 	@Nullable
 	@Override
-	public Long getBankSeenAt()
-	{
+	public Long getBankSeenAt() {
 		return items.getBankSeenAt();
 	}
 
 	@Override
-	public Set<String> getKnownStorages()
-	{
+	public Set<String> getKnownStorages() {
 		Set<String> names = new HashSet<>();
 		items.getKnownStorages().forEach(type -> names.add(type.name()));
 		return names;
 	}
 
 	@Override
-	public Set<String> getStoragesWithoutCheck()
-	{
+	public Set<String> getStoragesWithoutCheck() {
 		Set<String> names = new HashSet<>();
 		items.getStoragesWithoutCheck().forEach(type -> names.add(type.name()));
 		return names;
@@ -157,26 +141,22 @@ public class GameSnapshot implements GameData
 
 	@Nullable
 	@Override
-	public Boolean isCollectionLogged(int itemId)
-	{
+	public Boolean isCollectionLogged(int itemId) {
 		return collectionLog.getLogged().get(itemId);
 	}
 
 	@Override
-	public boolean isCollectionLogUnlockLive(int itemId)
-	{
+	public boolean isCollectionLogUnlockLive(int itemId) {
 		return collectionLog.getLive().contains(itemId);
 	}
 
 	@Override
-	public int getCollectionLogCount()
-	{
+	public int getCollectionLogCount() {
 		return collectionLog.getCount();
 	}
 
 	@Override
-	public boolean isCollectionLogCountLive()
-	{
+	public boolean isCollectionLogCountLive() {
 		return collectionLog.isCountLive();
 	}
 }

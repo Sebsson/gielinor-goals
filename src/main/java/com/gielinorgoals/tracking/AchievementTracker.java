@@ -39,8 +39,7 @@ import net.runelite.api.gameval.VarPlayerID;
  * script per quest) läses högst var femte tick.
  */
 @Singleton
-public class AchievementTracker
-{
+public class AchievementTracker {
 	static final int QUEST_READ_INTERVAL_TICKS = 5;
 
 	// Varps med klarmarkeringar för CA-uppgifter: bit (id % 32) i varp nummer (id / 32).
@@ -58,8 +57,7 @@ public class AchievementTracker
 	 * Oföränderlig ögonblicksbild av de bevakade värdena.
 	 */
 	@Value
-	public static class Achievements
-	{
+	public static class Achievements {
 		public static final Achievements NONE = new Achievements(
 			Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), -1, Collections.emptyMap());
 
@@ -74,10 +72,8 @@ public class AchievementTracker
 
 	private static final Map<Integer, Quest> QUESTS_BY_ID = new HashMap<>();
 
-	static
-	{
-		for (Quest quest : Quest.values())
-		{
+	static {
+		for (Quest quest : Quest.values()) {
 			QUESTS_BY_ID.put(quest.getId(), quest);
 		}
 	}
@@ -95,13 +91,11 @@ public class AchievementTracker
 	private int ticksSinceQuestRead;
 
 	@Inject
-	AchievementTracker(Client client)
-	{
+	AchievementTracker(Client client) {
 		this.client = client;
 	}
 
-	public void reset()
-	{
+	public void reset() {
 		lastWatched = null;
 		questStates = Collections.emptyMap();
 		last = null;
@@ -109,19 +103,14 @@ public class AchievementTracker
 		ticksSinceQuestRead = QUEST_READ_INTERVAL_TICKS;
 	}
 
-	public void onVarChanged()
-	{
+	public void onVarChanged() {
 		dirty = true;
 	}
 
-	public void onGameStateChanged(GameState state)
-	{
-		if (state == GameState.LOGGED_IN)
-		{
+	public void onGameStateChanged(GameState state) {
+		if (state == GameState.LOGGED_IN) {
 			dirty = true;
-		}
-		else if (state == GameState.LOGIN_SCREEN)
-		{
+		} else if (state == GameState.LOGIN_SCREEN) {
 			reset();
 		}
 	}
@@ -130,23 +119,19 @@ public class AchievementTracker
 	 * @return nya värden om något bevakat har ändrats sedan förra anropet, annars null
 	 */
 	@Nullable
-	public Achievements onGameTick()
-	{
+	public Achievements onGameTick() {
 		ticksSinceQuestRead++;
-		if (client.getGameState() != GameState.LOGGED_IN)
-		{
+		if (client.getGameState() != GameState.LOGGED_IN) {
 			return null;
 		}
 
 		WatchedAchievements current = watched;
 		boolean watchedChanged = !current.equals(lastWatched);
-		if (!dirty && !watchedChanged)
-		{
+		if (!dirty && !watchedChanged) {
 			return null;
 		}
 
-		if (watchedChanged || ticksSinceQuestRead >= QUEST_READ_INTERVAL_TICKS)
-		{
+		if (watchedChanged || ticksSinceQuestRead >= QUEST_READ_INTERVAL_TICKS) {
 			questStates = readQuests(current);
 			ticksSinceQuestRead = 0;
 			// Varbits och CA läses varje tick; dirty släpps först när även quests är lästa.
@@ -157,56 +142,45 @@ public class AchievementTracker
 		// Quest points är en enda varp och läses alltid, så att QP-mål inte behöver bevakas.
 		Achievements achievements = new Achievements(questStates, readVarbits(current), readCombatAchievements(current),
 			client.getVarpValue(VarPlayerID.QP), readVarps(current));
-		if (achievements.equals(last))
-		{
+		if (achievements.equals(last)) {
 			return null;
 		}
 		last = achievements;
 		return achievements;
 	}
 
-	private Map<Integer, QuestState> readQuests(WatchedAchievements current)
-	{
+	private Map<Integer, QuestState> readQuests(WatchedAchievements current) {
 		Map<Integer, QuestState> states = new HashMap<>();
-		for (int questId : current.getQuestIds())
-		{
+		for (int questId : current.getQuestIds()) {
 			Quest quest = QUESTS_BY_ID.get(questId);
-			if (quest != null)
-			{
+			if (quest != null) {
 				states.put(questId, quest.getState(client));
 			}
 		}
 		return Collections.unmodifiableMap(states);
 	}
 
-	private Map<Integer, Integer> readVarbits(WatchedAchievements current)
-	{
+	private Map<Integer, Integer> readVarbits(WatchedAchievements current) {
 		Map<Integer, Integer> values = new HashMap<>();
-		for (int varbit : current.getVarbits())
-		{
+		for (int varbit : current.getVarbits()) {
 			values.put(varbit, client.getVarbitValue(varbit));
 		}
 		return Collections.unmodifiableMap(values);
 	}
 
-	private Map<Integer, Integer> readVarps(WatchedAchievements current)
-	{
+	private Map<Integer, Integer> readVarps(WatchedAchievements current) {
 		Map<Integer, Integer> values = new HashMap<>();
-		for (int varp : current.getVarps())
-		{
+		for (int varp : current.getVarps()) {
 			values.put(varp, client.getVarpValue(varp));
 		}
 		return Collections.unmodifiableMap(values);
 	}
 
-	private Map<Integer, Boolean> readCombatAchievements(WatchedAchievements current)
-	{
+	private Map<Integer, Boolean> readCombatAchievements(WatchedAchievements current) {
 		Map<Integer, Boolean> values = new HashMap<>();
-		for (int taskId : current.getCombatAchievementIds())
-		{
+		for (int taskId : current.getCombatAchievementIds()) {
 			Boolean complete = isTaskComplete(taskId, varpIndex -> client.getVarpValue(CA_VARPS[varpIndex]));
-			if (complete != null)
-			{
+			if (complete != null) {
 				values.put(taskId, complete);
 			}
 		}
@@ -217,11 +191,9 @@ public class AchievementTracker
 	 * @return om uppgiften är klar, eller null om id:t ligger utanför de kända varps
 	 */
 	@Nullable
-	static Boolean isTaskComplete(int taskId, IntUnaryOperator varpByIndex)
-	{
+	static Boolean isTaskComplete(int taskId, IntUnaryOperator varpByIndex) {
 		int index = taskId / 32;
-		if (taskId < 0 || index >= CA_VARPS.length)
-		{
+		if (taskId < 0 || index >= CA_VARPS.length) {
 			return null;
 		}
 		return (varpByIndex.applyAsInt(index) & (1 << (taskId % 32))) != 0;
@@ -230,8 +202,7 @@ public class AchievementTracker
 	/**
 	 * Kända quests, för att lista dem i UI:t.
 	 */
-	public static Map<Integer, Quest> questsById()
-	{
+	public static Map<Integer, Quest> questsById() {
 		return Collections.unmodifiableMap(QUESTS_BY_ID);
 	}
 }

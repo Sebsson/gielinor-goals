@@ -32,40 +32,33 @@ import net.runelite.client.util.Text;
  * Spelets egna besked om ett nytt föremål i collection loggen: chattraden och popupen.
  * Spelaren kan ha stängt av båda, så de är bara en av flera källor.
  */
-final class CollectionLogMessages
-{
+final class CollectionLogMessages {
 	private static final Pattern CHAT = Pattern.compile("^New item added to your collection log: (.+)$");
 	private static final Pattern POPUP = Pattern.compile("^New item:\\s*(.+)$");
 	private static final String POPUP_TITLE = "Collection log";
 
-	private CollectionLogMessages()
-	{
+	private CollectionLogMessages() {
 	}
 
 	/**
 	 * @return föremålets namn, eller null om meddelandet handlar om något annat
 	 */
 	@Nullable
-	static String parseChat(@Nullable String message)
-	{
+	static String parseChat(@Nullable String message) {
 		return match(CHAT, message);
 	}
 
 	@Nullable
-	static String parsePopup(@Nullable String title, @Nullable String text)
-	{
-		if (title == null || !POPUP_TITLE.equalsIgnoreCase(Text.removeTags(title).trim()))
-		{
+	static String parsePopup(@Nullable String title, @Nullable String text) {
+		if (title == null || !POPUP_TITLE.equalsIgnoreCase(Text.removeTags(title).trim())) {
 			return null;
 		}
 		return match(POPUP, text);
 	}
 
 	@Nullable
-	private static String match(Pattern pattern, @Nullable String text)
-	{
-		if (text == null)
-		{
+	private static String match(Pattern pattern, @Nullable String text) {
+		if (text == null) {
 			return null;
 		}
 		String plain = Text.removeTags(text.replace("<br>", " ")).replace('\u00A0', ' ').trim();

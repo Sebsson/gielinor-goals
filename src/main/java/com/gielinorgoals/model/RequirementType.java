@@ -31,8 +31,7 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum RequirementType
-{
+public enum RequirementType {
 	SKILL(SkillRequirement.class),
 	ITEM(ItemRequirement.class),
 	QUEST(QuestRequirement.class),

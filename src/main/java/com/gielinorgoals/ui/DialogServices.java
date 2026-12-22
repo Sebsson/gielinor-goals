@@ -38,8 +38,7 @@ import lombok.*;
  * Används på EDT.
  */
 @Singleton
-public class DialogServices
-{
+public class DialogServices {
 	@Getter
 	private final ItemSearch itemSearch;
 	@Getter
@@ -68,8 +67,7 @@ public class DialogServices
 	private final GoalManager goalManager;
 	// Sätts av pluginet, som äger kartfönstret.
 	@Setter
-	private Consumer<String> mapOpener = id ->
-	{
+	private Consumer<String> mapOpener = id -> {
 	};
 
 	@Inject
@@ -77,8 +75,7 @@ public class DialogServices
 		CompletionLookup completionLookup, GoalIcons icons, GoalManager goalManager,
 		QuestRequirementsDb questRequirements, TemplateUpdates templateUpdates, AccountStatus accountStatus,
 		TemplateBuilder templateBuilder, CustomTemplates customTemplates, ShareCodec shareCodec,
-		CollectionLogCatalog collectionLog)
-	{
+		CollectionLogCatalog collectionLog) {
 		this.shareCodec = shareCodec;
 		this.collectionLog = collectionLog;
 		this.templateBuilder = templateBuilder;
@@ -96,29 +93,25 @@ public class DialogServices
 	/**
 	 * Senaste spelläget för den laddade profilen (XP, föremål), eller tomt om det inte är känt.
 	 */
-	public GameData currentGameData()
-	{
+	public GameData currentGameData() {
 		return goalManager.getCurrentGameData();
 	}
 
 	/**
 	 * Profilens räknare (kill count, clues, NPC-kills, egna räknare).
 	 */
-	public ActivityCounters counters()
-	{
+	public ActivityCounters counters() {
 		return goalManager.getCounters();
 	}
 
 	/**
 	 * "Show on map": öppnar kartan och centrerar och markerar målet.
 	 */
-	public void showOnMap(String goalId)
-	{
+	public void showOnMap(String goalId) {
 		mapOpener.accept(goalId);
 	}
 
-	public boolean isDuplicate(Requirement requirement, @Nullable String exceptGoalId)
-	{
+	public boolean isDuplicate(Requirement requirement, @Nullable String exceptGoalId) {
 		return goalManager.hasGoalWithRequirement(requirement, exceptGoalId);
 	}
 }

@@ -33,8 +33,7 @@ import net.runelite.client.ui.DynamicGridLayout;
 /**
  * Namn, beskrivning och taggar för en egen template, när den sparas och när den ändras.
  */
-final class TemplateDetailsForm extends JPanel
-{
+final class TemplateDetailsForm extends JPanel {
 	private final JTextField nameField;
 	private final JTextField descriptionField;
 	private final JTextField tagsField;
@@ -43,34 +42,29 @@ final class TemplateDetailsForm extends JPanel
 	 * @param source templaten uppgifterna hämtas från, eller null för en ny
 	 * @param defaultName namnet på en ny template
 	 */
-	TemplateDetailsForm(@Nullable GoalTemplate source, String defaultName)
-	{
+	TemplateDetailsForm(@Nullable GoalTemplate source, String defaultName) {
 		super(new DynamicGridLayout(0, 2, 6, 4));
 		nameField = addField("Name", source != null ? source.getName() : defaultName);
 		descriptionField = addField("Description", source != null ? source.getDescription() : "");
 		tagsField = addField("Tags (comma separated)", source != null ? String.join(", ", source.getTags()) : "");
 	}
 
-	private JTextField addField(String label, String text)
-	{
+	private JTextField addField(String label, String text) {
 		JTextField field = new JTextField(text, 28);
 		add(new JLabel(label));
 		add(field);
 		return field;
 	}
 
-	String templateName()
-	{
+	String templateName() {
 		return nameField.getText().trim();
 	}
 
-	String description()
-	{
+	String description() {
 		return descriptionField.getText().trim();
 	}
 
-	List<String> tags()
-	{
+	List<String> tags() {
 		return SaveTemplateDialog.parseTags(tagsField.getText());
 	}
 }

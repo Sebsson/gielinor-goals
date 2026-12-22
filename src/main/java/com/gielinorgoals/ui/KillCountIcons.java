@@ -32,16 +32,12 @@ import net.runelite.client.hiscore.*;
  * Spelets egna hiscore-ikoner för KC-mål, ur RuneLites {@link HiscoreSkill}. Bossar
  * utan egen ikon får combat-ikonen.
  */
-final class KillCountIcons
-{
-	private KillCountIcons()
-	{
+final class KillCountIcons {
+	private KillCountIcons() {
 	}
 
-	static int spriteFor(KillCountRequirement requirement)
-	{
-		switch (requirement.getActivityType())
-		{
+	static int spriteFor(KillCountRequirement requirement) {
+		switch (requirement.getActivityType()) {
 			case NPC:
 				return SpriteID.SideIcons.COMBAT;
 			case MANUAL:
@@ -52,15 +48,12 @@ final class KillCountIcons
 		}
 	}
 
-	static int spriteFor(HiscoreSkill skill)
-	{
-		if (skill.getType() != HiscoreSkillType.BOSS && skill.getType() != HiscoreSkillType.ACTIVITY)
-		{
+	static int spriteFor(HiscoreSkill skill) {
+		if (skill.getType() != HiscoreSkillType.BOSS && skill.getType() != HiscoreSkillType.ACTIVITY) {
 			return SpriteID.SideIcons.COMBAT;
 		}
 		// Alla clue-nivåer delar clue-ikonen; RuneLite har ingen egen sprite för dem.
-		if (skill.name().startsWith("CLUE_SCROLL_"))
-		{
+		if (skill.name().startsWith("CLUE_SCROLL_")) {
 			return SpriteID.IconActivities25x25.CLUE_SCROLL_ALL;
 		}
 		return skill.getSpriteId() < 0 ? SpriteID.SideIcons.COMBAT : skill.getSpriteId();

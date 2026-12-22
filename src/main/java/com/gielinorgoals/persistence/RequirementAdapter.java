@@ -32,13 +32,11 @@ import java.lang.reflect.Type;
  * Sparar krav polymorft med ett "type"-fält, t.ex. {"type":"SKILL","skill":"AGILITY",...}.
  * Okända eller trasiga krav blir null, så att målet finns kvar som ett manuellt mål.
  */
-class RequirementAdapter implements JsonSerializer<Requirement>, JsonDeserializer<Requirement>
-{
+class RequirementAdapter implements JsonSerializer<Requirement>, JsonDeserializer<Requirement> {
 	private static final String TYPE_FIELD = "type";
 
 	@Override
-	public JsonElement serialize(Requirement src, Type typeOfSrc, JsonSerializationContext context)
-	{
+	public JsonElement serialize(Requirement src, Type typeOfSrc, JsonSerializationContext context) {
 		// Konkret klass, så att Gson inte går tillbaka in i den här adaptern.
 		JsonObject json = context.serialize(src, src.getClass()).getAsJsonObject();
 		json.addProperty(TYPE_FIELD, src.getType().name());
@@ -46,36 +44,27 @@ class RequirementAdapter implements JsonSerializer<Requirement>, JsonDeserialize
 	}
 
 	@Override
-	public Requirement deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context)
-	{
-		if (!json.isJsonObject())
-		{
+	public Requirement deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) {
+		if (!json.isJsonObject()) {
 			return null;
 		}
 
 		JsonObject object = json.getAsJsonObject();
-		if (!object.has(TYPE_FIELD))
-		{
+		if (!object.has(TYPE_FIELD)) {
 			return null;
 		}
 
 		RequirementType type;
-		try
-		{
+		try {
 			type = RequirementType.valueOf(object.get(TYPE_FIELD).getAsString());
-		}
-		catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException e)
-		{
+		} catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException e) {
 			return null;
 		}
 
-		try
-		{
+		try {
 			Requirement requirement = context.deserialize(object, type.getImplementation());
 			return requirement != null && requirement.isValid() ? requirement : null;
-		}
-		catch (JsonParseException e)
-		{
+		} catch (JsonParseException e) {
 			return null;
 		}
 	}

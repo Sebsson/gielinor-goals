@@ -34,39 +34,30 @@ import lombok.extern.slf4j.Slf4j;
  * inte går att lista.
  */
 @Slf4j
-final class JsonTemplates
-{
+final class JsonTemplates {
 	static final String DIRECTORY = "handpicked/";
 	static final String INDEX = DIRECTORY + "index.json";
 
 	// Fälten fylls av Gson.
-	private static final class Index
-	{
+	private static final class Index {
 		List<String> templates;
 	}
 
-	private JsonTemplates()
-	{
+	private JsonTemplates() {
 	}
 
-	static List<GoalTemplate> load(Gson gson)
-	{
+	static List<GoalTemplate> load(Gson gson) {
 		List<GoalTemplate> templates = new ArrayList<>();
 		Index index = TemplateResources.read(gson, INDEX, Index.class);
-		if (index == null || index.templates == null)
-		{
+		if (index == null || index.templates == null) {
 			return templates;
 		}
 
-		for (String file : index.templates)
-		{
+		for (String file : index.templates) {
 			JsonTemplate.FileSpec spec = TemplateResources.read(gson, DIRECTORY + file, JsonTemplate.FileSpec.class);
-			try
-			{
+			try {
 				templates.add(JsonTemplate.from(spec, file.endsWith(".json") ? file.substring(0, file.length() - 5) : file));
-			}
-			catch (IllegalArgumentException e)
-			{
+			} catch (IllegalArgumentException e) {
 				// En trasig fil hoppas över helt, så att användaren aldrig får en halv template.
 				log.warn("Skipping template {}: {}", file, e.getMessage());
 			}

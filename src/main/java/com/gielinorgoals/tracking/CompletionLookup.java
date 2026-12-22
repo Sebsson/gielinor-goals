@@ -39,49 +39,40 @@ import net.runelite.client.callback.ClientThread;
  */
 @Singleton
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor = @__(@Inject))
-public class CompletionLookup
-{
+public class CompletionLookup {
 	private final Client client;
 	private final ClientThread clientThread;
 
 	/**
 	 * Läser asynkront; resultatet levereras på EDT.
 	 */
-	public void load(Consumer<CompletionStatus> callback)
-	{
-		clientThread.invokeLater(() ->
-		{
+	public void load(Consumer<CompletionStatus> callback) {
+		clientThread.invokeLater(() -> {
 			CompletionStatus status = read();
 			SwingUtilities.invokeLater(() -> callback.accept(status));
 		});
 	}
 
-	private CompletionStatus read()
-	{
-		if (client.getGameState() != GameState.LOGGED_IN)
-		{
+	private CompletionStatus read() {
+		if (client.getGameState() != GameState.LOGGED_IN) {
 			return CompletionStatus.UNKNOWN;
 		}
 
 		Map<Integer, QuestState> quests = new HashMap<>();
-		for (Quest quest : Quest.values())
-		{
+		for (Quest quest : Quest.values()) {
 			quests.put(quest.getId(), quest.getState(client));
 		}
 
 		Map<Integer, Integer> varbits = new HashMap<>();
-		for (DiaryArea area : DiaryArea.values())
-		{
-			for (DiaryTier tier : DiaryTier.values())
-			{
+		for (DiaryArea area : DiaryArea.values()) {
+			for (DiaryTier tier : DiaryTier.values()) {
 				int varbit = area.varbitFor(tier);
 				varbits.put(varbit, client.getVarbitValue(varbit));
 			}
 		}
 
 		int[] caVarps = new int[AchievementTracker.CA_VARPS.length];
-		for (int i = 0; i < caVarps.length; i++)
-		{
+		for (int i = 0; i < caVarps.length; i++) {
 			caVarps[i] = client.getVarpValue(AchievementTracker.CA_VARPS[i]);
 		}
 

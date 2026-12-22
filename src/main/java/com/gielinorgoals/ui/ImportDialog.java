@@ -40,100 +40,78 @@ import net.runelite.client.util.Filepath;
  * slås ihop med de befintliga målen och ersätter aldrig något.
  */
 @Slf4j
-final class ImportDialog
-{
-	private ImportDialog()
-	{
+final class ImportDialog {
+	private ImportDialog() {
 	}
 
-	static void show(Component owner, GoalManager goalManager, DialogServices services)
-	{
+	static void show(Component owner, GoalManager goalManager, DialogServices services) {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
 		ShareCodec.Payload payload = askForPayload(owner, services.getShareCodec());
-		if (payload == null || !GoalActions.stillSameProfile(owner, guard))
-		{
+		if (payload == null || !GoalActions.stillSameProfile(owner, guard)) {
 			return;
 		}
 
 		TemplateDialog.ImportChoice choice = TemplateDialog.showImport(owner, payload, goalManager.getTree(),
 			services::currentGameData, services.getIcons(), services.getQuestRequirements(),
 			services.getTemplateBuilder(), services.getCompletionLookup());
-		if (choice == null || !GoalActions.stillSameProfile(owner, guard))
-		{
+		if (choice == null || !GoalActions.stillSameProfile(owner, guard)) {
 			return;
 		}
 
 		String savedId = null;
-		if (choice.isSave())
-		{
-			try
-			{
+		if (choice.isSave()) {
+			try {
 				savedId = services.getCustomTemplates().add(payload);
-			}
-			catch (CustomTemplates.TemplateException e)
-			{
+			} catch (CustomTemplates.TemplateException e) {
 				Dialogs.warn(owner, "Could not save it as a template: " + e.getMessage(),
 					"Import");
-				if (!choice.isAdd())
-				{
+				if (!choice.isAdd()) {
 					return;
 				}
 			}
 		}
 
 		String message;
-		if (choice.isAdd())
-		{
+		if (choice.isAdd()) {
 			TemplateNode node = choice.getNode();
 			TemplateInserter.Result result;
-			if (payload.getKind() == ShareCodec.Kind.GOALS)
-			{
+			if (payload.getKind() == ShareCodec.Kind.GOALS) {
 				result = goalManager.importGoals(node);
-			}
-			else
-			{
+			} else {
 				// Bara en sparad template kan uppdateras senare; annars blir det vanliga mål.
 				node.setTemplateId(savedId);
-				if (savedId == null)
-				{
+				if (savedId == null) {
 					node.setTemplateParams(null);
 					node.setTemplateChoices(null);
 				}
 				result = goalManager.insertTemplate(node);
 			}
-			if (result == null)
-			{
+			if (result == null) {
 				return;
 			}
 			message = "Added " + result.getCreated().size() + " new " + (result.getCreated().size() == 1 ? "goal" : "goals")
 				+ (result.getLinked().isEmpty() ? "" : " and linked " + result.getLinked().size() + " you already had")
 				+ "." + (savedId != null ? " It is also saved under My templates." : "");
-		}
-		else
-		{
+		} else {
 			message = savedId != null ? "Saved '" + payload.getName() + "' under My templates." : null;
 		}
-		if (message != null)
-		{
+		if (message != null) {
 			Dialogs.info(owner, message, "Import");
 		}
 	}
 
 	// Frågar tills strängen går att tolka eller användaren avbryter.
 	@Nullable
-	private static ShareCodec.Payload askForPayload(Component owner, ShareCodec codec)
-	{
+	private static ShareCodec.Payload askForPayload(Component owner, ShareCodec codec) {
 		JTextArea area = new JTextArea();
 		area.setLineWrap(true);
 		JScrollPane scroll = new JScrollPane(area);
 		scroll.setPreferredSize(new Dimension(380, 140));
 		JButton fileButton = new JButton("Choose file...");
 		fileButton.setFocusPainted(false);
-		fileButton.addActionListener(e ->
-		{
+		fileButton.addActionListener(e -> {
 			String text = readFile(owner);
-			if (text != null)
-			{
+			if (text != null) {
 				area.setText(text);
 				area.setCaretPosition(0);
 			}
@@ -149,20 +127,15 @@ final class ImportDialog
 		content.add(buttons, BorderLayout.SOUTH);
 
 		Object[] options = {"Next", "Cancel"};
-		while (true)
-		{
+		while (true) {
 			int choice = JOptionPane.showOptionDialog(owner, content, "Import", JOptionPane.DEFAULT_OPTION,
 				JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
-			if (choice != 0)
-			{
+			if (choice != 0) {
 				return null;
 			}
-			try
-			{
+			try {
 				return codec.decode(area.getText());
-			}
-			catch (ShareCodec.ShareException e)
-			{
+			} catch (ShareCodec.ShareException e) {
 				Dialogs.warn(owner, e.getMessage(), "Import");
 			}
 		}
@@ -170,40 +143,32 @@ final class ImportDialog
 
 	// Läser en vald fil, men aldrig mer än en delningssträng får vara.
 	@Nullable
-	private static String readFile(Component owner)
-	{
+	private static String readFile(Component owner) {
 		List<Filepath> chosen = new Filepath.Chooser()
 			.setIsOpen()
 			.setAcceptsFiles()
 			.setDialogTitle("Import from file")
 			.addExtensionFilter("Gielinor Goals share string", ShareDialog.FILE_EXTENSION)
 			.showDialog(owner);
-		if (chosen.isEmpty())
-		{
+		if (chosen.isEmpty()) {
 			return null;
 		}
 		Filepath file = chosen.get(0);
-		try
-		{
-			if (file.size() > ShareCodec.MAX_STRING_CHARS)
-			{
+		try {
+			if (file.size() > ShareCodec.MAX_STRING_CHARS) {
 				Dialogs.warn(owner, "The file is too large to be a share string.", "Import");
 				return null;
 			}
 			StringBuilder text = new StringBuilder();
-			try (BufferedReader reader = file.openBufferedReader())
-			{
+			try (BufferedReader reader = file.openBufferedReader()) {
 				char[] buffer = new char[8192];
 				int read;
-				while ((read = reader.read(buffer)) != -1 && text.length() <= ShareCodec.MAX_STRING_CHARS)
-				{
+				while ((read = reader.read(buffer)) != -1 && text.length() <= ShareCodec.MAX_STRING_CHARS) {
 					text.append(buffer, 0, read);
 				}
 			}
 			return text.toString();
-		}
-		catch (IOException e)
-		{
+		} catch (IOException e) {
 			log.warn("Could not read the import file", e);
 			Dialogs.warn(owner, "Could not read the file: " + e.getMessage(), "Import");
 			return null;

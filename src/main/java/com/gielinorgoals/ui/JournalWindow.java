@@ -35,13 +35,11 @@ import net.runelite.client.config.ConfigManager;
  * Fönstret med äventyrsdagboken. Som kartan finns det bara ett: "Journal" visar det eller tar fram
  * det befintliga, stängning döljer det och pluginet disposar det vid avstängning. EDT.
  */
-public final class JournalWindow extends SavedBoundsWindow
-{
+public final class JournalWindow extends SavedBoundsWindow {
 	private final JournalPanel panel;
 
 	public JournalWindow(GoalManager goalManager, Supplier<JournalView> views, JournalDays.Names names,
-		GielinorGoalsConfig config, ConfigManager configManager, BufferedImage windowIcon)
-	{
+		GielinorGoalsConfig config, ConfigManager configManager, BufferedImage windowIcon) {
 		super("Gielinor Goals - Adventure journal", windowIcon, configManager,
 			GielinorGoalsConfig.JOURNAL_WINDOW_BOUNDS_KEY, config::journalWindowBounds);
 		panel = new JournalPanel(goalManager, views, names);
@@ -52,21 +50,17 @@ public final class JournalWindow extends SavedBoundsWindow
 	/**
 	 * Visar fönstret med det nyaste överst, eller tar fram det om det redan är öppet.
 	 */
-	public void open()
-	{
+	public void open() {
 		boolean wasOpen = isVisible();
 		bringToFront();
 		refresh();
-		if (!wasOpen)
-		{
+		if (!wasOpen) {
 			panel.showNewest();
 		}
 	}
 
-	public void refresh()
-	{
-		if (isVisible())
-		{
+	public void refresh() {
+		if (isVisible()) {
 			panel.refresh();
 		}
 	}

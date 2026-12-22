@@ -47,8 +47,7 @@ import net.runelite.client.util.QuantityFormatter;
  * <p>Ingen layout räknas här; {@link #setData} får en färdig layout. Målningen ritar bara det
  * som syns, och ikoner och avkortade titlar cachas tills målen ändras. Används bara på EDT.
  */
-final class GoalMapCanvas extends JComponent
-{
+final class GoalMapCanvas extends JComponent {
 	static final double MIN_SCALE = 0.2;
 	static final double MAX_SCALE = 2.5;
 	private static final double FIT_MARGIN = 40;
@@ -118,21 +117,17 @@ final class GoalMapCanvas extends JComponent
 	private final Font smallFont = FontManager.getRunescapeSmallFont();
 
 	@Setter(AccessLevel.PACKAGE)
-	private Consumer<String> onToggle = id ->
-	{
+	private Consumer<String> onToggle = id -> {
 	};
 	// Klick väljer (null = klick utanför noderna), dubbelklick öppnar, högerklick ger menyn.
 	@Setter(AccessLevel.PACKAGE)
-	private Consumer<String> onSelect = id ->
-	{
+	private Consumer<String> onSelect = id -> {
 	};
 	@Setter(AccessLevel.PACKAGE)
-	private Consumer<String> onOpen = id ->
-	{
+	private Consumer<String> onOpen = id -> {
 	};
 	@Setter(AccessLevel.PACKAGE)
-	private BiConsumer<String, Point> onMenu = (id, point) ->
-	{
+	private BiConsumer<String, Point> onMenu = (id, point) -> {
 	};
 
 	// Mål som just klarades → när pulsen började. Timern går bara medan någon puls lever.
@@ -142,13 +137,11 @@ final class GoalMapCanvas extends JComponent
 	/**
 	 * Räknarnas nuvarande värden, för "1,240 kc" på andra raden.
 	 */
-	interface ActivityCountersSource
-	{
+	interface ActivityCountersSource {
 		ActivityCounters get();
 	}
 
-	GoalMapCanvas(GoalIcons icons, Function<String, GoalProgress> progress, ActivityCountersSource counters)
-	{
+	GoalMapCanvas(GoalIcons icons, Function<String, GoalProgress> progress, ActivityCountersSource counters) {
 		this.icons = icons;
 		this.progress = progress;
 		this.counters = counters;
@@ -157,15 +150,13 @@ final class GoalMapCanvas extends JComponent
 		pulseTimer = new Timer(PULSE_FRAME_MS, e -> stepPulses());
 		ToolTipManager.sharedInstance().registerComponent(this);
 
-		MouseAdapter mouse = new MouseAdapter()
-		{
+		MouseAdapter mouse = new MouseAdapter() {
 			private Point pressed;
 			private Point last;
 			private boolean dragged;
 
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				pressed = e.getPoint();
 				last = e.getPoint();
 				dragged = false;
@@ -173,24 +164,19 @@ final class GoalMapCanvas extends JComponent
 			}
 
 			@Override
-			public void mouseClicked(MouseEvent e)
-			{
+			public void mouseClicked(MouseEvent e) {
 				String id = nodeAt(e.getPoint());
-				if (id != null && SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2)
-				{
+				if (id != null && SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2) {
 					onOpen.accept(id);
 				}
 			}
 
 			@Override
-			public void mouseDragged(MouseEvent e)
-			{
-				if (last == null)
-				{
+			public void mouseDragged(MouseEvent e) {
+				if (last == null) {
 					return;
 				}
-				if (!dragged && pressed.distance(e.getPoint()) < 4)
-				{
+				if (!dragged && pressed.distance(e.getPoint()) < 4) {
 					return;
 				}
 				dragged = true;
@@ -202,10 +188,8 @@ final class GoalMapCanvas extends JComponent
 			}
 
 			@Override
-			public void mouseReleased(MouseEvent e)
-			{
-				if (!dragged && SwingUtilities.isLeftMouseButton(e))
-				{
+			public void mouseReleased(MouseEvent e) {
+				if (!dragged && SwingUtilities.isLeftMouseButton(e)) {
 					click(e.getPoint());
 				}
 				maybeMenu(e);
@@ -214,20 +198,17 @@ final class GoalMapCanvas extends JComponent
 			}
 
 			@Override
-			public void mouseMoved(MouseEvent e)
-			{
+			public void mouseMoved(MouseEvent e) {
 				setHover(nodeAt(e.getPoint()));
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
+			public void mouseExited(MouseEvent e) {
 				setHover(null);
 			}
 
 			@Override
-			public void mouseWheelMoved(MouseWheelEvent e)
-			{
+			public void mouseWheelMoved(MouseWheelEvent e) {
 				zoomAt(e.getPoint(), Math.pow(1.12, -e.getPreciseWheelRotation()));
 			}
 		};
@@ -236,15 +217,12 @@ final class GoalMapCanvas extends JComponent
 		addMouseWheelListener(mouse);
 	}
 
-	private void maybeMenu(MouseEvent e)
-	{
-		if (!e.isPopupTrigger())
-		{
+	private void maybeMenu(MouseEvent e) {
+		if (!e.isPopupTrigger()) {
 			return;
 		}
 		String id = nodeAt(e.getPoint());
-		if (id != null)
-		{
+		if (id != null) {
 			setSelected(id);
 			onSelect.accept(id);
 			onMenu.accept(id, e.getPoint());
@@ -254,36 +232,29 @@ final class GoalMapCanvas extends JComponent
 	/**
 	 * Låter nyss klarade mål pulsera en kort stund.
 	 */
-	void pulse(Set<String> goalIds)
-	{
+	void pulse(Set<String> goalIds) {
 		long now = System.currentTimeMillis();
-		for (String id : goalIds)
-		{
+		for (String id : goalIds) {
 			pulses.put(id, now);
 		}
-		if (!pulses.isEmpty() && !pulseTimer.isRunning())
-		{
+		if (!pulses.isEmpty() && !pulseTimer.isRunning()) {
 			pulseTimer.start();
 		}
 	}
 
-	void stopPulses()
-	{
+	void stopPulses() {
 		pulseTimer.stop();
 		pulses.clear();
 	}
 
-	boolean isPulsing()
-	{
+	boolean isPulsing() {
 		return pulseTimer.isRunning();
 	}
 
-	private void stepPulses()
-	{
+	private void stepPulses() {
 		long now = System.currentTimeMillis();
 		pulses.values().removeIf(start -> now - start > PULSE_MS);
-		if (pulses.isEmpty())
-		{
+		if (pulses.isEmpty()) {
 			pulseTimer.stop();
 		}
 		repaint();
@@ -292,8 +263,7 @@ final class GoalMapCanvas extends JComponent
 	/**
 	 * Ny layout eller nya mål. Ikoner och titlar läses om, eftersom ett mål kan ha ändrats.
 	 */
-	void setData(GoalTree tree, MapGraph graph, MapLayout layout, Set<String> nextGoals, boolean goalsChanged)
-	{
+	void setData(GoalTree tree, MapGraph graph, MapLayout layout, Set<String> nextGoals, boolean goalsChanged) {
 		boolean newLayout = this.layout != layout;
 		this.tree = tree;
 		this.graph = graph;
@@ -302,23 +272,18 @@ final class GoalMapCanvas extends JComponent
 		goals.clear();
 		graph.getNodes().forEach(goal -> goals.put(goal.getId(), goal));
 		parentCounts.clear();
-		for (Goal goal : tree.flatten())
-		{
-			for (String childId : goal.getChildIds())
-			{
+		for (Goal goal : tree.flatten()) {
+			for (String childId : goal.getChildIds()) {
 				parentCounts.merge(childId, 1, Integer::sum);
 			}
 		}
-		if (goalsChanged)
-		{
+		if (goalsChanged) {
 			// Bara ikoner för mål som tagits bort eller fått ett annat krav eller en annan ikon;
 			// övriga behålls, så att kartan inte laddar om allt vid varje sparning.
-			iconSource.keySet().removeIf(id ->
-			{
+			iconSource.keySet().removeIf(id -> {
 				Goal goal = goals.get(id);
 				boolean stale = goal == null || !Objects.equals(iconSource.get(id), iconSourceOf(goal));
-				if (stale)
-				{
+				if (stale) {
 					iconCache.remove(id);
 					iconsLoading.remove(id);
 				}
@@ -326,23 +291,19 @@ final class GoalMapCanvas extends JComponent
 			});
 			titleCache.clear();
 		}
-		if (newLayout)
-		{
-			if (hoverId != null && layout.node(hoverId) == null)
-			{
+		if (newLayout) {
+			if (hoverId != null && layout.node(hoverId) == null) {
 				hoverId = null;
 			}
 			related = hoverId == null ? Collections.emptySet() : relatedTo(hoverId);
 		}
-		if (!fitted && getWidth() > 0)
-		{
+		if (!fitted && getWidth() > 0) {
 			fitToWindow();
 		}
 		repaint();
 	}
 
-	void setSelected(@Nullable String id)
-	{
+	void setSelected(@Nullable String id) {
 		selectedId = id;
 		repaint();
 	}
@@ -350,10 +311,8 @@ final class GoalMapCanvas extends JComponent
 	/**
 	 * Skalar och flyttar så att hela kartan syns, men förstorar aldrig över 100 %.
 	 */
-	void fitToWindow()
-	{
-		if (layout == null || getWidth() <= 0 || getHeight() <= 0)
-		{
+	void fitToWindow() {
+		if (layout == null || getWidth() <= 0 || getHeight() <= 0) {
 			return;
 		}
 		fitted = true;
@@ -369,11 +328,9 @@ final class GoalMapCanvas extends JComponent
 	/**
 	 * Flyttar kartan så att målet hamnar mitt i fönstret.
 	 */
-	boolean centerOn(String goalId)
-	{
+	boolean centerOn(String goalId) {
 		MapLayout.Node node = layout == null ? null : layout.node(goalId);
-		if (node == null)
-		{
+		if (node == null) {
 			return false;
 		}
 		fitted = true;
@@ -383,11 +340,9 @@ final class GoalMapCanvas extends JComponent
 		return true;
 	}
 
-	private void applyCenter()
-	{
+	private void applyCenter() {
 		MapLayout.Node node = layout == null || centerTargetId == null ? null : layout.node(centerTargetId);
-		if (node == null)
-		{
+		if (node == null) {
 			centerTargetId = null;
 			return;
 		}
@@ -397,31 +352,24 @@ final class GoalMapCanvas extends JComponent
 	}
 
 	@Override
-	public void setBounds(int x, int y, int width, int height)
-	{
+	public void setBounds(int x, int y, int width, int height) {
 		super.setBounds(x, y, width, height);
-		if (width <= 0 || layout == null)
-		{
+		if (width <= 0 || layout == null) {
 			return;
 		}
-		if (centerTargetId != null)
-		{
+		if (centerTargetId != null) {
 			applyCenter();
-		}
-		else if (!fitted)
-		{
+		} else if (!fitted) {
 			fitToWindow();
 		}
 	}
 
 	// För tester: kartpunkten mitt i ytan.
-	Point2D worldCenterForTest()
-	{
+	Point2D worldCenterForTest() {
 		return toWorld(new Point(getWidth() / 2, getHeight() / 2));
 	}
 
-	private void zoomAt(Point at, double factor)
-	{
+	private void zoomAt(Point at, double factor) {
 		double next = clamp(scale * factor, MIN_SCALE, MAX_SCALE);
 		// Kartpunkten under pekaren står still.
 		translateX = at.x - (at.x - translateX) * (next / scale);
@@ -432,19 +380,16 @@ final class GoalMapCanvas extends JComponent
 		repaint();
 	}
 
-	private void click(Point point)
-	{
+	private void click(Point point) {
 		String id = nodeAt(point);
-		if (id == null || graph == null || layout == null)
-		{
+		if (id == null || graph == null || layout == null) {
 			setSelected(null);
 			onSelect.accept(null);
 			return;
 		}
 		MapLayout.Node node = layout.node(id);
 		Point2D world = toWorld(point);
-		if (hasToggle(id) && toggleBounds(node).contains(world))
-		{
+		if (hasToggle(id) && toggleBounds(node).contains(world)) {
 			onToggle.accept(id);
 			return;
 		}
@@ -452,10 +397,8 @@ final class GoalMapCanvas extends JComponent
 		onSelect.accept(id);
 	}
 
-	private void setHover(@Nullable String id)
-	{
-		if (Objects.equals(id, hoverId))
-		{
+	private void setHover(@Nullable String id) {
+		if (Objects.equals(id, hoverId)) {
 			return;
 		}
 		hoverId = id;
@@ -464,8 +407,7 @@ final class GoalMapCanvas extends JComponent
 	}
 
 	// Målet, alla förfäder och alla ättlingar bland de synliga.
-	private Set<String> relatedTo(String id)
-	{
+	private Set<String> relatedTo(String id) {
 		Set<String> result = new HashSet<>();
 		result.add(id);
 		walk(id, true, result);
@@ -473,21 +415,16 @@ final class GoalMapCanvas extends JComponent
 		return result;
 	}
 
-	private void walk(String start, boolean up, Set<String> into)
-	{
-		if (graph == null)
-		{
+	private void walk(String start, boolean up, Set<String> into) {
+		if (graph == null) {
 			return;
 		}
 		Deque<String> queue = new ArrayDeque<>();
 		queue.add(start);
-		while (!queue.isEmpty())
-		{
+		while (!queue.isEmpty()) {
 			String id = queue.poll();
-			for (String next : up ? graph.parentsOf(id) : graph.childrenOf(id))
-			{
-				if (into.add(next))
-				{
+			for (String next : up ? graph.parentsOf(id) : graph.childrenOf(id)) {
+				if (into.add(next)) {
 					queue.add(next);
 				}
 			}
@@ -495,54 +432,43 @@ final class GoalMapCanvas extends JComponent
 	}
 
 	@Nullable
-	private String nodeAt(Point point)
-	{
-		if (layout == null)
-		{
+	private String nodeAt(Point point) {
+		if (layout == null) {
 			return null;
 		}
 		Point2D world = toWorld(point);
-		for (MapLayout.Node node : layout.getNodes())
-		{
+		for (MapLayout.Node node : layout.getNodes()) {
 			if (world.getX() >= node.getX() && world.getX() <= node.getX() + node.getWidth()
-				&& world.getY() >= node.getY() && world.getY() <= node.getY() + node.getHeight())
-			{
+				&& world.getY() >= node.getY() && world.getY() <= node.getY() + node.getHeight()) {
 				return node.getGoalId();
 			}
 		}
 		return null;
 	}
 
-	private Point2D toWorld(Point point)
-	{
+	private Point2D toWorld(Point point) {
 		return new Point2D.Double((point.x - translateX) / scale, (point.y - translateY) / scale);
 	}
 
 	@Override
-	public String getToolTipText(MouseEvent event)
-	{
+	public String getToolTipText(MouseEvent event) {
 		String id = nodeAt(event.getPoint());
 		Goal goal = id == null ? null : goals.get(id);
-		if (goal == null)
-		{
+		if (goal == null) {
 			return null;
 		}
 		StringBuilder html = new StringBuilder("<html><b>").append(UiText.escapeHtml(goal.getDisplayTitle())).append("</b>");
 		GoalProgress shown = progress.apply(id);
-		if (shown != null && !goal.isCompleted())
-		{
+		if (shown != null && !goal.isCompleted()) {
 			html.append("<br>").append(UiText.escapeHtml(shown.getLabel()));
 		}
-		if (goal.isCompleted())
-		{
+		if (goal.isCompleted()) {
 			html.append("<br>Done");
 		}
-		if (parents(id) > 1)
-		{
+		if (parents(id) > 1) {
 			html.append("<br><i>Under ").append(parents(id)).append(" goals</i>");
 		}
-		if (graph != null && graph.isCollapsed(id))
-		{
+		if (graph != null && graph.isCollapsed(id)) {
 			html.append("<br><i>Click the arrow to show its sub-goals</i>");
 		}
 		return html.append("</html>").toString();
@@ -551,19 +477,15 @@ final class GoalMapCanvas extends JComponent
 	/**
 	 * Text som visas mitt på kartan när den saknar noder; null visar ingen text.
 	 */
-	void setEmptyText(@Nullable String text)
-	{
-		if (!Objects.equals(emptyText, text))
-		{
+	void setEmptyText(@Nullable String text) {
+		if (!Objects.equals(emptyText, text)) {
 			emptyText = text;
 			repaint();
 		}
 	}
 
-	private void paintEmptyText(Graphics2D g)
-	{
-		if (emptyText == null)
-		{
+	private void paintEmptyText(Graphics2D g) {
+		if (emptyText == null) {
 			return;
 		}
 		g.setFont(titleFont);
@@ -574,21 +496,17 @@ final class GoalMapCanvas extends JComponent
 	}
 
 	@Override
-	protected void paintComponent(Graphics graphics)
-	{
+	protected void paintComponent(Graphics graphics) {
 		Graphics2D g = (Graphics2D) graphics.create();
-		try
-		{
+		try {
 			g.setColor(BACKGROUND);
 			g.fillRect(0, 0, getWidth(), getHeight());
-			if (layout == null || graph == null)
-			{
+			if (layout == null || graph == null) {
 				return;
 			}
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-			if (graph.size() == 0)
-			{
+			if (graph.size() == 0) {
 				paintEmptyText(g);
 				return;
 			}
@@ -602,37 +520,29 @@ final class GoalMapCanvas extends JComponent
 			g.translate(translateX, translateY);
 			g.scale(scale, scale);
 
-			for (MapLayout.Edge edge : layout.getEdges())
-			{
-				if (edgeVisible(edge, visible))
-				{
+			for (MapLayout.Edge edge : layout.getEdges()) {
+				if (edgeVisible(edge, visible)) {
 					paintEdge(g, edge);
 				}
 			}
-			for (MapLayout.Node node : layout.getNodes())
-			{
-				if (visible.intersects(node.getX() - 8, node.getY() - 8, node.getWidth() + 16, node.getHeight() + 16))
-				{
+			for (MapLayout.Node node : layout.getNodes()) {
+				if (visible.intersects(node.getX() - 8, node.getY() - 8, node.getWidth() + 16, node.getHeight() + 16)) {
 					paintNode(g, node);
 				}
 			}
 			g.setTransform(screen);
-		}
-		finally
-		{
+		} finally {
 			g.dispose();
 		}
 	}
 
-	private static boolean edgeVisible(MapLayout.Edge edge, Rectangle2D visible)
-	{
+	private static boolean edgeVisible(MapLayout.Edge edge, Rectangle2D visible) {
 		double minX = Math.min(edge.getX1(), edge.getX2());
 		double maxX = Math.max(edge.getX1(), edge.getX2());
 		return visible.intersects(minX, edge.getY1(), Math.max(1, maxX - minX), Math.max(1, edge.getY2() - edge.getY1()));
 	}
 
-	private void paintEdge(Graphics2D g, MapLayout.Edge edge)
-	{
+	private void paintEdge(Graphics2D g, MapLayout.Edge edge) {
 		Goal child = goals.get(edge.getToId());
 		boolean onPath = hoverId != null && related.contains(edge.getFromId()) && related.contains(edge.getToId());
 		Color color = onPath ? HIGHLIGHT : child != null && child.isCompleted() ? EDGE_DONE : EDGE;
@@ -653,11 +563,9 @@ final class GoalMapCanvas extends JComponent
 		g.setComposite(before);
 	}
 
-	private void paintNode(Graphics2D g, MapLayout.Node node)
-	{
+	private void paintNode(Graphics2D g, MapLayout.Node node) {
 		Goal goal = goals.get(node.getGoalId());
-		if (goal == null)
-		{
+		if (goal == null) {
 			return;
 		}
 		String id = goal.getId();
@@ -668,22 +576,17 @@ final class GoalMapCanvas extends JComponent
 		RoundRectangle2D box = new RoundRectangle2D.Double(x, y, w, h, 10, 10);
 
 		float alpha = 1f;
-		if (hoverId != null && !related.contains(id))
-		{
+		if (hoverId != null && !related.contains(id)) {
 			alpha = 0.2f;
-		}
-		else if (goal.isCompleted())
-		{
+		} else if (goal.isCompleted()) {
 			alpha = 0.7f;
 		}
 		Composite before = g.getComposite();
 		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
 
 		// "Nästa mål": en diskret glöd utanför kanten.
-		if (nextGoals.contains(id) && !goal.isCompleted())
-		{
-			for (int i = 3; i >= 1; i--)
-			{
+		if (nextGoals.contains(id) && !goal.isCompleted()) {
+			for (int i = 3; i >= 1; i--) {
 				g.setColor(new Color(GLOW.getRed(), GLOW.getGreen(), GLOW.getBlue(), 28 * (4 - i)));
 				g.setStroke(new BasicStroke(i * 2.5f));
 				g.draw(new RoundRectangle2D.Double(x - i, y - i, w + 2 * i, h + 2 * i, 12 + i, 12 + i));
@@ -699,32 +602,27 @@ final class GoalMapCanvas extends JComponent
 		g.draw(box);
 
 		Image icon = icon(goal);
-		if (icon != null)
-		{
+		if (icon != null) {
 			g.drawImage(icon, (int) x + PAD, (int) y + PAD, ICON_SIZE, ICON_SIZE, null);
 		}
 
 		// Märken uppe till höger: pil för ihopfällbara, bock för klara, länk för delade.
 		double badgeX = x + w - PAD - BADGE;
-		if (hasToggle(id))
-		{
+		if (hasToggle(id)) {
 			paintToggle(g, toggleBounds(node), graph != null && graph.isCollapsed(id));
 			badgeX -= BADGE + 2;
 		}
-		if (goal.isCompleted())
-		{
+		if (goal.isCompleted()) {
 			paintCheck(g, badgeX, y + PAD);
 			badgeX -= BADGE + 2;
 		}
-		if (parents(id) > 1)
-		{
+		if (parents(id) > 1) {
 			g.drawImage(GoalRow.LINK_ICON.getImage(), (int) badgeX + 1, (int) y + PAD + 1, 12, 12, null);
 			badgeX -= BADGE + 2;
 		}
 
 		GoalProgress shown = progress.apply(id);
-		if (scale >= TEXT_MIN_SCALE)
-		{
+		if (scale >= TEXT_MIN_SCALE) {
 			double textX = x + PAD + ICON_SIZE + 6;
 			int titleWidth = (int) (badgeX + BADGE - textX - 2);
 			g.setFont(titleFont);
@@ -732,16 +630,14 @@ final class GoalMapCanvas extends JComponent
 			g.drawString(title(goal, titleWidth), (float) textX, (float) (y + PAD + 13));
 
 			String second = secondLine(goal, shown);
-			if (second != null)
-			{
+			if (second != null) {
 				g.setFont(smallFont);
 				g.setColor(ColorScheme.LIGHT_GRAY_COLOR);
 				g.drawString(second, (float) textX, (float) (y + PAD + 28));
 			}
 		}
 
-		if (shown != null)
-		{
+		if (shown != null) {
 			double barX = x + PAD;
 			double barY = y + h - PAD - 5;
 			double barW = w - 2 * PAD;
@@ -753,8 +649,7 @@ final class GoalMapCanvas extends JComponent
 		g.setComposite(before);
 
 		Long pulseStart = pulses.get(id);
-		if (pulseStart != null)
-		{
+		if (pulseStart != null) {
 			double t = Math.min(1, (System.currentTimeMillis() - pulseStart) / (double) PULSE_MS);
 			double grow = 4 + t * 18;
 			float fade = (float) (1 - t);
@@ -766,20 +661,16 @@ final class GoalMapCanvas extends JComponent
 		}
 	}
 
-	private static void paintToggle(Graphics2D g, Rectangle2D bounds, boolean collapsed)
-	{
+	private static void paintToggle(Graphics2D g, Rectangle2D bounds, boolean collapsed) {
 		// RuneScape-typsnittet saknar ▸/▾, så pilen ritas som en triangel.
 		double cx = bounds.getCenterX();
 		double cy = bounds.getCenterY();
 		Path2D arrow = new Path2D.Double();
-		if (collapsed)
-		{
+		if (collapsed) {
 			arrow.moveTo(cx - 3, cy - 5);
 			arrow.lineTo(cx + 4, cy);
 			arrow.lineTo(cx - 3, cy + 5);
-		}
-		else
-		{
+		} else {
 			arrow.moveTo(cx - 5, cy - 3);
 			arrow.lineTo(cx + 5, cy - 3);
 			arrow.lineTo(cx, cy + 4);
@@ -789,8 +680,7 @@ final class GoalMapCanvas extends JComponent
 		g.fill(arrow);
 	}
 
-	private static void paintCheck(Graphics2D g, double x, double y)
-	{
+	private static void paintCheck(Graphics2D g, double x, double y) {
 		Path2D check = new Path2D.Double();
 		check.moveTo(x + 2, y + 7);
 		check.lineTo(x + 6, y + 11);
@@ -800,61 +690,50 @@ final class GoalMapCanvas extends JComponent
 		g.draw(check);
 	}
 
-	private int parents(String id)
-	{
+	private int parents(String id) {
 		return parentCounts.getOrDefault(id, 0);
 	}
 
-	private boolean hasToggle(String id)
-	{
+	private boolean hasToggle(String id) {
 		Goal goal = goals.get(id);
 		return goal != null && goal.isAggregate() && goal.hasChildren();
 	}
 
-	private static Rectangle2D toggleBounds(MapLayout.Node node)
-	{
+	private static Rectangle2D toggleBounds(MapLayout.Node node) {
 		return new Rectangle2D.Double(node.getX() + node.getWidth() - PAD - BADGE, node.getY() + PAD - 2, BADGE + 4, BADGE + 4);
 	}
 
 	// "142/170" för räknarmål, "1,240 kc" för KC- och drop-mål, annars kravets progress.
 	@Nullable
-	private String secondLine(Goal goal, @Nullable GoalProgress shown)
-	{
-		if (goal.isAggregate() && shown != null)
-		{
+	private String secondLine(Goal goal, @Nullable GoalProgress shown) {
+		if (goal.isAggregate() && shown != null) {
 			return shown.getLabel();
 		}
-		if (goal.getRequirement() instanceof KillCountRequirement)
-		{
+		if (goal.getRequirement() instanceof KillCountRequirement) {
 			long kc = counters.get().value(((KillCountRequirement) goal.getRequirement()).counterKey());
 			return kc < 0 ? null : QuantityFormatter.formatNumber(kc) + (
 				((KillCountRequirement) goal.getRequirement()).getActivityType() == KillCountRequirement.ActivityType.MANUAL
 					? "" : " kc");
 		}
-		if (DryMeter.visibleSource(goal, shown) != null)
-		{
+		if (DryMeter.visibleSource(goal, shown) != null) {
 			long kc = counters.get().value(goal.getDropSource().counterKey());
 			return kc < 0 ? null : QuantityFormatter.formatNumber(kc) + " kc";
 		}
 		return shown == null || goal.isCompleted() ? null : shown.getLabel();
 	}
 
-	private String title(Goal goal, int width)
-	{
+	private String title(Goal goal, int width) {
 		String key = goal.getId() + ":" + width;
 		String cached = titleCache.get(key);
-		if (cached != null)
-		{
+		if (cached != null) {
 			return cached;
 		}
 		FontMetrics metrics = getFontMetrics(titleFont);
 		String full = goal.getDisplayTitle();
 		String result = full;
-		if (metrics.stringWidth(full) > width)
-		{
+		if (metrics.stringWidth(full) > width) {
 			int end = full.length();
-			while (end > 0 && metrics.stringWidth(full.substring(0, end) + "…") > width)
-			{
+			while (end > 0 && metrics.stringWidth(full.substring(0, end) + "…") > width) {
 				end--;
 			}
 			result = full.substring(0, end).trim() + "…";
@@ -864,46 +743,36 @@ final class GoalMapCanvas extends JComponent
 	}
 
 	@Nullable
-	private Image icon(Goal goal)
-	{
+	private Image icon(Goal goal) {
 		String id = goal.getId();
 		Image cached = iconCache.get(id);
-		if (cached != null || !GoalIcons.hasIcon(goal) || !iconsLoading.add(id))
-		{
+		if (cached != null || !GoalIcons.hasIcon(goal) || !iconsLoading.add(id)) {
 			return cached;
 		}
 		iconSource.put(id, iconSourceOf(goal));
-		Consumer<BufferedImage> store = image -> SwingUtilities.invokeLater(() ->
-		{
-			if (iconsLoading.contains(id))
-			{
+		Consumer<BufferedImage> store = image -> SwingUtilities.invokeLater(() -> {
+			if (iconsLoading.contains(id)) {
 				iconCache.put(id, scaled(image));
 				repaint();
 			}
 		});
-		if (goal.getRequirement() != null)
-		{
+		if (goal.getRequirement() != null) {
 			icons.loadImage(goal.getRequirement(), store);
-		}
-		else
-		{
+		} else {
 			icons.loadImage(goal.getIcon(), store);
 		}
 		return null;
 	}
 
 	@Nullable
-	private static Object iconSourceOf(Goal goal)
-	{
+	private static Object iconSourceOf(Goal goal) {
 		return goal.getRequirement() != null ? goal.getRequirement() : goal.getIcon();
 	}
 
 	// Föremålsbilder är 36x32; de skalas en gång till dubbel ikonstorlek (skarpa vid inzoomning)
 	// i stället för vid varje målning.
-	private static Image scaled(BufferedImage image)
-	{
-		if (image.getWidth() == ICON_SIZE * 2 && image.getHeight() == ICON_SIZE * 2)
-		{
+	private static Image scaled(BufferedImage image) {
+		if (image.getWidth() == ICON_SIZE * 2 && image.getHeight() == ICON_SIZE * 2) {
 			return image;
 		}
 		int size = ICON_SIZE * 2;
@@ -918,18 +787,15 @@ final class GoalMapCanvas extends JComponent
 		return out;
 	}
 
-	private static double clamp(double value, double min, double max)
-	{
+	private static double clamp(double value, double min, double max) {
 		return Math.max(min, Math.min(max, value));
 	}
 
-	void hoverForTest(@Nullable String id)
-	{
+	void hoverForTest(@Nullable String id) {
 		setHover(id);
 	}
 
-	List<MapLayout.Node> nodesForTest()
-	{
+	List<MapLayout.Node> nodesForTest() {
 		return layout == null ? Collections.emptyList() : layout.getNodes();
 	}
 }

@@ -41,14 +41,12 @@ import net.runelite.client.hiscore.HiscoreSkill;
  * Nature Spirit för Mort Myre och påbörjad His Faithful Servants för att gräva i kryptorna. Delarnas namn är wikins;
  * item-id är gameval-konstanterna (wikins sidor visar inga id).
  */
-public class BarrowsTemplate extends GeneratedTemplate
-{
+public class BarrowsTemplate extends GeneratedTemplate {
 	// Chans för en viss del per kista med alla sex bröder, enligt wikin.
 	static final int RATE_PER_PIECE = 350;
 
 	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-	private static final class Brother
-	{
+	private static final class Brother {
 		final String key;
 		final String name;
 		final int[] items;
@@ -77,22 +75,19 @@ public class BarrowsTemplate extends GeneratedTemplate
 
 	static final TemplateParameter BROTHER = TemplateParameter.choice("brother", "Brother", TemplateParameter.options(BROTHERS, brother -> brother.key, brother -> brother.name), "AHRIM");
 
-	public BarrowsTemplate()
-	{
+	public BarrowsTemplate() {
 		super("barrows-set", "Barrows set", "All four pieces of one Barrows brother's equipment",
 			TemplateCategories.IRONMAN_MID, List.of("barrows", "barrows set", "barrows gear", "ahrim", "ahrims", "dharok",
 				"dharoks", "guthan", "guthans", "karil", "karils", "torag", "torags", "verac", "veracs", "ironman"), BROTHER);
 	}
 
 	@Override
-	public GoalIcon getIcon()
-	{
+	public GoalIcon getIcon() {
 		return GoalIcon.item(ItemID.BARROWS_DHAROK_HEAD);
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		String key = BROTHER.choiceIn(choices);
 		Brother brother = BROTHERS.stream().filter(b -> b.key.equals(key)).findFirst().orElse(BROTHERS.get(0));
 
@@ -106,12 +101,10 @@ public class BarrowsTemplate extends GeneratedTemplate
 		root.add(unlock);
 
 		TemplateNode obtain = TemplateNode.aggregate("Obtain", GoalIcon.side(GoalIcon.SideIcon.INVENTORY));
-		for (int i = 0; i < brother.items.length; i++)
-		{
+		for (int i = 0; i < brother.items.length; i++) {
 			TemplateNode piece = TemplateNode.requirement(new ItemRequirement(brother.items[i], brother.names[i], 1, true));
 			piece.setDropSource(DropSource.hiscore(HiscoreSkill.BARROWS_CHESTS, RATE_PER_PIECE));
-			if (i == 0)
-			{
+			if (i == 0) {
 				piece.setNote("About 1/350 per chest for each piece with all six brothers killed; fewer brothers give a "
 					+ "lower chance, and only brothers you killed can drop their items.");
 			}
@@ -122,8 +115,7 @@ public class BarrowsTemplate extends GeneratedTemplate
 	}
 
 	// Ett quest som bara behöver vara påbörjat: ett manuellt mål som blir klart med hela questen.
-	private static TemplateNode partial(String title, Quest quest)
-	{
+	private static TemplateNode partial(String title, Quest quest) {
 		TemplateNode node = new TemplateNode(title, null, false);
 		node.setIcon(GoalIcon.side(GoalIcon.SideIcon.QUEST));
 		node.setWikiPage(quest.getName());

@@ -30,8 +30,7 @@ import java.util.*;
  * Kategorierna i template-dialogen och hur de sorteras och filtreras. Ren logik utan
  * Swing, så att ordning och sökning går att testa.
  */
-public final class TemplateCategories
-{
+public final class TemplateCategories {
 	// Användarens egna templates; alltid överst.
 	public static final String MINE = "My templates";
 	// Paket av andra templates i en föreslagen ordning, t.ex. "Early ironman".
@@ -53,8 +52,7 @@ public final class TemplateCategories
 		COLLECTION_LOG, SKILLS, SKILLING_OUTFITS, QUESTS, DIARIES);
 	private static final List<String> IRONMAN = List.of(IRONMAN_EARLY, IRONMAN_MID, IRONMAN_LATE);
 
-	private TemplateCategories()
-	{
+	private TemplateCategories() {
 	}
 
 	/**
@@ -64,34 +62,27 @@ public final class TemplateCategories
 	 * @param query söktext; tom visar allt
 	 * @return kategori → templates, utan tomma kategorier
 	 */
-	public static Map<String, List<GoalTemplate>> group(List<GoalTemplate> templates, String query, boolean ironman)
-	{
+	public static Map<String, List<GoalTemplate>> group(List<GoalTemplate> templates, String query, boolean ironman) {
 		List<String> order = new ArrayList<>();
 		order.add(MINE);
 		order.add(PACKAGES);
-		if (ironman)
-		{
+		if (ironman) {
 			order.addAll(IRONMAN);
 		}
-		for (String category : ORDER)
-		{
-			if (!order.contains(category))
-			{
+		for (String category : ORDER) {
+			if (!order.contains(category)) {
 				order.add(category);
 			}
 		}
 		order.add(OTHER);
 
 		Map<String, List<GoalTemplate>> grouped = new LinkedHashMap<>();
-		for (String category : order)
-		{
+		for (String category : order) {
 			grouped.put(category, new ArrayList<>());
 		}
 		String needle = query.trim().toLowerCase(Locale.ROOT);
-		for (GoalTemplate template : templates)
-		{
-			if (!matches(template, needle))
-			{
+		for (GoalTemplate template : templates) {
+			if (!matches(template, needle)) {
 				continue;
 			}
 			String category = grouped.containsKey(template.getCategory()) ? template.getCategory() : OTHER;
@@ -101,16 +92,12 @@ public final class TemplateCategories
 		return grouped;
 	}
 
-	static boolean matches(GoalTemplate template, String needle)
-	{
-		if (needle.isEmpty() || template.getName().toLowerCase(Locale.ROOT).contains(needle))
-		{
+	static boolean matches(GoalTemplate template, String needle) {
+		if (needle.isEmpty() || template.getName().toLowerCase(Locale.ROOT).contains(needle)) {
 			return true;
 		}
-		for (String tag : template.getTags())
-		{
-			if (tag.toLowerCase(Locale.ROOT).contains(needle))
-			{
+		for (String tag : template.getTags()) {
+			if (tag.toLowerCase(Locale.ROOT).contains(needle)) {
 				return true;
 			}
 		}

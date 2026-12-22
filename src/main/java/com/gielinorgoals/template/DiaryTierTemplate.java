@@ -30,34 +30,29 @@ import java.util.*;
 /**
  * Alla achievement diaries på en nivå, ett mål per område.
  */
-public class DiaryTierTemplate extends GeneratedTemplate
-{
+public class DiaryTierTemplate extends GeneratedTemplate {
 	static final TemplateParameter TIER = TemplateParameter.choice("tier", "Tier",
 		TemplateParameter.options(List.of(DiaryTier.values()), DiaryTier::name, DiaryTier::getDisplayName),
 		DiaryTier.EASY.name());
 
-	public DiaryTierTemplate()
-	{
+	public DiaryTierTemplate() {
 		super("diary-tier", "All diaries in a tier", "Every area's achievement diary at one tier, e.g. all Hard diaries",
 			TemplateCategories.DIARIES, List.of("diary", "diaries", "achievement diary", "achievement diaries",
 				"all diaries", "easy", "medium", "hard", "elite"), TIER);
 	}
 
 	@Override
-	public Requirement getIconRequirement()
-	{
+	public Requirement getIconRequirement() {
 		return new DiaryRequirement(DiaryArea.values()[0], DiaryTier.EASY);
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
-	{
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices) {
 		DiaryTier tier = DiaryTier.valueOf(TIER.choiceIn(choices));
 		TemplateNode root = TemplateNode.aggregate("All " + tier.getDisplayName() + " diaries",
 			GoalIcon.side(GoalIcon.SideIcon.ACHIEVEMENT_DIARIES));
 		root.setWikiPage("Achievement Diary");
-		for (DiaryArea area : DiaryArea.values())
-		{
+		for (DiaryArea area : DiaryArea.values()) {
 			root.add(TemplateNode.requirement(new DiaryRequirement(area, tier)));
 		}
 		return root;

@@ -34,8 +34,7 @@ import lombok.*;
  * Målen jämförs via GoalManagers revision, som räknas upp vid varje sparning (även när
  * ett mål klaras), så målning och hovring återanvänder samma layout. Används bara på EDT.
  */
-public final class MapLayoutCache
-{
+public final class MapLayoutCache {
 	@Nullable
 	private GoalTree tree;
 	private long revision = Long.MIN_VALUE;
@@ -53,10 +52,8 @@ public final class MapLayoutCache
 	@Getter(AccessLevel.PACKAGE)
 	private int computations;
 
-	public MapLayout get(GoalTree tree, long revision, MapView view)
-	{
-		if (layout == null || this.tree != tree || this.revision != revision || !Objects.equals(this.view, view))
-		{
+	public MapLayout get(GoalTree tree, long revision, MapView view) {
+		if (layout == null || this.tree != tree || this.revision != revision || !Objects.equals(this.view, view)) {
 			graph = MapGraph.build(tree, view);
 			layout = LayeredLayout.compute(graph);
 			this.tree = tree;

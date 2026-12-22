@@ -37,15 +37,13 @@ import net.runelite.api.Skill;
  * <p>Samma sak berättas en gång, oavsett dag: har både en milstolpe och ett eller flera mål samma nyckel
  * vinner den med säkrast tid.
  */
-public final class JournalDays
-{
+public final class JournalDays {
 	static final int MAX_NAME_LENGTH = 80;
 
 	/**
 	 * Uppslag som inte finns i målen eller milstolparna.
 	 */
-	public interface Names
-	{
+	public interface Names {
 		@Nullable
 		String quest(int questId);
 
@@ -63,78 +61,64 @@ public final class JournalDays
 	private static final Comparator<JournalEvent> IN_ORDER = Comparator.comparingLong(JournalEvent::getTime)
 		.thenComparing(JournalEvent::getKey);
 
-	private JournalDays()
-	{
+	private JournalDays() {
 	}
 
 	/**
 	 * @return dagarna med den nyaste först; det som saknar datum ligger sist
 	 */
-	public static List<JournalDay> build(GoalTree tree, List<Milestone> milestones, Names names, ZoneId zone)
-	{
+	public static List<JournalDay> build(GoalTree tree, List<Milestone> milestones, Names names, ZoneId zone) {
 		Map<String, JournalEvent> events = new HashMap<>();
-		for (Milestone milestone : milestones)
-		{
+		for (Milestone milestone : milestones) {
 			JournalEvent event = fromMilestone(milestone, names);
-			if (event != null)
-			{
+			if (event != null) {
 				events.merge(event.getKey(), event, JournalDays::best);
 			}
 		}
 
 		List<Goal> itemGoals = new ArrayList<>();
-		for (Goal goal : tree.flatten())
-		{
-			if (!goal.isCompleted())
-			{
+		for (Goal goal : tree.flatten()) {
+			if (!goal.isCompleted()) {
 				continue;
 			}
-			if (goal.getRequirement() instanceof ItemRequirement)
-			{
+			if (goal.getRequirement() instanceof ItemRequirement) {
 				itemGoals.add(goal);
 				continue;
 			}
 			JournalEvent event = fromGoal(goal, names);
 			events.merge(event.getKey(), event, JournalDays::best);
 		}
-		for (Goal goal : itemGoals)
-		{
+		for (Goal goal : itemGoals) {
 			JournalEvent event = fromGoal(goal, names);
-			if (!isLoggedSameDay(goal, events, names, zone))
-			{
+			if (!isLoggedSameDay(goal, events, names, zone)) {
 				events.merge(event.getKey(), event, JournalDays::best);
 			}
 		}
 
 		Map<LocalDate, List<JournalEvent>> byDay = new TreeMap<>(Comparator.reverseOrder());
 		List<JournalEvent> undated = new ArrayList<>();
-		for (JournalEvent event : events.values())
-		{
+		for (JournalEvent event : events.values()) {
 			(event.getTiming() == JournalEvent.Timing.UNDATED ? undated
 				: byDay.computeIfAbsent(dateOf(event.getTime(), zone), date -> new ArrayList<>())).add(event);
 		}
 		List<JournalDay> days = new ArrayList<>();
 		byDay.forEach((date, dayEvents) -> days.add(day(date, dayEvents)));
-		if (!undated.isEmpty())
-		{
+		if (!undated.isEmpty()) {
 			days.add(day(null, undated));
 		}
 		return days;
 	}
 
-	private static JournalDay day(@Nullable LocalDate date, List<JournalEvent> events)
-	{
+	private static JournalDay day(@Nullable LocalDate date, List<JournalEvent> events) {
 		events.sort(IN_ORDER);
 		return new JournalDay(date, events);
 	}
 
-	private static JournalEvent best(JournalEvent first, JournalEvent second)
-	{
+	private static JournalEvent best(JournalEvent first, JournalEvent second) {
 		return BEST_FIRST.compare(second, first) < 0 ? second : first;
 	}
 
-	private static LocalDate dateOf(long time, ZoneId zone)
-	{
+	private static LocalDate dateOf(long time, ZoneId zone) {
 		return Instant.ofEpochMilli(time).atZone(zone).toLocalDate();
 	}
 
@@ -142,11 +126,9 @@ public final class JournalDays
 	 * Ett nytt loggföremål och ett mål att ha just det föremålet är samma händelse om det var samma dag.
 	 * Annars kan det ha skaffats igen.
 	 */
-	private static boolean isLoggedSameDay(Goal goal, Map<String, JournalEvent> events, Names names, ZoneId zone)
-	{
+	private static boolean isLoggedSameDay(Goal goal, Map<String, JournalEvent> events, Names names, ZoneId zone) {
 		ItemRequirement item = (ItemRequirement) goal.getRequirement();
-		if (item.getQuantity() != 1 || goal.getCompletedAt() == null)
-		{
+		if (item.getQuantity() != 1 || goal.getCompletedAt() == null) {
 			return false;
 		}
 		JournalEvent logged = events.get(Milestone.collectionLogKey(canonical(item.getItemId(), names)));
@@ -154,26 +136,22 @@ public final class JournalDays
 			&& dateOf(logged.getTime(), zone).equals(dateOf(goal.getCompletedAt(), zone));
 	}
 
-	private static int canonical(int itemId, Names names)
-	{
+	private static int canonical(int itemId, Names names) {
 		int logItem = names.logItem(itemId);
 		return logItem > 0 ? logItem : itemId;
 	}
 
 	// null för en nyckel som den här versionen av RuneLite inte kan sätta namn på.
 	@Nullable
-	private static JournalEvent fromMilestone(Milestone milestone, Names names)
-	{
+	private static JournalEvent fromMilestone(Milestone milestone, Names names) {
 		String[] parts = milestone.getKey().split(":");
 		JournalEvent.Timing timing = milestone.isDiscovered() ? JournalEvent.Timing.AWAY : JournalEvent.Timing.EXACT;
 		JournalEvent.Kind kind;
 		String name;
 		Skill skill = null;
 		int level = 0;
-		try
-		{
-			switch (parts[0])
-			{
+		try {
+			switch (parts[0]) {
 				case "quest":
 					kind = JournalEvent.Kind.QUEST;
 					name = names.quest(Integer.parseInt(parts[1]));
@@ -199,47 +177,37 @@ public final class JournalDays
 				default:
 					return null;
 			}
-		}
-		catch (IllegalArgumentException e)
-		{
+		} catch (IllegalArgumentException e) {
 			return null;
 		}
 		return name == null ? null
 			: new JournalEvent(milestone.getKey(), kind, timing, milestone.getTime(), true, clean(name), skill, level);
 	}
 
-	private static JournalEvent fromGoal(Goal goal, Names names)
-	{
+	private static JournalEvent fromGoal(Goal goal, Names names) {
 		Requirement requirement = goal.getRequirement();
 		String key = TemplateKeys.of(requirement);
 		JournalEvent.Kind kind = JournalEvent.Kind.GOAL;
 		String name = goal.getDisplayTitle();
 		Skill skill = null;
 		int level = 0;
-		if (requirement instanceof QuestRequirement)
-		{
+		if (requirement instanceof QuestRequirement) {
 			QuestRequirement quest = (QuestRequirement) requirement;
 			String questName = names.quest(quest.getQuestId());
 			kind = JournalEvent.Kind.QUEST;
 			name = questName != null ? questName : quest.getQuestName() != null ? quest.getQuestName() : name;
-		}
-		else if (requirement instanceof DiaryRequirement)
-		{
+		} else if (requirement instanceof DiaryRequirement) {
 			DiaryRequirement diary = (DiaryRequirement) requirement;
 			kind = JournalEvent.Kind.DIARY;
 			name = diaryName(diary.getArea(), diary.getTier());
-		}
-		else if (requirement instanceof SkillRequirement
-			&& ((SkillRequirement) requirement).getMode() == SkillRequirement.Mode.LEVEL)
-		{
+		} else if (requirement instanceof SkillRequirement
+			&& ((SkillRequirement) requirement).getMode() == SkillRequirement.Mode.LEVEL) {
 			SkillRequirement target = (SkillRequirement) requirement;
 			kind = JournalEvent.Kind.LEVEL;
 			skill = target.getSkill();
 			level = (int) target.getTarget();
 			name = levelName(skill, level);
-		}
-		else if (requirement instanceof CollectionLogItemRequirement)
-		{
+		} else if (requirement instanceof CollectionLogItemRequirement) {
 			CollectionLogItemRequirement item = (CollectionLogItemRequirement) requirement;
 			key = Milestone.collectionLogKey(canonical(item.getItemId(), names));
 			kind = JournalEvent.Kind.LOG_ITEM;
@@ -253,24 +221,20 @@ public final class JournalDays
 			completedAt == null ? 0 : completedAt, false, clean(name), skill, level);
 	}
 
-	private static String diaryName(DiaryArea area, DiaryTier tier)
-	{
+	private static String diaryName(DiaryArea area, DiaryTier tier) {
 		return "the " + tier.getDisplayName().toLowerCase(Locale.ENGLISH) + " " + area.getDisplayName() + " diary";
 	}
 
-	private static String levelName(Skill skill, int level)
-	{
+	private static String levelName(Skill skill, int level) {
 		return "level " + level + " in " + skill.getName();
 	}
 
 	/**
 	 * Titlar kan komma från importerade templates: en rad, utan osynliga tecken och inte hur lång som helst.
 	 */
-	static String clean(String text)
-	{
+	static String clean(String text) {
 		String line = text.replaceAll("\\s+", " ").replaceAll("[\\p{Cntrl}\\p{Cf}]", "").trim();
-		if (line.isEmpty())
-		{
+		if (line.isEmpty()) {
 			return "Untitled";
 		}
 		return line.codePointCount(0, line.length()) <= MAX_NAME_LENGTH ? line

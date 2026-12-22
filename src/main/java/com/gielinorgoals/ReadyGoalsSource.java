@@ -36,8 +36,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Singleton
 @RequiredArgsConstructor(onConstructor = @__(@Inject))
-public class ReadyGoalsSource
-{
+public class ReadyGoalsSource {
 	private final GoalManager goalManager;
 	private final QuestRequirementsDb questRequirements;
 
@@ -47,12 +46,10 @@ public class ReadyGoalsSource
 	private GameData data;
 	private ReadyGoals current = ReadyGoals.EMPTY;
 
-	public ReadyGoals get()
-	{
+	public ReadyGoals get() {
 		// Spellägen är oföränderliga, så samma objekt betyder samma värden.
 		GameData now = goalManager.getCurrentGameData();
-		if (now != data || goalManager.getRevision() != revision)
-		{
+		if (now != data || goalManager.getRevision() != revision) {
 			current = ReadyGoals.build(goalManager.getTree(),
 				new QuestReadiness(questRequirements, now, goalManager.getTree()));
 			data = now;

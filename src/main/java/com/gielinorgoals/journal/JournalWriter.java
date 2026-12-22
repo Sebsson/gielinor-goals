@@ -38,8 +38,7 @@ import net.runelite.api.*;
  * <p>Vilken variant som används beror bara på datumet och meningens första händelse. Samma dag ger
  * alltså alltid samma text, och en ny händelse ändrar inte de andra meningarnas ordval.
  */
-public final class JournalWriter
-{
+public final class JournalWriter {
 	static final String UNDATED_TITLE = "Before this journal";
 
 	// Fler namn än så räknas i stället upp som "and 4 more".
@@ -69,19 +68,15 @@ public final class JournalWriter
 		"Going through my records, I found that %s %s already behind me, though I can't say since when.",
 		"I also noticed that %s %s already behind me, though I can't say since when."};
 
-	private JournalWriter()
-	{
+	private JournalWriter() {
 	}
 
-	public static String title(JournalDay day)
-	{
+	public static String title(JournalDay day) {
 		return day.getDate() == null ? UNDATED_TITLE : day.getDate().format(DATE);
 	}
 
-	public static String write(JournalDay day)
-	{
-		if (day.getDate() == null)
-		{
+	public static String write(JournalDay day) {
+		if (day.getDate() == null) {
 			return "Some deeds are older than these pages: " + names(sentenceNames(day.getEvents()), "deed") + ".";
 		}
 
@@ -92,42 +87,34 @@ public final class JournalWriter
 			.collect(Collectors.toList());
 
 		List<String> sentences = new ArrayList<>();
-		if (!today.isEmpty())
-		{
+		if (!today.isEmpty()) {
 			sentences.add(opening(date, today));
 			List<JournalEvent> deeds = new ArrayList<>();
 			List.of(Kind.QUEST, Kind.DIARY, Kind.COMBAT_TIER)
 				.forEach(kind -> deeds.addAll(today.getOrDefault(kind, List.of())));
-			if (!deeds.isEmpty())
-			{
+			if (!deeds.isEmpty()) {
 				sentences.add(String.format(pick(DEEDS, date, "deeds", deeds), phrases(byKind(deeds), false)));
 			}
 			List<JournalEvent> levels = today.get(Kind.LEVEL);
-			if (levels != null)
-			{
+			if (levels != null) {
 				sentences.add(String.format(pick(LEVELS, date, "levels", levels), levelNames(levels)));
 			}
 			List<JournalEvent> items = today.get(Kind.LOG_ITEM);
-			if (items != null)
-			{
+			if (items != null) {
 				sentences.add(String.format(pick(LOG, date, "log", items), itemNames(items)));
 			}
 			List<JournalEvent> goals = today.get(Kind.GOAL);
-			if (goals != null)
-			{
+			if (goals != null) {
 				sentences.add(String.format(pick(GOALS, date, "goals", goals), sentences.size() > 1 ? " also" : "",
 					names(sentenceNames(goals), "goal")));
 			}
 		}
-		if (!away.isEmpty())
-		{
+		if (!away.isEmpty()) {
 			List<JournalEvent> all = away.values().stream().flatMap(List::stream).collect(Collectors.toList());
 			sentences.add(String.format(pick(AWAY, date, "away", all), phrases(away, all.size() > MAX_AWAY_NAMES)));
 		}
-		if (!found.isEmpty())
-		{
-			if (sentences.isEmpty())
-			{
+		if (!found.isEmpty()) {
+			if (sentences.isEmpty()) {
 				sentences.add("No new deeds today.");
 			}
 			// "also" kräver något före.
@@ -141,14 +128,11 @@ public final class JournalWriter
 	/**
 	 * Allt som hände, en rad per händelse i tidsordning.
 	 */
-	public static List<String> list(JournalDay day, ZoneId zone)
-	{
+	public static List<String> list(JournalDay day, ZoneId zone) {
 		List<String> lines = new ArrayList<>();
-		for (JournalEvent event : day.getEvents())
-		{
+		for (JournalEvent event : day.getEvents()) {
 			String when;
-			switch (event.getTiming())
-			{
+			switch (event.getTiming()) {
 				case EXACT:
 					when = Instant.ofEpochMilli(event.getTime()).atZone(zone).format(TIME);
 					break;
@@ -166,10 +150,8 @@ public final class JournalWriter
 		return lines;
 	}
 
-	private static String listName(JournalEvent event)
-	{
-		switch (event.getKind())
-		{
+	private static String listName(JournalEvent event) {
+		switch (event.getKind()) {
 			case QUEST:
 				return "Finished " + event.getName();
 			case DIARY:
@@ -185,50 +167,43 @@ public final class JournalWriter
 		}
 	}
 
-	private static Map<Kind, List<JournalEvent>> byKind(JournalDay day, Timing timing)
-	{
+	private static Map<Kind, List<JournalEvent>> byKind(JournalDay day, Timing timing) {
 		return byKind(day.getEvents().stream().filter(event -> event.getTiming() == timing)
 			.collect(Collectors.toList()));
 	}
 
 	// Flera nivåer i samma skill blir den högsta.
-	private static Map<Kind, List<JournalEvent>> byKind(List<JournalEvent> events)
-	{
+	private static Map<Kind, List<JournalEvent>> byKind(List<JournalEvent> events) {
 		Map<Skill, Integer> highest = new LinkedHashMap<>();
 		events.stream().filter(event -> event.getKind() == Kind.LEVEL)
 			.forEach(event -> highest.merge(event.getSkill(), event.getLevel(), Math::max));
 		Map<Kind, List<JournalEvent>> byKind = new LinkedHashMap<>();
-		for (Kind kind : Kind.values())
-		{
+		for (Kind kind : Kind.values()) {
 			List<JournalEvent> ofKind = events.stream().filter(event -> event.getKind() == kind
 				&& (kind != Kind.LEVEL || highest.get(event.getSkill()) == event.getLevel()))
 				.collect(Collectors.toList());
-			if (!ofKind.isEmpty())
-			{
+			if (!ofKind.isEmpty()) {
 				byKind.put(kind, ofKind);
 			}
 		}
 		return byKind;
 	}
 
-	private static String opening(LocalDate date, Map<Kind, List<JournalEvent>> today)
-	{
+	private static String opening(LocalDate date, Map<Kind, List<JournalEvent>> today) {
 		List<JournalEvent> all = today.values().stream().flatMap(List::stream).collect(Collectors.toList());
 		String[] templates = all.stream().anyMatch(event -> event.getLevel() >= Experience.MAX_REAL_LEVEL) ? MEMORABLE
 			: all.size() >= BUSY_DAY ? BUSY : all.size() >= GOOD_DAY ? GOOD : QUIET;
 		return templates[index(date + "|opening", templates.length)];
 	}
 
-	private static String pick(String[] templates, LocalDate date, String slot, List<JournalEvent> events)
-	{
+	private static String pick(String[] templates, LocalDate date, String slot, List<JournalEvent> events) {
 		JournalEvent first = events.stream().min(Comparator.comparingLong(JournalEvent::getTime)
 			.thenComparing(JournalEvent::getKey)).get();
 		return templates[index(date + "|" + slot + "|" + first.getKey(), templates.length)];
 	}
 
 	// String.hashCode är definierad i Javas specifikation och ger samma värde på alla datorer.
-	private static int index(String seed, int count)
-	{
+	private static int index(String seed, int count) {
 		int hash = seed.hashCode();
 		hash ^= hash >>> 16;
 		hash *= 0x9E3779B1;
@@ -240,15 +215,12 @@ public final class JournalWriter
 	 *
 	 * @param counts skriv antal i stället för namn
 	 */
-	private static String phrases(Map<Kind, List<JournalEvent>> byKind, boolean counts)
-	{
+	private static String phrases(Map<Kind, List<JournalEvent>> byKind, boolean counts) {
 		List<String> phrases = new ArrayList<>();
-		byKind.forEach((kind, events) ->
-		{
+		byKind.forEach((kind, events) -> {
 			int size = events.size();
 			boolean count = counts && size > 1;
-			switch (kind)
-			{
+			switch (kind) {
 				case QUEST:
 					phrases.add("finished " + (count ? size + " quests" : names(sentenceNames(events), "quest")));
 					break;
@@ -269,12 +241,10 @@ public final class JournalWriter
 					// Mål är aldrig AWAY, och dagens mål har en egen mening.
 			}
 		});
-		if (phrases.size() == 1)
-		{
+		if (phrases.size() == 1) {
 			return phrases.get(0);
 		}
-		if (phrases.size() == 2 && !phrases.get(0).contains(" and "))
-		{
+		if (phrases.size() == 2 && !phrases.get(0).contains(" and ")) {
 			return phrases.get(0) + " and " + phrases.get(1);
 		}
 		// Kommat före "and" behövs eftersom fraserna själva kan innehålla uppräkningar.
@@ -282,40 +252,33 @@ public final class JournalWriter
 			+ phrases.get(phrases.size() - 1);
 	}
 
-	private static String levelNames(List<JournalEvent> levels)
-	{
+	private static String levelNames(List<JournalEvent> levels) {
 		List<JournalEvent> highestFirst = new ArrayList<>(levels);
 		highestFirst.sort(Comparator.comparingInt(JournalEvent::getLevel).reversed());
 		return names(sentenceNames(highestFirst), "level");
 	}
 
-	private static String itemNames(List<JournalEvent> items)
-	{
+	private static String itemNames(List<JournalEvent> items) {
 		return names(map(items, event -> withArticle(event.getName())), "item");
 	}
 
 	// Så som de står i en uppräkning: användarens egna titlar inom citattecken.
-	private static List<String> sentenceNames(List<JournalEvent> events)
-	{
+	private static List<String> sentenceNames(List<JournalEvent> events) {
 		return map(events, event -> event.getKind() == Kind.GOAL ? "\"" + event.getName() + "\"" : event.getName());
 	}
 
-	private static List<String> map(List<JournalEvent> events, Function<JournalEvent, String> name)
-	{
+	private static List<String> map(List<JournalEvent> events, Function<JournalEvent, String> name) {
 		return events.stream().map(name).collect(Collectors.toList());
 	}
 
 	/**
 	 * "A", "A and B", "A, B and C" eller "A, B, C and 4 more quests".
 	 */
-	private static String names(List<String> names, String noun)
-	{
-		if (names.size() == 1)
-		{
+	private static String names(List<String> names, String noun) {
+		if (names.size() == 1) {
 			return names.get(0);
 		}
-		if (names.size() <= MAX_NAMES)
-		{
+		if (names.size() <= MAX_NAMES) {
 			return String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.get(names.size() - 1);
 		}
 		int more = names.size() - MAX_NAMES;
@@ -326,13 +289,11 @@ public final class JournalWriter
 	/**
 	 * "a Tanzanite fang", "an Abyssal whip", men "Bandos boots" och "3rd age bow" utan artikel.
 	 */
-	static String withArticle(String item)
-	{
+	static String withArticle(String item) {
 		// Parentesen hör inte till ordet: "Granite boots (or)".
 		String noun = item.replaceAll("\\s*\\([^)]*\\)$", "").toLowerCase(Locale.ENGLISH);
 		if (noun.isEmpty() || !Character.isLetter(noun.charAt(0)) || noun.startsWith("the ")
-			|| noun.endsWith("s") && !noun.endsWith("ss"))
-		{
+			|| noun.endsWith("s") && !noun.endsWith("ss")) {
 			return item;
 		}
 		boolean vowel = "aeiou".indexOf(noun.charAt(0)) >= 0 && !noun.startsWith("uni");
