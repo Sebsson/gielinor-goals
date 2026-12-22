@@ -40,54 +40,21 @@ import net.runelite.api.gameval.ItemID;
  * nivå 3 har hard och nivå 2, och så vidare ner till nivå 1 med easy. En lägre nivå räknas
  * som klar när man har nästa ({@code doneWhen}), eftersom föremålen byts upp.
  */
-public class DiaryRewardsTemplate implements GoalTemplate
+public class DiaryRewardsTemplate extends GeneratedTemplate
 {
 	private final DiaryRewards rewards;
 	private final TemplateParameter area;
 
 	public DiaryRewardsTemplate(DiaryRewards rewards)
 	{
+		super("diary-rewards", "Diary reward items",
+			"One area's diary item from tier 1 to 4, e.g. Varrock armour 1-4", TemplateCategories.DIARIES, tags(rewards),
+			parameter(rewards));
 		this.rewards = rewards;
-		List<TemplateParameter.Option> options = new ArrayList<>();
-		for (DiaryRewards.Reward reward : rewards.getRewards())
-		{
-			options.add(new TemplateParameter.Option(reward.getArea().name(),
-				reward.getArea().getDisplayName() + " (" + reward.getName() + ")"));
-		}
-		if (options.isEmpty())
-		{
-			// Filen gick inte att läsa; ett val som ger ett tomt förslag i stället för en krasch.
-			options.add(new TemplateParameter.Option(DiaryArea.ARDOUGNE.name(), DiaryArea.ARDOUGNE.getDisplayName()));
-		}
-		this.area = TemplateParameter.choice("area", "Area", options, options.get(0).getValue());
+		this.area = getParameters().get(0);
 	}
 
-	@Override
-	public String getId()
-	{
-		return "diary-rewards";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Diary reward items";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "One area's diary item from tier 1 to 4, e.g. Varrock armour 1-4";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.DIARIES;
-	}
-
-	@Override
-	public List<String> getTags()
+	private static List<String> tags(DiaryRewards rewards)
 	{
 		List<String> tags = new ArrayList<>(List.of("diary", "diaries", "diary rewards", "diary items", "ardy cloak",
 			"explorers ring", "mory legs", "sea boots", "rada", "kourend blessing"));
@@ -98,22 +65,24 @@ public class DiaryRewardsTemplate implements GoalTemplate
 		return tags;
 	}
 
+	private static TemplateParameter parameter(DiaryRewards rewards)
+	{
+		List<TemplateParameter.Option> options = TemplateParameter.options(rewards.getRewards(),
+			reward -> reward.getArea().name(),
+			reward -> reward.getArea().getDisplayName() + " (" + reward.getName() + ")");
+		if (options.isEmpty())
+		{
+			// Filen gick inte att läsa; ett val som ger ett tomt förslag i stället för en krasch.
+			options = List.of(new TemplateParameter.Option(DiaryArea.ARDOUGNE.name(),
+				DiaryArea.ARDOUGNE.getDisplayName()));
+		}
+		return TemplateParameter.choice("area", "Area", options, options.get(0).getValue());
+	}
+
 	@Override
 	public GoalIcon getIcon()
 	{
 		return GoalIcon.item(ItemID.VARROCK_ARMOUR_ELITE);
-	}
-
-	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(area);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
 	}
 
 	@Override
@@ -126,8 +95,8 @@ public class DiaryRewardsTemplate implements GoalTemplate
 		}
 
 		DiaryTier[] tiers = DiaryTier.values();
-		TemplateNode root = TemplateNode.aggregate(reward.getName() + " 1-4");
-		root.setIcon(GoalIcon.item(reward.getItems().get(tiers.length - 1)));
+		TemplateNode root = TemplateNode.aggregate(reward.getName() + " 1-4",
+			GoalIcon.item(reward.getItems().get(tiers.length - 1)));
 		root.setWikiPage(reward.getName());
 		// Byggs nerifrån: nivå 1 först, varje nivå läggs sedan under nästa.
 		TemplateNode below = null;

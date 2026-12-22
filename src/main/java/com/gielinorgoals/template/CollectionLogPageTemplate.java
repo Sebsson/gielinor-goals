@@ -46,7 +46,7 @@ import net.runelite.client.hiscore.HiscoreSkill;
  * spelets cache, så nya sidor och föremål följer med av sig själva. Sidor som hör till precis en
  * hiscore-aktivitet kan också få ett KC-mål, och föremål med en känd drop rate en torrhetsmätare.
  */
-public class CollectionLogPageTemplate implements GoalTemplate
+public class CollectionLogPageTemplate extends GeneratedTemplate
 {
 	static final String PAGE_KEY = "page";
 	// 0 som förval: loggen är klar när alla föremål finns, oavsett hur många kills det tog.
@@ -65,38 +65,11 @@ public class CollectionLogPageTemplate implements GoalTemplate
 	 */
 	CollectionLogPageTemplate(CollectionLogSource source, Map<Integer, List<DropSource>> dropSources)
 	{
+		super("collection-log-page", "Collection log page",
+			"Every item on one page of the collection log, e.g. Zulrah", TemplateCategories.COLLECTION_LOG,
+			List.of("collection log", "clog", "green log", "log page", "log slots", "uniques"));
 		this.source = source;
 		this.dropSources = dropSources;
-	}
-
-	@Override
-	public String getId()
-	{
-		return "collection-log-page";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Collection log page";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every item on one page of the collection log, e.g. Zulrah";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.COLLECTION_LOG;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("collection log", "clog", "green log", "log page", "log slots", "uniques");
 	}
 
 	@Override
@@ -130,12 +103,6 @@ public class CollectionLogPageTemplate implements GoalTemplate
 	public boolean needsClientData()
 	{
 		return true;
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
 	}
 
 	@Override

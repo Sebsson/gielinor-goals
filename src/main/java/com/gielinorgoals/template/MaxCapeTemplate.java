@@ -34,36 +34,12 @@ import net.runelite.api.gameval.ItemID;
  * Max cape: Base N med N = 99, med eget namn, ikon och taggar. Bygget görs av
  * {@link BaseLevelTemplate}, så skill-målen blir samma och kopplas ihop med en Base 99.
  */
-public class MaxCapeTemplate implements GoalTemplate
+public class MaxCapeTemplate extends GeneratedTemplate
 {
-	@Override
-	public String getId()
+	public MaxCapeTemplate()
 	{
-		return "max-cape";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Max cape";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Level 99 in every skill (Base N with N = 99)";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.CAPES;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("max", "max cape", "maxed", "maxing", "all 99s", "base 99", "cape");
+		super("max-cape", "Max cape", "Level 99 in every skill (Base N with N = 99)", TemplateCategories.CAPES,
+			List.of("max", "max cape", "maxed", "maxing", "all 99s", "base 99", "cape"));
 	}
 
 	@Override
@@ -73,7 +49,7 @@ public class MaxCapeTemplate implements GoalTemplate
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
 	{
 		return BaseLevelTemplate.build(Experience.MAX_REAL_LEVEL, "Max cape", GoalIcon.item(ItemID.SKILLCAPE_MAX));
 	}

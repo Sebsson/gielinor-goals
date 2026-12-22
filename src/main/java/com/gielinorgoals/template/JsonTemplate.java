@@ -888,8 +888,7 @@ public class JsonTemplate implements GoalTemplate
 		}
 		if (spec.quest != null)
 		{
-			Quest quest = enumOf(Quest.class, spec.quest, "quest");
-			return new QuestRequirement(quest.getId(), quest.getName());
+			return new QuestRequirement(enumOf(Quest.class, spec.quest, "quest"));
 		}
 		if (spec.skill != null)
 		{

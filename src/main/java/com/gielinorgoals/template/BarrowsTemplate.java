@@ -28,7 +28,6 @@ import com.gielinorgoals.model.DropSource;
 import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.QuestRequirement;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import lombok.AccessLevel;
@@ -47,7 +46,7 @@ import net.runelite.client.hiscore.HiscoreSkill;
  * Nature Spirit för Mort Myre och påbörjad His Faithful Servants för att gräva i kryptorna. Delarnas namn är wikins;
  * item-id är gameval-konstanterna (wikins sidor visar inga id).
  */
-public class BarrowsTemplate implements GoalTemplate
+public class BarrowsTemplate extends GeneratedTemplate
 {
 	// Chans för en viss del per kista med alla sex bröder, enligt wikin.
 	static final int RATE_PER_PIECE = 350;
@@ -81,47 +80,13 @@ public class BarrowsTemplate implements GoalTemplate
 			new int[]{ItemID.BARROWS_VERAC_HEAD, ItemID.BARROWS_VERAC_BODY, ItemID.BARROWS_VERAC_LEGS, ItemID.BARROWS_VERAC_WEAPON},
 			new String[]{"Verac's helm", "Verac's brassard", "Verac's plateskirt", "Verac's flail"}));
 
-	static final TemplateParameter BROTHER = TemplateParameter.choice("brother", "Brother", options(), "AHRIM");
+	static final TemplateParameter BROTHER = TemplateParameter.choice("brother", "Brother", TemplateParameter.options(BROTHERS, brother -> brother.key, brother -> brother.name), "AHRIM");
 
-	private static List<TemplateParameter.Option> options()
+	public BarrowsTemplate()
 	{
-		List<TemplateParameter.Option> options = new ArrayList<>();
-		for (Brother brother : BROTHERS)
-		{
-			options.add(new TemplateParameter.Option(brother.key, brother.name));
-		}
-		return options;
-	}
-
-	@Override
-	public String getId()
-	{
-		return "barrows-set";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Barrows set";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "All four pieces of one Barrows brother's equipment";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.IRONMAN_MID;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("barrows", "barrows set", "barrows gear", "ahrim", "ahrims", "dharok", "dharoks", "guthan",
-			"guthans", "karil", "karils", "torag", "torags", "verac", "veracs", "ironman");
+		super("barrows-set", "Barrows set", "All four pieces of one Barrows brother's equipment",
+			TemplateCategories.IRONMAN_MID, List.of("barrows", "barrows set", "barrows gear", "ahrim", "ahrims", "dharok",
+				"dharoks", "guthan", "guthans", "karil", "karils", "torag", "torags", "verac", "veracs", "ironman"), BROTHER);
 	}
 
 	@Override
@@ -131,36 +96,21 @@ public class BarrowsTemplate implements GoalTemplate
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(BROTHER);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
-	}
-
-	@Override
 	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
 	{
 		String key = BROTHER.choiceIn(choices);
 		Brother brother = BROTHERS.stream().filter(b -> b.key.equals(key)).findFirst().orElse(BROTHERS.get(0));
 
-		TemplateNode root = TemplateNode.aggregate(brother.name + "'s equipment");
-		root.setIcon(GoalIcon.item(brother.items[0]));
+		TemplateNode root = TemplateNode.aggregate(brother.name + "'s equipment", GoalIcon.item(brother.items[0]));
 		root.setWikiPage("Barrows equipment");
 
-		TemplateNode unlock = TemplateNode.aggregate("Unlock");
-		unlock.setIcon(GoalIcon.side(GoalIcon.SideIcon.QUEST));
-		unlock.add(TemplateNode.requirement(quest(Quest.PRIEST_IN_PERIL)));
+		TemplateNode unlock = TemplateNode.aggregate("Unlock", GoalIcon.side(GoalIcon.SideIcon.QUEST));
+		unlock.add(TemplateNode.requirement(new QuestRequirement(Quest.PRIEST_IN_PERIL)));
 		unlock.add(partial("Start Nature Spirit to cross Mort Myre Swamp", Quest.NATURE_SPIRIT));
 		unlock.add(partial("Start His Faithful Servants to dig into the crypts", Quest.HIS_FAITHFUL_SERVANTS));
 		root.add(unlock);
 
-		TemplateNode obtain = TemplateNode.aggregate("Obtain");
-		obtain.setIcon(GoalIcon.side(GoalIcon.SideIcon.INVENTORY));
+		TemplateNode obtain = TemplateNode.aggregate("Obtain", GoalIcon.side(GoalIcon.SideIcon.INVENTORY));
 		for (int i = 0; i < brother.items.length; i++)
 		{
 			TemplateNode piece = TemplateNode.requirement(new ItemRequirement(brother.items[i], brother.names[i], 1, true));
@@ -174,11 +124,6 @@ public class BarrowsTemplate implements GoalTemplate
 		}
 		root.add(obtain);
 		return root;
-	}
-
-	private static QuestRequirement quest(Quest quest)
-	{
-		return new QuestRequirement(quest.getId(), quest.getName());
 	}
 
 	// Ett quest som bara behöver vara påbörjat: ett manuellt mål som blir klart med hela questen.

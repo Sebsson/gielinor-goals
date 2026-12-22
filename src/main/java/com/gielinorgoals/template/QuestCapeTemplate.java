@@ -38,53 +38,25 @@ import net.runelite.api.gameval.ItemID;
  * Quest point cape: ett räknarmål med ett quest-mål per quest i RuneLites {@link Quest},
  * utom miniquests och Recipe for Disasters delar (se {@link QuestCapeExclusions}).
  */
-public class QuestCapeTemplate implements GoalTemplate
+public class QuestCapeTemplate extends GeneratedTemplate
 {
 	private final QuestCapeExclusions exclusions;
 
 	public QuestCapeTemplate(QuestCapeExclusions exclusions)
 	{
+		super("quest-cape", "Quest cape", "Every quest needed for the quest point cape (no miniquests)",
+			TemplateCategories.CAPES, List.of("quest", "qpc", "cape"));
 		this.exclusions = exclusions;
-	}
-
-	@Override
-	public String getId()
-	{
-		return "quest-cape";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.CAPES;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("quest", "qpc", "cape");
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Quest cape";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every quest needed for the quest point cape (no miniquests)";
 	}
 
 	@Override
 	public Requirement getIconRequirement()
 	{
-		return new QuestRequirement(Quest.COOKS_ASSISTANT.getId(), Quest.COOKS_ASSISTANT.getName());
+		return new QuestRequirement(Quest.COOKS_ASSISTANT);
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
 	{
 		List<Quest> quests = new ArrayList<>();
 		for (Quest quest : Quest.values())
@@ -97,11 +69,10 @@ public class QuestCapeTemplate implements GoalTemplate
 		// Bokstavsordning, som i spelets quest-lista.
 		quests.sort(Comparator.comparing(Quest::getName, String.CASE_INSENSITIVE_ORDER));
 
-		TemplateNode root = TemplateNode.aggregate("Quest cape");
-		root.setIcon(GoalIcon.item(ItemID.SKILLCAPE_QP));
+		TemplateNode root = TemplateNode.aggregate("Quest cape", GoalIcon.item(ItemID.SKILLCAPE_QP));
 		for (Quest quest : quests)
 		{
-			root.add(TemplateNode.requirement(new QuestRequirement(quest.getId(), quest.getName())));
+			root.add(TemplateNode.requirement(new QuestRequirement(quest)));
 		}
 		return root;
 	}

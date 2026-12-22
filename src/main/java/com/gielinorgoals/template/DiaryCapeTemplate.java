@@ -37,36 +37,12 @@ import net.runelite.api.gameval.ItemID;
  * Achievement diary cape: ett räknarmål per område med ett diary-mål per nivå,
  * genererat från {@link DiaryArea} och {@link DiaryTier}.
  */
-public class DiaryCapeTemplate implements GoalTemplate
+public class DiaryCapeTemplate extends GeneratedTemplate
 {
-	@Override
-	public String getId()
+	public DiaryCapeTemplate()
 	{
-		return "diary-cape";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.CAPES;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("diary", "achievement", "cape");
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Achievement diary cape";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every achievement diary, Easy to Elite, grouped by area";
+		super("diary-cape", "Achievement diary cape", "Every achievement diary, Easy to Elite, grouped by area",
+			TemplateCategories.CAPES, List.of("diary", "achievement", "cape"));
 	}
 
 	@Override
@@ -76,14 +52,13 @@ public class DiaryCapeTemplate implements GoalTemplate
 	}
 
 	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
 	{
-		TemplateNode root = TemplateNode.aggregate("Achievement diary cape");
-		root.setIcon(GoalIcon.item(ItemID.SKILLCAPE_AD));
+		TemplateNode root = TemplateNode.aggregate("Achievement diary cape", GoalIcon.item(ItemID.SKILLCAPE_AD));
 		for (DiaryArea area : DiaryArea.values())
 		{
-			TemplateNode areaNode = TemplateNode.aggregate(area.getDisplayName() + " diary");
-			areaNode.setIcon(GoalIcon.side(GoalIcon.SideIcon.ACHIEVEMENT_DIARIES));
+			TemplateNode areaNode = TemplateNode.aggregate(area.getDisplayName() + " diary",
+				GoalIcon.side(GoalIcon.SideIcon.ACHIEVEMENT_DIARIES));
 			for (DiaryTier tier : DiaryTier.values())
 			{
 				areaNode.add(TemplateNode.requirement(new DiaryRequirement(area, tier)));

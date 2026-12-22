@@ -24,9 +24,12 @@
  */
 package com.gielinorgoals.template;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
@@ -82,6 +85,15 @@ public final class TemplateParameter
 	public TemplateParameter withHint(String hint)
 	{
 		return new TemplateParameter(kind, key, label, min, max, defaultValue, options, defaultChoice, hint);
+	}
+
+	/**
+	 * Ett val per värde, i samma ordning.
+	 */
+	static <T> List<Option> options(Collection<T> values, Function<T, String> value, Function<T, String> label)
+	{
+		return values.stream().map(item -> new Option(value.apply(item), label.apply(item)))
+			.collect(Collectors.toList());
 	}
 
 	public static TemplateParameter number(String key, String label, int min, int max, int defaultValue)

@@ -27,9 +27,7 @@ package com.gielinorgoals.template;
 import com.gielinorgoals.model.CombatAchievementRequirement;
 import com.gielinorgoals.model.GoalIcon;
 import com.gielinorgoals.model.Requirement;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -38,63 +36,21 @@ import java.util.Map;
  * kunna se vilka som redan är klara). Katalogen vet inte vilken boss en uppgift hör till,
  * så listan är platt, i spelets ordning.
  */
-public class CombatAchievementTemplate implements GoalTemplate
+public class CombatAchievementTemplate extends GeneratedTemplate
 {
 	// Samma namn som CombatAchievementCatalog ger uppgifterna.
 	static final List<String> TIERS = List.of("Easy", "Medium", "Hard", "Elite", "Master", "Grandmaster");
-	static final TemplateParameter TIER = TemplateParameter.choice("tier", "Tier", options(), "Easy");
+	static final TemplateParameter TIER = TemplateParameter.choice("tier", "Tier", TemplateParameter.options(TIERS, tier -> tier, tier -> tier), "Easy");
 
 	private final CombatAchievementSource source;
 
 	public CombatAchievementTemplate(CombatAchievementSource source)
 	{
+		super("combat-achievements", "Combat Achievements tier",
+			"Every combat achievement in one tier, e.g. all Hard tasks", TemplateCategories.BOSSES, List.of("ca",
+				"combat achievements", "combat achievement", "cas", "tasks", "easy", "medium", "hard", "elite", "master",
+				"grandmaster", "gm"), TIER);
 		this.source = source;
-	}
-
-	private static List<TemplateParameter.Option> options()
-	{
-		List<TemplateParameter.Option> options = new ArrayList<>();
-		for (String tier : TIERS)
-		{
-			options.add(new TemplateParameter.Option(tier, tier));
-		}
-		return options;
-	}
-
-	@Override
-	public String getId()
-	{
-		return "combat-achievements";
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Combat Achievements tier";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "Every combat achievement in one tier, e.g. all Hard tasks";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.BOSSES;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		List<String> tags = new ArrayList<>(List.of("ca", "combat achievements", "combat achievement", "cas", "tasks"));
-		for (String tier : TIERS)
-		{
-			tags.add(tier.toLowerCase(Locale.ROOT));
-		}
-		tags.add("gm");
-		return tags;
 	}
 
 	@Override
@@ -104,21 +60,9 @@ public class CombatAchievementTemplate implements GoalTemplate
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(TIER);
-	}
-
-	@Override
 	public boolean needsClientData()
 	{
 		return true;
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
-	{
-		return build(parameters, Map.of());
 	}
 
 	// Klienttråden, via TemplateBuilder.
@@ -132,8 +76,8 @@ public class CombatAchievementTemplate implements GoalTemplate
 			throw new TemplateUnavailableException(TemplateUnavailableException.LOG_IN);
 		}
 
-		TemplateNode root = TemplateNode.aggregate("Combat Achievements: " + tier);
-		root.setIcon(GoalIcon.side(GoalIcon.SideIcon.COMBAT));
+		TemplateNode root = TemplateNode.aggregate("Combat Achievements: " + tier,
+			GoalIcon.side(GoalIcon.SideIcon.COMBAT));
 		root.setWikiPage(tier + " Combat Achievements");
 		for (CombatAchievementRequirement task : tasks)
 		{

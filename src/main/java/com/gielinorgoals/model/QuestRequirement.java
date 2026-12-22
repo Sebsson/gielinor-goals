@@ -27,6 +27,7 @@ package com.gielinorgoals.model;
 import javax.annotation.Nullable;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 
 /**
@@ -43,6 +44,11 @@ public class QuestRequirement extends Requirement
 	// För Gson.
 	QuestRequirement()
 	{
+	}
+
+	public QuestRequirement(Quest quest)
+	{
+		this(quest.getId(), quest.getName());
 	}
 
 	public QuestRequirement(int questId, String questName)

@@ -129,6 +129,13 @@ public class TemplateNode
 	/**
 	 * Ett mål med krav och utan egen titel; titeln blir kravets standardbeskrivning.
 	 */
+	public static TemplateNode aggregate(String title, GoalIcon icon)
+	{
+		TemplateNode node = aggregate(title);
+		node.setIcon(icon);
+		return node;
+	}
+
 	public static TemplateNode requirement(Requirement requirement)
 	{
 		return new TemplateNode("", requirement, false);

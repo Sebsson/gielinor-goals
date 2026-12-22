@@ -36,39 +36,15 @@ import net.runelite.api.Skill;
 /**
  * Base N: samma nivå i alla skills, genererat från {@link Skill} utan OVERALL.
  */
-public class BaseLevelTemplate implements GoalTemplate
+public class BaseLevelTemplate extends GeneratedTemplate
 {
 	static final TemplateParameter LEVEL = TemplateParameter.number("level", "Level in every skill",
 		SkillRequirement.MIN_LEVEL, Experience.MAX_REAL_LEVEL, 70);
 
-	@Override
-	public String getId()
+	public BaseLevelTemplate()
 	{
-		return "base-level";
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return TemplateCategories.SKILLS;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return List.of("base", "level", "skills", "stats");
-	}
-
-	@Override
-	public String getName()
-	{
-		return "Base N";
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return "The same level in every skill, e.g. base 70";
+		super("base-level", "Base N", "The same level in every skill, e.g. base 70", TemplateCategories.SKILLS,
+			List.of("base", "level", "skills", "stats"), LEVEL);
 	}
 
 	@Override
@@ -79,13 +55,7 @@ public class BaseLevelTemplate implements GoalTemplate
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(LEVEL);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
 	{
 		int level = LEVEL.valueIn(parameters);
 		return build(level, "Base " + level, GoalIcon.side(GoalIcon.SideIcon.STATS));
@@ -99,8 +69,7 @@ public class BaseLevelTemplate implements GoalTemplate
 	@SuppressWarnings("deprecation")
 	static TemplateNode build(int level, String title, GoalIcon icon)
 	{
-		TemplateNode root = TemplateNode.aggregate(title);
-		root.setIcon(icon);
+		TemplateNode root = TemplateNode.aggregate(title, icon);
 		for (Skill skill : Skill.values())
 		{
 			if (skill != Skill.OVERALL)

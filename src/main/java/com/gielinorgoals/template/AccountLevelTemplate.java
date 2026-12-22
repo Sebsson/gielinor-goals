@@ -36,27 +36,18 @@ import java.util.function.IntFunction;
  * Ett enda mål för total level eller combat level, för snabb åtkomst från dialogen.
  * Finns målet redan kopplas templaten till det i stället för att skapa en dubblett.
  */
-public final class AccountLevelTemplate implements GoalTemplate
+public final class AccountLevelTemplate extends GeneratedTemplate
 {
 	// Spec: 500 som lägsta; högsta följer antalet skills (2376 med Sailing).
 	static final int MIN_TOTAL = 500;
 
-	private final String id;
-	private final String name;
-	private final String description;
-	private final String category;
-	private final List<String> tags;
 	private final TemplateParameter level;
 	private final IntFunction<Requirement> requirement;
 
 	private AccountLevelTemplate(String id, String name, String description, String category, List<String> tags,
 		TemplateParameter level, IntFunction<Requirement> requirement)
 	{
-		this.id = id;
-		this.name = name;
-		this.description = description;
-		this.category = category;
-		this.tags = tags;
+		super(id, name, description, category, tags, level);
 		this.level = level;
 		this.requirement = requirement;
 	}
@@ -91,49 +82,13 @@ public final class AccountLevelTemplate implements GoalTemplate
 	}
 
 	@Override
-	public String getId()
-	{
-		return id;
-	}
-
-	@Override
-	public String getName()
-	{
-		return name;
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return description;
-	}
-
-	@Override
-	public String getCategory()
-	{
-		return category;
-	}
-
-	@Override
-	public List<String> getTags()
-	{
-		return tags;
-	}
-
-	@Override
 	public Requirement getIconRequirement()
 	{
 		return requirement.apply(level.getDefaultValue());
 	}
 
 	@Override
-	public List<TemplateParameter> getParameters()
-	{
-		return List.of(level);
-	}
-
-	@Override
-	public TemplateNode build(Map<String, Integer> parameters)
+	public TemplateNode build(Map<String, Integer> parameters, Map<String, String> choices)
 	{
 		return TemplateNode.requirement(requirement.apply(level.valueIn(parameters)));
 	}
