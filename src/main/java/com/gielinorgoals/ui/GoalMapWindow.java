@@ -40,13 +40,6 @@ import com.gielinorgoals.model.NextGoals;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GraphicsDevice;
-import java.awt.GraphicsEnvironment;
-import java.awt.Rectangle;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -59,12 +52,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.Timer;
-import javax.swing.WindowConstants;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
@@ -80,15 +70,12 @@ import net.runelite.client.ui.FontManager;
  * fönstret syns och något faktiskt har ändrats. Används bara på EDT.
  */
 @Slf4j
-public final class GoalMapWindow extends JFrame
+public final class GoalMapWindow extends SavedBoundsWindow
 {
-	private static final int SAVE_DELAY_MS = 500;
 	private static final int NEXT_GOALS = 5;
 
 	private final GoalManager goalManager;
 	private final ReadyGoalsSource readyGoals;
-	private final GielinorGoalsConfig config;
-	private final ConfigManager configManager;
 	private final MapLayoutCache cache = new MapLayoutCache();
 	private final GoalMapCanvas canvas;
 	private final GoalMapDetails details;
@@ -101,7 +88,6 @@ public final class GoalMapWindow extends JFrame
 	private final JCheckBox hideCompletedBox = new JCheckBox("Hide completed");
 	private final JButton fitButton = new JButton("Fit to window");
 	private final JLabel statusLabel = new JLabel(" ");
-	private final Timer saveTimer;
 
 	@Nullable
 	private MapView view;
@@ -133,14 +119,11 @@ public final class GoalMapWindow extends JFrame
 	public GoalMapWindow(GoalManager goalManager, ReadyGoalsSource readyGoals, GielinorGoalsConfig config,
 		ConfigManager configManager, DialogServices services, BufferedImage windowIcon)
 	{
-		super("Gielinor Goals - Map");
+		super("Gielinor Goals - Map", windowIcon, configManager, GielinorGoalsConfig.MAP_WINDOW_BOUNDS_KEY,
+			config::mapWindowBounds);
 		this.goalManager = goalManager;
 		this.readyGoals = readyGoals;
-		this.config = config;
-		this.configManager = configManager;
 		this.services = services;
-		setIconImage(windowIcon);
-		setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
 
 		canvas = new GoalMapCanvas(services.getIcons(), goalManager::getProgress, goalManager::getCounters);
 		canvas.setOnToggle(this::toggle);
@@ -172,32 +155,7 @@ public final class GoalMapWindow extends JFrame
 		content.add(details, BorderLayout.EAST);
 		setContentPane(content);
 
-		saveTimer = new Timer(SAVE_DELAY_MS, e -> saveBounds());
-		saveTimer.setRepeats(false);
-		addComponentListener(new ComponentAdapter()
-		{
-			@Override
-			public void componentMoved(ComponentEvent e)
-			{
-				saveTimer.restart();
-			}
-
-			@Override
-			public void componentResized(ComponentEvent e)
-			{
-				saveTimer.restart();
-			}
-		});
-		addWindowListener(new WindowAdapter()
-		{
-			@Override
-			public void windowClosing(WindowEvent e)
-			{
-				saveBounds();
-				canvas.stopPulses();
-			}
-		});
-		restoreBounds();
+		restoreBounds(new Dimension(1100, 720));
 	}
 
 	private JPanel buildToolbar()
@@ -256,29 +214,15 @@ public final class GoalMapWindow extends JFrame
 		{
 			// Mål som klarades medan fönstret var stängt ska inte pulsera när det öppnas.
 			completions.reset();
-			setVisible(true);
 		}
-		if (getExtendedState() == ICONIFIED)
-		{
-			setExtendedState(NORMAL);
-		}
-		toFront();
-		requestFocus();
+		bringToFront();
 		refresh(false);
 	}
 
-	/**
-	 * Stänger fönstret för gott, t.ex. när pluginet stängs av.
-	 */
-	public void close()
+	@Override
+	void onHide()
 	{
-		saveTimer.stop();
 		canvas.stopPulses();
-		if (isVisible())
-		{
-			saveBounds();
-		}
-		dispose();
 	}
 
 	/**
@@ -582,74 +526,5 @@ public final class GoalMapWindow extends JFrame
 				return;
 			}
 		}
-	}
-
-	private void saveBounds()
-	{
-		if (!isDisplayable() || getExtendedState() != NORMAL)
-		{
-			return;
-		}
-		Rectangle b = getBounds();
-		String value = b.x + "," + b.y + "," + b.width + "," + b.height;
-		if (!value.equals(config.mapWindowBounds()))
-		{
-			configManager.setConfiguration(GielinorGoalsConfig.GROUP, GielinorGoalsConfig.MAP_WINDOW_BOUNDS_KEY, value);
-		}
-	}
-
-	// Sparad position används bara om den syns på någon skärm, t.ex. inte om en skärm kopplats ur.
-	private void restoreBounds()
-	{
-		Rectangle saved = parseBounds(config.mapWindowBounds());
-		if (saved != null && onScreen(saved))
-		{
-			setBounds(saved);
-			return;
-		}
-		setSize(new Dimension(1100, 720));
-		setLocationRelativeTo(null);
-	}
-
-	@Nullable
-	static Rectangle parseBounds(@Nullable String value)
-	{
-		if (value == null || value.isEmpty())
-		{
-			return null;
-		}
-		String[] parts = value.split(",");
-		if (parts.length != 4)
-		{
-			return null;
-		}
-		try
-		{
-			Rectangle bounds = new Rectangle(Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()),
-				Integer.parseInt(parts[2].trim()), Integer.parseInt(parts[3].trim()));
-			return bounds.width >= 300 && bounds.height >= 200 ? bounds : null;
-		}
-		catch (NumberFormatException e)
-		{
-			return null;
-		}
-	}
-
-	static boolean onScreen(Rectangle bounds)
-	{
-		if (GraphicsEnvironment.isHeadless())
-		{
-			return false;
-		}
-		for (GraphicsDevice device : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices())
-		{
-			Rectangle screen = device.getDefaultConfiguration().getBounds();
-			Rectangle overlap = screen.intersection(bounds);
-			if (!overlap.isEmpty() && overlap.width >= 100 && overlap.height >= 50)
-			{
-				return true;
-			}
-		}
-		return false;
 	}
 }

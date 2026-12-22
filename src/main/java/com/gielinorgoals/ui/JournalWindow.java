@@ -29,77 +29,26 @@ import com.gielinorgoals.GoalManager;
 import com.gielinorgoals.journal.JournalDays;
 import com.gielinorgoals.journal.JournalView;
 import java.awt.Dimension;
-import java.awt.Rectangle;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.util.function.Supplier;
-import javax.swing.JFrame;
-import javax.swing.Timer;
-import javax.swing.WindowConstants;
 import net.runelite.client.config.ConfigManager;
 
 /**
  * Fönstret med äventyrsdagboken. Som kartan finns det bara ett: "Journal" visar det eller tar fram
  * det befintliga, stängning döljer det och pluginet disposar det vid avstängning. EDT.
  */
-public final class JournalWindow extends JFrame
+public final class JournalWindow extends SavedBoundsWindow
 {
-	private static final int SAVE_DELAY_MS = 500;
-
-	private final GielinorGoalsConfig config;
-	private final ConfigManager configManager;
 	private final JournalPanel panel;
-	private final Timer saveTimer;
 
 	public JournalWindow(GoalManager goalManager, Supplier<JournalView> views, JournalDays.Names names,
 		GielinorGoalsConfig config, ConfigManager configManager, BufferedImage windowIcon)
 	{
-		super("Gielinor Goals - Adventure journal");
-		this.config = config;
-		this.configManager = configManager;
-		setIconImage(windowIcon);
-		setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
+		super("Gielinor Goals - Adventure journal", windowIcon, configManager,
+			GielinorGoalsConfig.JOURNAL_WINDOW_BOUNDS_KEY, config::journalWindowBounds);
 		panel = new JournalPanel(goalManager, views, names);
 		setContentPane(panel);
-
-		saveTimer = new Timer(SAVE_DELAY_MS, e -> saveBounds());
-		saveTimer.setRepeats(false);
-		addComponentListener(new ComponentAdapter()
-		{
-			@Override
-			public void componentMoved(ComponentEvent e)
-			{
-				saveTimer.restart();
-			}
-
-			@Override
-			public void componentResized(ComponentEvent e)
-			{
-				saveTimer.restart();
-			}
-		});
-		addWindowListener(new WindowAdapter()
-		{
-			@Override
-			public void windowClosing(WindowEvent e)
-			{
-				saveBounds();
-			}
-		});
-
-		Rectangle saved = GoalMapWindow.parseBounds(config.journalWindowBounds());
-		if (saved != null && GoalMapWindow.onScreen(saved))
-		{
-			setBounds(saved);
-		}
-		else
-		{
-			setSize(new Dimension(700, 680));
-			setLocationRelativeTo(null);
-		}
+		restoreBounds(new Dimension(700, 680));
 	}
 
 	/**
@@ -108,13 +57,7 @@ public final class JournalWindow extends JFrame
 	public void open()
 	{
 		boolean wasOpen = isVisible();
-		setVisible(true);
-		if (getExtendedState() == ICONIFIED)
-		{
-			setExtendedState(NORMAL);
-		}
-		toFront();
-		requestFocus();
+		bringToFront();
 		refresh();
 		if (!wasOpen)
 		{
@@ -127,34 +70,6 @@ public final class JournalWindow extends JFrame
 		if (isVisible())
 		{
 			panel.refresh();
-		}
-	}
-
-	/**
-	 * Stänger fönstret för gott, t.ex. när pluginet stängs av.
-	 */
-	public void close()
-	{
-		saveTimer.stop();
-		if (isVisible())
-		{
-			saveBounds();
-		}
-		dispose();
-	}
-
-	private void saveBounds()
-	{
-		if (!isDisplayable() || getExtendedState() != NORMAL)
-		{
-			return;
-		}
-		Rectangle b = getBounds();
-		String value = b.x + "," + b.y + "," + b.width + "," + b.height;
-		if (!value.equals(config.journalWindowBounds()))
-		{
-			configManager.setConfiguration(GielinorGoalsConfig.GROUP,
-				GielinorGoalsConfig.JOURNAL_WINDOW_BOUNDS_KEY, value);
 		}
 	}
 }
