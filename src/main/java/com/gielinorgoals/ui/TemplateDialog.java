@@ -85,8 +85,6 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -253,8 +251,8 @@ final class TemplateDialog
 		content.add(dialog.buildContent(), BorderLayout.CENTER);
 		if (dialog.merge)
 		{
-			content.add(new JLabel("<html><body style='width:" + LIST_TEXT_WIDTH + "px'>These goals are merged with"
-				+ " yours: goals you already have are reused, and nothing is replaced.</body></html>"),
+			content.add(Dialogs.wrapped(LIST_TEXT_WIDTH, "These goals are merged with"
+				+ " yours: goals you already have are reused, and nothing is replaced."),
 				BorderLayout.NORTH);
 		}
 		Object[] options = {"Add as goals", "Save as my template", "Both", "Cancel"};
@@ -363,8 +361,8 @@ final class TemplateDialog
 				}
 				GoalTemplate template = (GoalTemplate) value;
 				// Fast textbredd, så att långa beskrivningar bryts i stället för att kapas.
-				String text = "<html><body style='width:" + LIST_TEXT_WIDTH + "px'><b>" + UiText.escapeHtml(template.getName())
-					+ "</b><br><font color='#a0a0a0'>" + UiText.escapeHtml(template.getDescription()) + "</font></body></html>";
+				String text = Dialogs.wrappedHtml(LIST_TEXT_WIDTH, "<b>" + UiText.escapeHtml(template.getName())
+					+ "</b><br><font color='#a0a0a0'>" + UiText.escapeHtml(template.getDescription()) + "</font>");
 				JLabel label = (JLabel) super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
 				label.setIcon(iconFor(template));
 				label.setIconTextGap(8);
@@ -409,26 +407,7 @@ final class TemplateDialog
 			}
 		});
 		searchField.putClientProperty("JTextField.placeholderText", "Search templates and tags");
-		searchField.getDocument().addDocumentListener(new DocumentListener()
-		{
-			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
-				fillList();
-			}
-
-			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
-				fillList();
-			}
-
-			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
-				fillList();
-			}
-		});
+		Dialogs.onTextChange(searchField, () -> fillList());
 
 		JScrollPane previewScroll = new JScrollPane(previewPanel);
 		previewScroll.setPreferredSize(new Dimension(PREVIEW_WIDTH, 300));
@@ -569,22 +548,13 @@ final class TemplateDialog
 
 	private void editDetails(GoalTemplate template)
 	{
-		JTextField name = new JTextField(template.getName(), 28);
-		JTextField description = new JTextField(template.getDescription(), 28);
-		JTextField tags = new JTextField(String.join(", ", template.getTags()), 28);
-		JPanel fields = new JPanel(new DynamicGridLayout(0, 2, 6, 4));
-		fields.add(new JLabel("Name"));
-		fields.add(name);
-		fields.add(new JLabel("Description"));
-		fields.add(description);
-		fields.add(new JLabel("Tags (comma separated)"));
-		fields.add(tags);
-		int choice = JOptionPane.showConfirmDialog(templateList, fields, "Edit template", JOptionPane.OK_CANCEL_OPTION,
+		TemplateDetailsForm form = new TemplateDetailsForm(template, "");
+		int choice = JOptionPane.showConfirmDialog(templateList, form, "Edit template", JOptionPane.OK_CANCEL_OPTION,
 			JOptionPane.PLAIN_MESSAGE);
 		if (choice == JOptionPane.OK_OPTION)
 		{
-			changeCustom(() -> custom.rename(template.getId(), name.getText().trim(), description.getText().trim(),
-				SaveTemplateDialog.parseTags(tags.getText())));
+			changeCustom(() -> custom.rename(template.getId(), form.templateName(), form.description(),
+				form.tags()));
 		}
 	}
 
@@ -607,7 +577,7 @@ final class TemplateDialog
 		}
 		catch (CustomTemplates.TemplateException e)
 		{
-			JOptionPane.showMessageDialog(templateList, e.getMessage(), "Gielinor Goals", JOptionPane.WARNING_MESSAGE);
+			Dialogs.warn(templateList, e.getMessage(), "Gielinor Goals");
 		}
 		fillList();
 	}
@@ -653,8 +623,7 @@ final class TemplateDialog
 				parameterPanel.add(spinner);
 				if (parameter.getHint() != null)
 				{
-					JLabel hint = new JLabel("<html><body style='width:" + HINT_WIDTH + "px'>"
-						+ UiText.escapeHtml(parameter.getHint()) + "</body></html>");
+					JLabel hint = Dialogs.wrapped(HINT_WIDTH, UiText.escapeHtml(parameter.getHint()));
 					hint.setFont(FontManager.getRunescapeSmallFont());
 					hint.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 					parameterPanel.add(new JLabel());

@@ -299,8 +299,7 @@ final class GoalMapDetails extends JPanel
 	// Radbryts inom panelens bredd; användarens text tolkas inte som HTML.
 	private static JLabel text(String value, Font font, Color color)
 	{
-		JLabel label = new JLabel("<html><body style='width:" + TEXT_WIDTH + "px'>"
-			+ UiText.escapeHtml(value).replace("\n", "<br>") + "</body></html>");
+		JLabel label = Dialogs.wrapped(TEXT_WIDTH, UiText.escapeHtml(value).replace("\n", "<br>"));
 		label.setFont(font);
 		label.setForeground(color);
 		label.setAlignmentX(LEFT_ALIGNMENT);

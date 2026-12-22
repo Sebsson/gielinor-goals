@@ -95,8 +95,7 @@ final class TemplateUpdateDialog
 	{
 		if (plan.isEmpty())
 		{
-			JOptionPane.showMessageDialog(parent, "This goal is up to date with its template.", "Update from template",
-				JOptionPane.INFORMATION_MESSAGE);
+			Dialogs.info(parent, "This goal is up to date with its template.", "Update from template");
 			return null;
 		}
 		TemplateUpdateDialog dialog = new TemplateUpdateDialog(plan, tree);
@@ -175,7 +174,7 @@ final class TemplateUpdateDialog
 			? "The template for \"" + plan.getRoot().getDisplayTitle() + "\" has been updated (version "
 				+ plan.getGoalVersion() + " to " + plan.getTemplateVersion() + "). Changes:"
 			: "Changes for \"" + plan.getRoot().getDisplayTitle() + "\" since it was added:";
-		content.add(new JLabel("<html><body style='width:360px'>" + UiText.escapeHtml(intro) + "</body></html>"),
+		content.add(Dialogs.wrapped(360, UiText.escapeHtml(intro)),
 			BorderLayout.NORTH);
 		content.add(scroll, BorderLayout.CENTER);
 		content.add(summary, BorderLayout.SOUTH);

@@ -42,7 +42,6 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.DynamicGridLayout;
@@ -66,10 +65,8 @@ final class SaveTemplateDialog
 			List.of());
 		GoalTemplate source = CustomTemplates.isCustomId(goal.getTemplateId()) ? custom.find(goal.getTemplateId()) : null;
 
-		JTextField name = new JTextField(source != null ? source.getName() : goal.getDisplayTitle(), 28);
-		JTextField description = new JTextField(source != null ? source.getDescription() : "", 28);
-		JTextField tags = new JTextField(source != null ? String.join(", ", source.getTags()) : "", 28);
-		JPanel content = content(export, name, description, tags);
+		TemplateDetailsForm form = new TemplateDetailsForm(source, goal.getDisplayTitle());
+		JPanel content = content(export, form);
 
 		Object[] options = source != null
 			? new Object[]{"Save over '" + source.getName() + "'", "Save as new", "Cancel"}
@@ -88,8 +85,8 @@ final class SaveTemplateDialog
 			{
 				return;
 			}
-			TemplateExport.Result named = TemplateExport.export(goalManager.getTree(), goal, name.getText().trim(),
-				description.getText().trim(), parseTags(tags.getText()));
+			TemplateExport.Result named = TemplateExport.export(goalManager.getTree(), goal, form.templateName(),
+				form.description(), form.tags());
 			try
 			{
 				String id;
@@ -108,13 +105,13 @@ final class SaveTemplateDialog
 				{
 					goalManager.adoptTemplate(goal.getId(), id, named.getKeys());
 				}
-				JOptionPane.showMessageDialog(owner, "Saved '" + named.getName() + "' under My templates.",
-					"Save as template", JOptionPane.INFORMATION_MESSAGE);
+				Dialogs.info(owner, "Saved '" + named.getName() + "' under My templates.",
+					"Save as template");
 				return;
 			}
 			catch (CustomTemplates.TemplateException e)
 			{
-				JOptionPane.showMessageDialog(owner, e.getMessage(), "Save as template", JOptionPane.WARNING_MESSAGE);
+				Dialogs.warn(owner, e.getMessage(), "Save as template");
 			}
 		}
 	}
@@ -136,17 +133,8 @@ final class SaveTemplateDialog
 		return tags;
 	}
 
-	private static JPanel content(TemplateExport.Result export, JTextField name, JTextField description,
-		JTextField tags)
+	private static JPanel content(TemplateExport.Result export, TemplateDetailsForm form)
 	{
-		JPanel fields = new JPanel(new DynamicGridLayout(0, 2, 6, 4));
-		fields.add(new JLabel("Name"));
-		fields.add(name);
-		fields.add(new JLabel("Description"));
-		fields.add(description);
-		fields.add(new JLabel("Tags (comma separated)"));
-		fields.add(tags);
-
 		JPanel preview = new JPanel(new DynamicGridLayout(0, 1, 0, 1));
 		@Nullable TemplateNode root = buildPreview(export);
 		if (root != null)
@@ -164,11 +152,11 @@ final class SaveTemplateDialog
 		{
 			text += " XP gain goals are saved as manual goals, since their start XP belongs to this account.";
 		}
-		JLabel summary = new JLabel("<html><body style='width:360px'>" + UiText.escapeHtml(text) + "</body></html>");
+		JLabel summary = Dialogs.wrapped(360, UiText.escapeHtml(text));
 		summary.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 
 		JPanel content = new JPanel(new BorderLayout(0, 8));
-		content.add(fields, BorderLayout.NORTH);
+		content.add(form, BorderLayout.NORTH);
 		content.add(scroll, BorderLayout.CENTER);
 		content.add(summary, BorderLayout.SOUTH);
 		return content;

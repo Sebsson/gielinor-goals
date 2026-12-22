@@ -42,8 +42,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import lombok.Value;
 import net.runelite.client.ui.ColorScheme;
 
@@ -116,26 +114,7 @@ final class LinkGoalDialog
 
 		JTextField filter = new JTextField();
 		filter.putClientProperty("JTextField.placeholderText", "Filter goals");
-		filter.getDocument().addDocumentListener(new DocumentListener()
-		{
-			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
-				fill(model, options, filter.getText());
-			}
-
-			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
-				fill(model, options, filter.getText());
-			}
-
-			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
-				fill(model, options, filter.getText());
-			}
-		});
+		Dialogs.onTextChange(filter, () -> fill(model, options, filter.getText()));
 		fill(model, options, "");
 
 		JScrollPane scroll = new JScrollPane(list);
@@ -161,8 +140,7 @@ final class LinkGoalDialog
 			{
 				return selected.getGoal().getId();
 			}
-			JOptionPane.showMessageDialog(parent, "Pick a goal in the list.", "Link to another goal",
-				JOptionPane.INFORMATION_MESSAGE);
+			Dialogs.info(parent, "Pick a goal in the list.", "Link to another goal");
 		}
 	}
 

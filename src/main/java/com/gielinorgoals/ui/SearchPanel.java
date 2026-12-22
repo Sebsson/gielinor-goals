@@ -42,8 +42,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.Timer;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -98,26 +96,7 @@ class SearchPanel<T> extends JPanel
 
 		searchTimer = new Timer(SEARCH_DELAY_MS, e -> runSearch());
 		searchTimer.setRepeats(false);
-		searchField.getDocument().addDocumentListener(new DocumentListener()
-		{
-			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
-				searchTimer.restart();
-			}
-
-			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
-				searchTimer.restart();
-			}
-
-			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
-				searchTimer.restart();
-			}
-		});
+		Dialogs.onTextChange(searchField, () -> searchTimer.restart());
 		searchField.addActionListener(e -> runSearch());
 
 		resultList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);

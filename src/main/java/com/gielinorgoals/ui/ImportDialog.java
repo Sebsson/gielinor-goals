@@ -38,7 +38,6 @@ import java.io.IOException;
 import java.util.List;
 import javax.annotation.Nullable;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -84,8 +83,8 @@ final class ImportDialog
 			}
 			catch (CustomTemplates.TemplateException e)
 			{
-				JOptionPane.showMessageDialog(owner, "Could not save it as a template: " + e.getMessage(),
-					"Import", JOptionPane.WARNING_MESSAGE);
+				Dialogs.warn(owner, "Could not save it as a template: " + e.getMessage(),
+					"Import");
 				if (!choice.isAdd())
 				{
 					return;
@@ -127,7 +126,7 @@ final class ImportDialog
 		}
 		if (message != null)
 		{
-			JOptionPane.showMessageDialog(owner, message, "Import", JOptionPane.INFORMATION_MESSAGE);
+			Dialogs.info(owner, message, "Import");
 		}
 	}
 
@@ -152,9 +151,9 @@ final class ImportDialog
 		});
 
 		JPanel content = new JPanel(new BorderLayout(0, 8));
-		content.add(new JLabel("<html><body style='width:360px'>Paste a share string (it starts with "
+		content.add(Dialogs.wrapped(360, "Paste a share string (it starts with "
 			+ ShareCodec.PREFIX + ") or choose a file. Nothing is added until you have seen what it"
-			+ " contains.</body></html>"), BorderLayout.NORTH);
+			+ " contains."), BorderLayout.NORTH);
 		content.add(scroll, BorderLayout.CENTER);
 		JPanel buttons = new JPanel(new BorderLayout());
 		buttons.add(fileButton, BorderLayout.WEST);
@@ -175,7 +174,7 @@ final class ImportDialog
 			}
 			catch (ShareCodec.ShareException e)
 			{
-				JOptionPane.showMessageDialog(owner, e.getMessage(), "Import", JOptionPane.WARNING_MESSAGE);
+				Dialogs.warn(owner, e.getMessage(), "Import");
 			}
 		}
 	}
@@ -199,8 +198,7 @@ final class ImportDialog
 		{
 			if (file.size() > ShareCodec.MAX_STRING_CHARS)
 			{
-				JOptionPane.showMessageDialog(owner, "The file is too large to be a share string.", "Import",
-					JOptionPane.WARNING_MESSAGE);
+				Dialogs.warn(owner, "The file is too large to be a share string.", "Import");
 				return null;
 			}
 			StringBuilder text = new StringBuilder();
@@ -218,8 +216,7 @@ final class ImportDialog
 		catch (IOException e)
 		{
 			log.warn("Could not read the import file", e);
-			JOptionPane.showMessageDialog(owner, "Could not read the file: " + e.getMessage(), "Import",
-				JOptionPane.WARNING_MESSAGE);
+			Dialogs.warn(owner, "Could not read the file: " + e.getMessage(), "Import");
 			return null;
 		}
 	}

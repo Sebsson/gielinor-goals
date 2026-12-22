@@ -54,7 +54,6 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
@@ -318,9 +317,9 @@ public class GielinorGoalsPanel extends PluginPanel
 		Goal goal = goalManager.getTree().find(goalId);
 		if (config.hideCompleted() && goal != null && goal.isCompleted())
 		{
-			JOptionPane.showMessageDialog(this,
+			Dialogs.info(this,
 				"Completed goals are hidden in the tree. Untick \"Hide completed\" to see this goal there.",
-				"Show in tree", JOptionPane.INFORMATION_MESSAGE);
+				"Show in tree");
 			return;
 		}
 

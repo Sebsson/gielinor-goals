@@ -32,7 +32,6 @@ import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -67,9 +66,9 @@ final class ShareDialog
 		scroll.setPreferredSize(new Dimension(380, 140));
 
 		JPanel content = new JPanel(new BorderLayout(0, 8));
-		content.add(new JLabel("<html><body style='width:360px'>" + UiText.escapeHtml("Copied " + what
+		content.add(Dialogs.wrapped(360, UiText.escapeHtml("Copied " + what
 			+ " to the clipboard (" + share.length() + " characters). Paste it in Import... on any account, or"
-			+ " save it as a file.") + "</body></html>"), BorderLayout.NORTH);
+			+ " save it as a file.")), BorderLayout.NORTH);
 		content.add(scroll, BorderLayout.CENTER);
 
 		Object[] options = {"Save as file...", "Close"};
@@ -103,14 +102,12 @@ final class ShareDialog
 		try
 		{
 			chosen.get(0).write(share);
-			JOptionPane.showMessageDialog(owner, "Saved " + chosen.get(0).getFileName() + ".", "Gielinor Goals",
-				JOptionPane.INFORMATION_MESSAGE);
+			Dialogs.info(owner, "Saved " + chosen.get(0).getFileName() + ".", "Gielinor Goals");
 		}
 		catch (IOException e)
 		{
 			log.warn("Could not save the share string", e);
-			JOptionPane.showMessageDialog(owner, "Could not save the file: " + e.getMessage(), "Gielinor Goals",
-				JOptionPane.WARNING_MESSAGE);
+			Dialogs.warn(owner, "Could not save the file: " + e.getMessage(), "Gielinor Goals");
 		}
 	}
 

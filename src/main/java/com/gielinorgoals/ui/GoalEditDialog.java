@@ -80,8 +80,6 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.event.AncestorEvent;
 import javax.swing.event.AncestorListener;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import net.runelite.api.Experience;
@@ -360,26 +358,7 @@ final class GoalEditDialog
 			this::activityIcon, 0);
 		kcPanel.setOnSelect(option -> updateKillCountFields());
 		kcPanel.refresh();
-		kcNameField.getDocument().addDocumentListener(new DocumentListener()
-		{
-			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
-				prefillCurrentCount();
-			}
-
-			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
-				prefillCurrentCount();
-			}
-
-			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
-				prefillCurrentCount();
-			}
-		});
+		Dialogs.onTextChange(kcNameField, () -> prefillCurrentCount());
 		cardPanel.add(buildKillCountCard(), KILL_COUNT_CARD);
 
 		questPanel.setHint("Loading your quests...");
@@ -437,7 +416,7 @@ final class GoalEditDialog
 			}
 			catch (IllegalArgumentException e)
 			{
-				JOptionPane.showMessageDialog(parent, e.getMessage(), dialogTitle, JOptionPane.INFORMATION_MESSAGE);
+				Dialogs.info(parent, e.getMessage(), dialogTitle);
 			}
 		}
 	}

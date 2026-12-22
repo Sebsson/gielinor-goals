@@ -180,8 +180,8 @@ final class GoalActions
 	{
 		if (goalManager.pin(goal.getId()) == PinnedGoals.PinResult.LIMIT_REACHED)
 		{
-			JOptionPane.showMessageDialog(owner, "You can pin at most " + PinnedGoals.MAX
-				+ " goals. Unpin one first.", "Pin to screen", JOptionPane.INFORMATION_MESSAGE);
+			Dialogs.info(owner, "You can pin at most " + PinnedGoals.MAX
+				+ " goals. Unpin one first.", "Pin to screen");
 		}
 	}
 
@@ -195,8 +195,8 @@ final class GoalActions
 		{
 			return true;
 		}
-		JOptionPane.showMessageDialog(owner, "You switched account while the dialog was open, so nothing was changed.",
-			"Gielinor Goals", JOptionPane.INFORMATION_MESSAGE);
+		Dialogs.info(owner, "You switched account while the dialog was open, so nothing was changed.",
+			"Gielinor Goals");
 		return false;
 	}
 
@@ -256,8 +256,7 @@ final class GoalActions
 		}
 		catch (NumberFormatException e)
 		{
-			JOptionPane.showMessageDialog(owner, "Enter a whole number of 0 or more.", "Set value",
-				JOptionPane.INFORMATION_MESSAGE);
+			Dialogs.info(owner, "Enter a whole number of 0 or more.", "Set value");
 		}
 	}
 
@@ -269,14 +268,13 @@ final class GoalActions
 		{
 			if (result == null)
 			{
-				JOptionPane.showMessageDialog(owner, "The template this goal came from is no longer available.",
-					"Update from template", JOptionPane.INFORMATION_MESSAGE);
+				Dialogs.info(owner, "The template this goal came from is no longer available.",
+					"Update from template");
 				return;
 			}
 			if (!result.isReady())
 			{
-				JOptionPane.showMessageDialog(owner, result.getMessage(), "Update from template",
-					JOptionPane.INFORMATION_MESSAGE);
+				Dialogs.info(owner, result.getMessage(), "Update from template");
 				return;
 			}
 			if (stillSameProfile(owner, guard))
