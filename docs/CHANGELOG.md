@@ -6,6 +6,8 @@ för spelare.
 
 ## [Ej släppt]
 
+## 1.3.2 – 2026-12-22
+
 ### Ändrat
 - Koden är omstrukturerad och mindre, så att den ryms inom Plugin Hubs gräns. Inget ska se ut eller fungera annorlunda.
 
