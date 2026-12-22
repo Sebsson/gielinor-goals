@@ -13,9 +13,8 @@ för spelare.
 - **Hide completed på kartan döljer också klara mål på toppnivå**, både på kartan och i listan **Show**. Ett klart mål
   som har något oklart under sig visas fortfarande. Blir det valda målet klart byter kartan till nästa, och är allt klart
   står det *All goals completed*.
-- **Rader i sidopanelen blir aldrig bredare än panelen.** I fliken Completed kunde rader, till exempel collection
-  log-mål med ungefärligt datum (≈), ritas utanför panelen över spelytan och lämna vita fält. Titlar radbryts nu efter
-  panelens bredd i alla flikar. Datumraden kortas med "…" när den inte får plats, och hela texten visas när du håller
+- **Rader i sidopanelen blir aldrig bredare än panelen.** Titlar radbryts nu efter panelens bredd i alla flikar.
+  Datumraden i fliken Completed kortas med "…" när den inte får plats, och hela texten visas när du håller
   musen över den.
 
 ## 1.3.1 – 2026-12-21
