@@ -55,7 +55,10 @@ final class UiText {
 		if (goal.getRequirement() instanceof ItemRequirement && !goal.isCompleted()) {
 			// Innehållet kan bara läsas när spelaren själv kontrollerar förvaringen (D22); är det känt behövs inget (D44).
 			for (StorageType storage : StorageType.holding(((ItemRequirement) goal.getRequirement()).countedItemIds())) {
-				if (knownStorages.contains(storage.name())) {
+				// En gem sack ersätter gem bag och de mindre påsarna, så den nämns i deras tips i stället (D50).
+				boolean replaceable = storage == StorageType.GEM_BAG || storage == StorageType.GEM_POUCH;
+				if (storage == StorageType.GEM_SACK || knownStorages.contains(storage.name())
+					|| replaceable && knownStorages.contains(StorageType.GEM_SACK.name())) {
 					continue;
 				}
 				if (storagesWithoutCheck.contains(storage.name())) {

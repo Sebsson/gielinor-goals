@@ -172,7 +172,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Det som tillkommer i en öppen förvaring räknas först vid nästa Check (ändrat i D44 för allt utom herb sack). Är det oklart om föremål flyttats med **Fill** eller **Use** sjunker antalet tills Check.
   - Lämnar man in något i en deposit box precis efter att ha fyllt en förvaring räknas det först när banken öppnas.
   - Töms förvaringen i en deposit box sjunker antalet tills banken öppnas.
-  - Andra gem-behållare (pouch, satchel, tote, sack) räknas inte.
+  - Andra gem-behållare (pouch, satchel, tote, sack) räknas inte (ändrat i D50).
   - Meddelandetexterna kommer från andra plugins källkod och OSRS Wiki och ska bekräftas i spelet (TESTGUIDE §15).
 
 ### D23. Plank sack räknas via varbits (issue #20)
@@ -413,3 +413,23 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-12-22
 - **Varför:** Granskaren av 1.3.1 (runelite/plugin-hub, PR 22834) mätte cirka 209 000 tokens och kräver under 200 000. Granskaren föreslog själv Lombok, wildcard-importer, RuneLites hjälpare, data i resurser och K&R-klamrar. Vår egen mätning gav 208 930 för samma version.
 - **Konsekvens:** `main` gick från 210 745 till 189 380 tokens utan ändrat beteende: omstruktureringen gav −6 196, wildcard-importerna −11 430 och klamrarna −3 739. Det lämnar cirka 10 000 tokens till nya funktioner innan mer måste struktureras om. En wildcard-import kan krocka om RuneLite får en ny klass med samma namn som en annan; då slutar bygget att gå igenom, och en uttrycklig import löser det. `git blame` för flyttade rader kräver `-w` eller `--ignore-rev` på de två mekaniska commitarna.
+
+### D50. Gem sack och de mindre gem-påsarna (issue #29)
+- **Beslut:**
+  1. **Tre typer för gems:** `GEM_BAG` som förut, `GEM_POUCH` för pouch, satchel och tote, och `GEM_SACK`. Man bär bara en av pouch, satchel och tote, och de skiljer sig bara i rymd (5, 10 eller 20 av varje), som avgörs av vilken som bärs. Byts den mot en annan storlek glöms innehållet, eftersom det är okänt vad som följer med vid uppgraderingen.
+  2. **Svaret på Check** läses bara efter ett klick på Check på en gem-förvaring. Varje rad måste helt bestå av par som `Opal: 3`, i valfri ordning, singular eller plural. Raderna samlas, och innehållet blir känt först när **alla** sorter förvaringen rymmer har kommit. Kommer samma sort två gånger, en sort som inte hör dit, fler än vad som får plats, eller uteblir en rad i fem tick, är innehållet okänt.
+  3. **Okända svar loggas** med `log.debug`: varje meddelande som inte känns igen medan svaret på Check väntas, oformaterat och med förvaringens typ, även när det inte nämner förvaringen. Det gäller alla förvaringar.
+  4. **"gem bag" i ett tomt- eller tömningsmeddelande** gäller den gem-förvaring spelaren senast kontrollerade eller tömde. Enligt pluginet GP Per Hour skriver spelet "gem bag" för alla storlekar.
+  5. **Insamling:** ett fynd räknas i en förvaring, den öppna som kan innehålla föremålet. Opal, jade och red topaz hör därför till den mindre påsen och övriga till gem bag. För de nya förvaringarna räknas också `You just mined a …` från gem rocks. Gem bag räknar bara `You just found a …`, som tidigare.
+  6. **Uppgradering till gem sack:** gem bag och tote bärs inte längre, så deras innehåll glöms vid samma tick. Säcken är okänd tills Check.
+  7. **Tipset om Check** visas en gång: *"gem bag or gem sack"* respektive *"gem pouch, satchel, tote or sack"*, och försvinner när påsen eller säcken är känd.
+  8. **Silklined herb sack:** rubriken `You look in your silklined herb sack and see:` och `The silklined herb sack is empty.` tolkas. En herb sack som svarar med rubriken och sedan att den är tom blir känd som tom i stället för okänd.
+- **Datum:** 2026-12-23
+- **Varför:** En typ per påse hade krävt mer kod utan nytta, och en gemensam typ för alla gems hade inte kunnat räkna gem bag och tote samtidigt. Klara mål öppnas aldrig igen (D14), så ett halvt eller oklart svar får aldrig räknas.
+- **Belägg:** inget är bekräftat i spelet av oss.
+  - Check-svaret (`Opal: 1 / Jade: 2 / Red Topaz: 3`, för säcken följt av gem bagens rader) kommer från källkoden i två hub-plugins, GP Per Hour och GIM hub. `You just mined a piece of Jade!` och att tomt-meddelandet säger "gem bag" kommer bara från GP Per Hour.
+  - Silklined-texterna och att alla fyra töms av bankens Empty containers kommer från OSRS Wiki.
+- **Konsekvens:** Antalet kan vara för lågt tills nästa Check:
+  - Gems från stöld, kistor och marken räknas inte i en öppen påse, eftersom de inte ger Mining-XP.
+  - En delvis tömning (`Left in bag: …`) gör innehållet okänt, som för gem bag.
+  - Inget sparas mellan inloggningar (D22.7), så sparformatet är oförändrat.

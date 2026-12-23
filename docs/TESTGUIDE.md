@@ -666,6 +666,56 @@ Ha gärna så många mål att listan får en rullningslist, eftersom raderna då
 
 ---
 
+## 25. Gem sack, tote, satchel och pouch (issue #29)
+
+Det räcker att ha **en** av påsarna. Ha ett item-mål för en uncut gem som den rymmer (opal, jade eller red topaz för
+pouch, satchel och tote) och håll musen över målet för att se antalet.
+
+**Hitta Check-texten i loggen.** Starta dev-klienten från grenen (`.\gradlew.bat run`, startar med `--debug`), använd
+**Check** en gång med gems i påsen och en gång när den är tom. Vänta några minuter eller stäng klienten, öppna
+`%USERPROFILE%\.runelite\logs\client.log` och sök på `CheckedStorages`:
+- `GEM_POUCH contains {…}` eller `GEM_SACK contains {…}` – svaret tolkades. Pouch, satchel och tote heter alla `GEM_POUCH`.
+- `Unknown answer to Check on …: <text>` – texten kändes inte igen. Skicka hela raden.
+- `Part of the answer to Check on …: <text>` följt av `No known answer to Check on …` – bara en del av svaret kom eller
+  tolkades. Skicka raderna.
+- `Could not read …: <text>` – svaret var motsägelsefullt eller fler än påsen rymmer. Skicka raden.
+
+**Med bara en av påsarna**
+- [ ] Logga in → innehållet räknas inte, och tipset *"Use Check on your gem …"* syns en gång. **Check** → antalet
+      stämmer och tipset försvinner.
+- [ ] Check på en tom påse → tipset försvinner och antalet är oförändrat.
+- [ ] **Fill** → antalet är oförändrat. Ny Check → samma antal.
+- [ ] **Empty** till inventory → antalet är oförändrat. Töm bara delvis (fullt inventory) → antalet kan bli för lågt
+      tills nästa Check, aldrig för högt.
+- [ ] Check, öppna banken och tryck på **Empty containers** → antalet är oförändrat.
+- [ ] Öppen påse med känt innehåll: bryt vid gem rocks → antalet ökar med en per gem. Stäm av med Check.
+- [ ] Stängd påse: bryt en gem → den räknas en gång, i inventory.
+
+**Om du har gem bag och en mindre påse**
+- [ ] Check på båda → båda räknas. Töm den mindre → gem bagens antal är oförändrat.
+- [ ] Båda öppna: en opal räknas i den mindre påsen och en sapphire i gem bag, en gång var.
+
+**Om du uppgraderar**
+- [ ] Gör en gem sack → gem bagens gamla antal räknas inte längre. Check på säcken → rätt antal.
+
+**Silklined herb sack** (om du har en)
+- [ ] Check med örter i → de räknas. Check på en tom säck → tipset försvinner.
+
+**Vad som inte ska hända**
+- Ett antal som är högre än det du har. Gem bag, coal bag, herb sack, fish barrel och log basket fungerar som förut (§15, §19).
+
+**Texter att bekräfta** (från andra plugins källkod och OSRS Wiki):
+
+| När | Väntad text |
+|---|---|
+| Check, pouch/satchel/tote | `Opal: 1 / Jade: 2 / Red Topaz: 3` |
+| Check, gem sack | samma rad, följd av gem bagens rader |
+| Check, tom | `The gem bag is empty.` (även för de andra) |
+| Gem rocks | `You just mined a piece of Jade!` / `You just mined an Opal!` |
+| Check, silklined herb sack | `You look in your silklined herb sack and see:` |
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

@@ -35,7 +35,7 @@ import net.runelite.api.gameval.*;
 import net.runelite.client.util.Text;
 
 /**
- * Innehållet i fish barrel, log basket, coal bag, gem bag och herb sack (D22), läst ur spelets svar på
+ * Innehållet i fish barrel, log basket, coal bag, herb sack och gem-förvaringarna (D22, D50), läst ur spelets svar på
  * "Check". Det spelaren själv flyttar dit från inventory läggs till ({@link StorageFills}), liksom det en
  * öppen förvaring samlar medan innehållet är känt (D44). Innehållet sparas aldrig.
  * <p>
@@ -58,22 +58,27 @@ class CheckedStorages {
 	private static final String FORESTRY_FILL = "log basket";
 	private static final String FORESTRY_EMPTY = "empty basket";
 
-	private static final Pattern EMPTY = Pattern.compile(
-		"^(?:The|Your) (barrel|basket|coal bag|gem bag|herb sack) is (?:\\w+ )?empty\\b.*");
+	private static final String NAMES =
+		"(barrel|basket|coal bag|gem (?:bag|pouch|satchel|tote|sack)|(?:silk-?lined )?herb sack)";
+	private static final Pattern EMPTY = Pattern.compile("^(?:The|Your) " + NAMES + " is (?:\\w+ )?empty\\b.*");
 	private static final Pattern EMPTIED = Pattern.compile(
-		"^You empty (?:the|your) (?:fish |log )?(barrel|basket|coal bag|gem bag|herb sack)\\b.*");
+		"^You empty (?:the|your) (?:fish |log )?" + NAMES + "\\b.*");
 	private static final String ALL_EMPTIED = "You empty all of your containers";
 	private static final Pattern LIST = Pattern.compile("^(?:The|Your) (barrel|basket) contains:? (.*)$");
 	private static final Pattern COAL = Pattern.compile(
 		"^The coal bag (?:still |now )?contains (one|\\d+) pieces? of coal\\b.*");
-	private static final String HERB_HEADER = "You look in your herb sack and see:";
-	private static final Pattern GEMS = Pattern.compile(
-		"^Sapphires?: (\\d+)\\W+Emeralds?: (\\d+)\\W+Rub(?:y|ies): (\\d+)\\W+Diamonds?: (\\d+)"
-			+ "\\W+Dragonstones?: (\\d+)\\W*$");
-	private static final int[] GEM_ORDER = {
-		ItemID.UNCUT_SAPPHIRE, ItemID.UNCUT_EMERALD, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND,
-		ItemID.UNCUT_DRAGONSTONE,
-	};
+	private static final Pattern HERB_HEADER = Pattern.compile(
+		"^You look in your (?:open )?(?:silk-?lined )?herb sack and see:(.*)$", Pattern.CASE_INSENSITIVE);
+	// En rad i svaret på Check för gem-förvaringarna, t.ex. "Opal: 1 / Jade: 0 / Red topaz: 3". Hela raden måste
+	// bestå av sådana par (D50).
+	private static final Pattern GEM = Pattern.compile("([A-Za-z][A-Za-z ]*): ?(\\d{1,6})");
+	private static final Pattern GEM_ROW = Pattern.compile("^" + GEM + "(?:\\W+" + GEM + ")*\\W*$");
+	private static final Map<String, Integer> GEM_NAMES = Map.of(
+		"opal", ItemID.UNCUT_OPAL, "jade", ItemID.UNCUT_JADE, "red topaz", ItemID.UNCUT_RED_TOPAZ,
+		"topaz", ItemID.UNCUT_RED_TOPAZ, "sapphire", ItemID.UNCUT_SAPPHIRE, "emerald", ItemID.UNCUT_EMERALD,
+		"ruby", ItemID.UNCUT_RUBY, "diamond", ItemID.UNCUT_DIAMOND, "dragonstone", ItemID.UNCUT_DRAGONSTONE);
+	private static final Set<StorageType> GEM_STORAGES = EnumSet.of(StorageType.GEM_BAG, StorageType.GEM_POUCH,
+		StorageType.GEM_SACK);
 	// "28 x Raw shark", med eventuellt skiljetecken efter.
 	private static final Pattern ENTRY = Pattern.compile("(\\d{1,6}) ?x ([A-Za-z' -]+?)(?: and|[,.])?");
 	private static final String ENTRY_START = "(?=\\b\\d+ ?x )";
@@ -88,11 +93,16 @@ class CheckedStorages {
 	private static final Pattern FISH_GATHERED = Pattern.compile("^You catch (?:a|an|some) ([A-Za-z' -]+?)[.!]?$");
 	private static final Pattern COAL_GATHERED = Pattern.compile("^You manage to mine some (coal)\\.?$");
 	private static final Pattern GEM_GATHERED = Pattern.compile("^You just found (?:a|an) ([A-Za-z ]+?)!?$");
+	// Gem rocks: "You just mined a piece of Jade!" (D50). Används inte för gem bagen, som räknas som tidigare.
+	private static final Pattern GEM_MINED = Pattern.compile(
+		"^You just (?:found|mined) (?:a|an) (?:piece of )?([A-Za-z ]+?)!?$");
 	private static final Map<StorageType, Pattern> GATHERED = Map.of(
 		StorageType.LOG_BASKET, LOGS_GATHERED,
 		StorageType.FISH_BARREL, FISH_GATHERED,
 		StorageType.COAL_BAG, COAL_GATHERED,
-		StorageType.GEM_BAG, GEM_GATHERED);
+		StorageType.GEM_BAG, GEM_GATHERED,
+		StorageType.GEM_POUCH, GEM_MINED,
+		StorageType.GEM_SACK, GEM_MINED);
 	// Högst så många meddelanden per tick sparas för felsökningen.
 	private static final int MAX_LOGGED_MESSAGES = 20;
 
@@ -115,6 +125,11 @@ class CheckedStorages {
 	@Nullable
 	private StorageType checked;
 	private int checkTicksLeft;
+	// Det som hittills lästs av svaret på Check för en gem-förvaring; kan komma som flera rader.
+	private final Map<Integer, Long> gems = new HashMap<>();
+	// Den gem-förvaring spelaren senast kontrollerade eller tömde. Spelet skriver "gem bag" för alla (D50).
+	@Nullable
+	private StorageType lastGemStorage;
 	// Coal bagen svarar på Empty med vad som är kvar; det antalet är redan minskat.
 	private boolean coalEmptied;
 	private boolean coalExact;
@@ -166,6 +181,7 @@ class CheckedStorages {
 		previousWithoutCargo = null;
 		checked = null;
 		checkTicksLeft = 0;
+		lastGemStorage = null;
 		coalEmptied = false;
 		coalExact = false;
 		forestryCarried = false;
@@ -229,6 +245,7 @@ class CheckedStorages {
 			unknownClickTicks = UNKNOWN_CLICK_TICKS;
 			StorageType source = StorageType.ofItemName(cleanTarget.substring(0, arrow));
 			if (source != null) {
+				rememberGemStorage(source);
 				forget(source);
 			}
 			return source != null;
@@ -256,6 +273,8 @@ class CheckedStorages {
 		if (action.equals("check")) {
 			checked = type;
 			checkTicksLeft = CHECK_TICKS;
+			gems.clear();
+			rememberGemStorage(type);
 			coalEmptied &= type != StorageType.COAL_BAG;
 			return false;
 		}
@@ -268,8 +287,15 @@ class CheckedStorages {
 		}
 		fills.onItemsMayLeave();
 		unknownClickTicks = UNKNOWN_CLICK_TICKS;
+		rememberGemStorage(type);
 		forget(type);
 		return true;
+	}
+
+	private void rememberGemStorage(StorageType type) {
+		if (GEM_STORAGES.contains(type)) {
+			lastGemStorage = type;
+		}
 	}
 
 	/**
@@ -339,7 +365,7 @@ class CheckedStorages {
 		Matcher emptied = EMPTIED.matcher(text);
 		Matcher list = LIST.matcher(text);
 		Matcher coal = COAL.matcher(text);
-		Matcher gems = GEMS.matcher(text);
+		Matcher herbHeader = HERB_HEADER.matcher(text);
 		if (empty.matches()) {
 			// Känt tomt, så att det som samlas sedan räknas och Check inte efterfrågas (D44).
 			set(ofMessageName(empty.group(1)), Collections.emptyMap(), text);
@@ -370,47 +396,97 @@ class CheckedStorages {
 			long amount = coal.group(1).equals("one") ? 1 : Long.parseLong(coal.group(1));
 			set(StorageType.COAL_BAG, Map.of(ItemID.COAL, amount), text);
 			coalExact = coalEmptied;
-		} else if (gems.matches() && checked == StorageType.GEM_BAG) {
-			// Raden nämner inte vilken påse den gäller, så den används bara efter Check på gem bagen.
-			Map<Integer, Long> found = new HashMap<>();
-			for (int i = 0; i < GEM_ORDER.length; i++) {
-				found.put(GEM_ORDER[i], Long.parseLong(gems.group(i + 1)));
-			}
-			set(StorageType.GEM_BAG, found, text);
-		} else if (text.startsWith(HERB_HEADER)) {
+		} else if (checked != null && addGems(checked, text)) {
+			// Raden nämner inte vilken förvaring den gäller, så den används bara efter Check på en gem-förvaring.
+			return;
+		} else if (herbHeader.matches()) {
 			herbs = new HashMap<>();
 			herbsValid = true;
-			addHerbs(text.substring(HERB_HEADER.length()).trim());
+			addHerbs(herbHeader.group(1).trim());
 		} else if (herbs != null && text.matches("\\d+ ?x .*")) {
 			addHerbs(text);
 		} else if (onGathered(text)) {
 			return;
-		} else if (checked != null && text.toLowerCase(Locale.ROOT).contains(checked.getMessageName())) {
-			log.debug("Unknown answer to Check on {}: {}", checked, text);
+		} else if (checked != null) {
+			// Alla okända meddelanden medan svaret väntas, oformaterade, så att den riktiga texten kan läsas (D50).
+			log.debug("Unknown answer to Check on {}: {}", checked, message);
 		}
 	}
 
 	/**
-	 * Ett fångstmeddelande som kan betyda att en öppen förvaring samlat ett föremål. Räknas först vid summeringen.
+	 * Läser en rad av svaret på Check för en gem-förvaring. Innehållet blir känt först när alla sorter som
+	 * förvaringen rymmer har kommit, i en eller flera rader och i valfri ordning (D50).
+	 *
+	 * @return true om raden hörde till svaret
+	 */
+	private boolean addGems(StorageType type, String text) {
+		Map<Integer, Long> row = parseGems(type, text);
+		if (row == null) {
+			return false;
+		}
+		if (!Collections.disjoint(gems.keySet(), row.keySet())) {
+			// Samma sort två gånger: raderna kan höra till olika svar.
+			set(type, null, text);
+			return true;
+		}
+		gems.putAll(row);
+		if (gems.keySet().equals(type.getContentIds())) {
+			set(type, type.fits(gems, lastCarried) ? gems : null, text);
+		} else {
+			log.debug("Part of the answer to Check on {}: {}", type, text);
+		}
+		return true;
+	}
+
+	/**
+	 * @return null om raden innehåller något annat än antal av det förvaringen rymmer
+	 */
+	@Nullable
+	private static Map<Integer, Long> parseGems(StorageType type, String text) {
+		if (!GEM_ROW.matcher(text).matches()) {
+			return null;
+		}
+		Map<Integer, Long> row = new HashMap<>();
+		Matcher gem = GEM.matcher(text);
+		while (gem.find()) {
+			String name = gem.group(1).toLowerCase(Locale.ROOT).replaceFirst("^uncut ", "")
+				.replaceFirst("ies$", "y").replaceFirst("(?<=z)es$|s$", "");
+			Integer itemId = GEM_NAMES.get(name);
+			if (itemId == null || !type.getContentIds().contains(itemId)
+				|| row.put(itemId, Long.parseLong(gem.group(2))) != null) {
+				return null;
+			}
+		}
+		return row;
+	}
+
+	/**
+	 * Ett fångstmeddelande som kan betyda att en öppen förvaring samlat ett föremål. Räknas först vid summeringen,
+	 * och bara i en förvaring: den öppna som kan innehålla föremålet (D50).
 	 *
 	 * @return true om meddelandet var ett fångstmeddelande
 	 */
 	private boolean onGathered(String text) {
-		for (Map.Entry<StorageType, Pattern> entry : GATHERED.entrySet()) {
-			Matcher matcher = entry.getValue().matcher(text);
-			if (!matcher.matches()) {
+		StorageType matched = null;
+		Gathered gathered = null;
+		for (StorageType type : StorageType.values()) {
+			Matcher matcher = GATHERED.containsKey(type) ? GATHERED.get(type).matcher(text) : null;
+			if (matcher == null || !matcher.matches()) {
 				continue;
 			}
-			StorageType type = entry.getKey();
+			matched = type;
 			Integer itemId = findContent(type, matcher.group(1));
-			if (itemId == null) {
-				log.debug("Unknown item in gathering message for {}: {}", type, text);
-			} else {
-				gatheredNow.add(new Gathered(type, itemId, text));
+			if (itemId != null && (gathered == null
+				|| !isOpen(gathered.getType(), lastCarried) && isOpen(type, lastCarried))) {
+				gathered = new Gathered(type, itemId, text);
 			}
-			return true;
 		}
-		return false;
+		if (gathered != null) {
+			gatheredNow.add(gathered);
+		} else if (matched != null) {
+			log.debug("Unknown item in gathering message for {}: {}", matched, text);
+		}
+		return matched != null;
 	}
 
 	private void addHerbs(String text) {
@@ -462,13 +538,17 @@ class CheckedStorages {
 		return name.toLowerCase(Locale.ROOT).trim().replaceFirst("^(?:raw|uncut) ", "").replaceFirst("s$", "");
 	}
 
-	private static StorageType ofMessageName(String messageName) {
-		for (StorageType type : StorageType.values()) {
-			if (type.getMessageName().equals(messageName)) {
-				return type;
-			}
+	private StorageType ofMessageName(String messageName) {
+		switch (messageName) {
+			case "barrel":
+				return StorageType.FISH_BARREL;
+			case "basket":
+				return StorageType.LOG_BASKET;
+			case "gem bag":
+				return lastGemStorage == null ? StorageType.GEM_BAG : lastGemStorage;
+			default:
+				return StorageType.ofItemName(messageName);
 		}
-		throw new IllegalArgumentException(messageName);
 	}
 
 	/**
@@ -499,6 +579,11 @@ class CheckedStorages {
 	void onGameTick(Set<Integer> carried) {
 		fills.onGameTick();
 		forestryCarried = !Collections.disjoint(FORESTRY_BASKET_IDS, carried);
+		int gemPouch = StorageType.gemPouchCapacity(lastCarried);
+		if (gemPouch > 0 && gemPouch != StorageType.gemPouchCapacity(carried)) {
+			// Uppgraderad eller utbytt: vad som följde med är okänt (D50).
+			forget(StorageType.GEM_POUCH);
+		}
 		lastCarried = Set.copyOf(carried);
 		forestryEmptyTicks = Math.max(0, forestryEmptyTicks - 1);
 		unknownClickWindow = unknownClickTicks > 0;
@@ -717,6 +802,10 @@ class CheckedStorages {
 		}
 		log.debug("{} contains {}", type, found);
 		answered(type);
+		if (type == StorageType.HERB_SACK) {
+			// "The herb sack is empty." kan komma efter rubriken, som då inte följs av några örter.
+			herbs = null;
+		}
 		justRead.add(type);
 		contents.put(type, new HashMap<>(found));
 		changed = true;

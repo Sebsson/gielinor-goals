@@ -36,7 +36,7 @@ import net.runelite.api.gameval.ItemID;
  */
 @RequiredArgsConstructor
 public enum StorageType {
-	FISH_BARREL("fish barrel", "barrel", 28, 28, List.of("fish barrel", "fish sack barrel"),
+	FISH_BARREL("fish barrel", 28, 28, List.of("fish barrel", "fish sack barrel"),
 		Set.of(ItemID.FISH_BARREL_CLOSED, ItemID.FISH_BARREL_OPEN,
 			ItemID.FISH_SACK_BARREL_CLOSED, ItemID.FISH_SACK_BARREL_OPEN),
 		Set.of(ItemID.RAW_SHRIMP, ItemID.RAW_SARDINE, ItemID.RAW_HERRING, ItemID.RAW_ANCHOVIES,
@@ -54,7 +54,7 @@ public enum StorageType {
 		EnumSet.noneOf(Skill.class),
 		Set.of(ItemID.FISH_BARREL_OPEN, ItemID.FISH_SACK_BARREL_OPEN), Skill.FISHING),
 	// Eldar, fällor och bikupor kan ta stockar direkt ur korgen.
-	LOG_BASKET("log basket", "basket", 28, 28, List.of("log basket", "forestry basket"),
+	LOG_BASKET("log basket", 28, 28, List.of("log basket", "forestry basket"),
 		Set.of(ItemID.LOG_BASKET_CLOSED, ItemID.LOG_BASKET_OPEN,
 			ItemID.FORESTRY_BASKET_CLOSED, ItemID.FORESTRY_BASKET_OPEN),
 		Set.of(ItemID.LOGS, ItemID.ACHEY_TREE_LOGS, ItemID.OAK_LOGS, ItemID.WILLOW_LOGS, ItemID.TEAK_LOGS,
@@ -64,18 +64,32 @@ public enum StorageType {
 		EnumSet.of(Skill.FIREMAKING, Skill.HUNTER, Skill.CONSTRUCTION),
 		Set.of(ItemID.LOG_BASKET_OPEN, ItemID.FORESTRY_BASKET_OPEN), Skill.WOODCUTTING),
 	// Ugnar och Superheat Item tar kol direkt ur påsen. Rymmer 27, eller 36 med smithing cape.
-	COAL_BAG("coal bag", "coal bag", 36, 36, List.of("coal bag"),
+	COAL_BAG("coal bag", 36, 36, List.of("coal bag"),
 		Set.of(ItemID.COAL_BAG, ItemID.COAL_BAG_OPEN),
 		Set.of(ItemID.COAL),
 		EnumSet.of(Skill.SMITHING),
 		Set.of(ItemID.COAL_BAG_OPEN), Skill.MINING),
-	GEM_BAG("gem bag", "gem bag", 60, 300, List.of("gem bag"),
+	GEM_BAG("gem bag or gem sack", 60, 300, List.of("gem bag"),
 		Set.of(ItemID.GEM_BAG, ItemID.GEM_BAG_OPEN),
 		Set.of(ItemID.UNCUT_SAPPHIRE, ItemID.UNCUT_EMERALD, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND,
 			ItemID.UNCUT_DRAGONSTONE),
 		EnumSet.noneOf(Skill.class),
 		Set.of(ItemID.GEM_BAG_OPEN), Skill.MINING),
-	HERB_SACK("herb sack", "herb sack", 30, 450, List.of("herb sack"),
+	// Pouch, satchel och tote: man bär bara en av dem, och de skiljer sig bara i hur mycket de rymmer (D50).
+	GEM_POUCH("gem pouch, satchel, tote or sack", 20, 60, List.of("gem pouch", "gem satchel", "gem tote"),
+		Set.of(ItemID.GEM_POUCH, ItemID.GEM_POUCH_OPEN, ItemID.GEM_SATCHEL, ItemID.GEM_SATCHEL_OPEN,
+			ItemID.GEM_TOTE, ItemID.GEM_TOTE_OPEN),
+		Set.of(ItemID.UNCUT_OPAL, ItemID.UNCUT_JADE, ItemID.UNCUT_RED_TOPAZ),
+		EnumSet.noneOf(Skill.class),
+		Set.of(ItemID.GEM_POUCH_OPEN, ItemID.GEM_SATCHEL_OPEN, ItemID.GEM_TOTE_OPEN), Skill.MINING),
+	// Görs av gem bag och gem tote, och ersätter dem.
+	GEM_SACK("gem sack", 60, 480, List.of("gem sack"),
+		Set.of(ItemID.GEM_SACK, ItemID.GEM_SACK_OPEN),
+		Set.of(ItemID.UNCUT_OPAL, ItemID.UNCUT_JADE, ItemID.UNCUT_RED_TOPAZ, ItemID.UNCUT_SAPPHIRE,
+			ItemID.UNCUT_EMERALD, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND, ItemID.UNCUT_DRAGONSTONE),
+		EnumSet.noneOf(Skill.class),
+		Set.of(ItemID.GEM_SACK_OPEN), Skill.MINING),
+	HERB_SACK("herb sack", 30, 450, List.of("herb sack"),
 		Set.of(ItemID.SLAYER_HERB_SACK, ItemID.SLAYER_HERB_SACK_OPEN,
 			ItemID.SLAYER_HERB_SACK_SILK, ItemID.SLAYER_HERB_SACK_SILK_OPEN),
 		Set.of(ItemID.UNIDENTIFIED_GUAM, ItemID.UNIDENTIFIED_MARENTILL, ItemID.UNIDENTIFIED_TARROMIN,
@@ -88,11 +102,9 @@ public enum StorageType {
 
 	private static final int SILKLINED_PER_HERB = 100;
 
+	// Namnet i tipset om Check.
 	@Getter
 	private final String label;
-	// Ordet som spelets meddelanden använder, t.ex. "The barrel is empty."
-	@Getter
-	private final String messageName;
 	private final int maxPerItem;
 	private final int maxTotal;
 	// Delar av föremålsnamnen, för menyval där item-id saknas (t.ex. burna föremål).
@@ -120,6 +132,10 @@ public enum StorageType {
 		boolean silklined = this == HERB_SACK && (carried.contains(ItemID.SLAYER_HERB_SACK_SILK)
 			|| carried.contains(ItemID.SLAYER_HERB_SACK_SILK_OPEN));
 		int perItem = silklined ? SILKLINED_PER_HERB : maxPerItem;
+		int gemPouch = gemPouchCapacity(carried);
+		if (this == GEM_POUCH && gemPouch > 0) {
+			perItem = gemPouch;
+		}
 		int total = silklined ? SILKLINED_PER_HERB * contentIds.size() : maxTotal;
 		long sum = 0;
 		for (long quantity : contents.values()) {
@@ -129,6 +145,19 @@ public enum StorageType {
 			sum += quantity;
 		}
 		return sum <= total;
+	}
+
+	/**
+	 * @return hur många av varje gem den burna pouchen, satcheln eller toten rymmer; 0 om ingen bärs
+	 */
+	static int gemPouchCapacity(Set<Integer> carried) {
+		if (carried.contains(ItemID.GEM_TOTE) || carried.contains(ItemID.GEM_TOTE_OPEN)) {
+			return 20;
+		}
+		if (carried.contains(ItemID.GEM_SATCHEL) || carried.contains(ItemID.GEM_SATCHEL_OPEN)) {
+			return 10;
+		}
+		return carried.contains(ItemID.GEM_POUCH) || carried.contains(ItemID.GEM_POUCH_OPEN) ? 5 : 0;
 	}
 
 	@Nullable

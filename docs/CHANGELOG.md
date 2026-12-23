@@ -6,6 +6,10 @@ för spelare.
 
 ## [Ej släppt]
 
+### Nytt
+- **Gem sack, gem tote, gem satchel och gem pouch räknas.** Använd **Check** på dem, precis som på gem bag. En öppen
+  påse räknar sedan de gems du bryter. Gem bag och en mindre påse räknas var för sig när du bär båda.
+
 ### Fixat
 - **Texten i förloppsstaplarna syns i sin helhet i sidopanelen**, t.ex. `77.4K/100K` och `Not logged`, även på rader
   med pinne och på delmål. Ryms en mycket lång text ändå inte visas den när du håller musen över raden.

@@ -45,7 +45,7 @@ import net.runelite.client.game.ItemManager;
  * Det som lämnas in via en deposit box läggs till i bankcachen ({@link DepositBox}).
  * Runorna i rune pouchen ligger i varbits och räknas oavsett var pouchen finns.
  * Detsamma gäller plankorna i plank sacken ({@link PlankSack}).
- * Fish barrel, log basket, coal bag, gem bag och herb sack räknas efter "Check" ({@link CheckedStorages}).
+ * Fish barrel, log basket, coal bag, herb sack och gem-förvaringarna räknas efter "Check" ({@link CheckedStorages}).
  * Lastrummet på båten räknas bara medan spelaren är ombord ({@link CargoHold}).
  * Alla metoder körs på klienttråden.
  */

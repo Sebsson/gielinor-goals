@@ -12,7 +12,8 @@ account.
   - Skills: a level (virtual levels up to 126), an amount of XP, or XP gained from now
   - Items, counting your inventory, equipment, bank, seed vault, rune pouch, plank sack and, while you are aboard, your
     boat's cargo hold, optionally with variants such as charged and uncharged versions
-  - Items in your fish barrel, log basket, coal bag, gem bag and herb sack, after you use **Check** on them
+  - Items in your fish barrel, log basket, coal bag, herb sack and gem containers (gem bag, pouch, satchel, tote and
+    sack), after you use **Check** on them
   - Quests, achievement diaries (with progress such as `7/11 tasks`) and combat achievement tasks
   - Collection log: an item being in your log, even if you no longer own it, or a number of log slots
   - Total level, combat level and quest points
@@ -63,8 +64,8 @@ account.
 2. Click **Add from template...** and pick a plan, for example *Barrows gloves* or *Quest cape*, or click
    **Add goal...** for a single goal. Type in the field below to add a quick manual goal.
 3. Open your bank once so banked items are counted. The bank is remembered between sessions.
-   Use **Check** on your fish barrel, log basket, coal bag, gem bag or herb sack to count what is in it. Do this again
-   after you log in or gather with it open. Items you move in yourself with Fill or Use are counted right away.
+   Use **Check** on your fish barrel, log basket, coal bag, herb sack or gem container to count what is in it. Do this
+   again after you log in or gather with it open. Items you move in yourself with Fill or Use are counted right away.
 4. Right-click a goal (or click `...`) to add sub-goals, edit, link it under another goal or show it on the map.
 5. Click **Map** at the top of the panel to see how your goals connect.
 
@@ -120,7 +121,7 @@ license. Item, NPC and quest names are those of the game, © Jagex.
 
 - Items sent to the bank in other ways than a deposit box (an imp-in-a-box, a looting bag, collecting from the Grand
   Exchange to the bank) are counted the next time you open your bank.
-- The contents of a fish barrel, log basket, coal bag, gem bag or herb sack are only known when you use Check, and are
+- The contents of a fish barrel, log basket, coal bag, herb sack or gem container are only known when you use Check, and are
   forgotten when you empty it, die, log out or put it away. If in doubt they are not counted, so the number can be too
   low until you use Check again.
 - Your boat's cargo hold may only be counted once you have opened it since logging in.

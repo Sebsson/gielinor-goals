@@ -151,10 +151,12 @@ class StorageFills {
 	Map<StorageType, Map<Integer, Long>> takeMoved(Map<Integer, Long> lost, Map<Integer, Long> gained,
 		Map<Integer, Long> lostInTotal, Set<Integer> carried) {
 		Map<StorageType, Map<Integer, Long>> result = new EnumMap<>(StorageType.class);
+		// Flera förvaringar kan rymma samma gems; det som flyttats hamnar bara i en.
+		Map<Integer, Long> remaining = new HashMap<>(lost);
 		for (StorageType type : new ArrayList<>(waiting.keySet())) {
 			Map<Integer, Long> moved = new HashMap<>();
 			for (int itemId : type.getContentIds()) {
-				long quantity = Math.min(lost.getOrDefault(itemId, 0L), lostInTotal.getOrDefault(itemId, 0L));
+				long quantity = Math.min(remaining.getOrDefault(itemId, 0L), lostInTotal.getOrDefault(itemId, 0L));
 				if (quantity > 0) {
 					moved.put(itemId, quantity);
 				}
@@ -169,6 +171,7 @@ class StorageFills {
 				continue;
 			}
 			result.put(type, moved);
+			remaining.keySet().removeAll(moved.keySet());
 		}
 		return result;
 	}

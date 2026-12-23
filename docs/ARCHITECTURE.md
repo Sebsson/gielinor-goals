@@ -216,7 +216,7 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   uppdateras. Cachas aldrig.
 - **Plank sack** (`PlankSack`): ett antal per planksort i varbits, läses som rune pouchen (D23).
 - **Förvaringar efter Check** (`CheckedStorages`, typerna i `StorageType`, D22): svaret på Check läses ur chatten
-  (coal bag, gem bag, herb sack) eller textrutan `Objectbox` (fish barrel, log basket), som läses en gång vid
+  (coal bag, herb sack, gem-förvaringarna) eller textrutan `Objectbox` (fish barrel, log basket), som läses en gång vid
   nästa tick. Innehållet sparas aldrig. `CheckedStorages.addTo` gör slutsumman (D44): det som ökat i bank,
   seed vault eller lastrum, eller i inventory inom tre tick efter ett okänt klick, dras av från förvaringarna,
   så att inget räknas två gånger. Annan ökning i inventory är vanlig insamling. `StorageFills` avgör vad
@@ -224,6 +224,9 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   innehåll får +1 per fångstmeddelande med XP i insamlingsskillen (`StorageType.getGatheringSkill`), om
   föremålet inte dykt upp någon annanstans samma tick eller nästa. Vilka förvaringar som är kända följer med i
   `GameSnapshot.Items` och styr tipset om Check (`UiText.readHintsHtml`).
+  Gem-förvaringarna är tre typer (D50): `GEM_BAG`, `GEM_POUCH` (pouch, satchel, tote) och `GEM_SACK`. Svaret på Check
+  läses rad för rad och gäller först när alla sorter kommit. Okända meddelanden medan svaret väntas loggas med
+  `log.debug`.
 - Template-bygget (quest-kedjor m.m.) kan köras asynkront; resultatet sätts in på EDT.
 
 ## 4. Persistens
