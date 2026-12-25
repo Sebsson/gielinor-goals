@@ -264,13 +264,14 @@ public class GoalManager {
 	/**
 	 * Mål vars data lästes för första gången (t.ex. quests, diaries och combat achievements,
 	 * som bara läses när de bevakas, alltså först ticket efter att en template satts in) var
-	 * klara redan innan; de bockas av tyst med ungefärligt datum. Mål utan eget krav (räknare
-	 * och doneWhen) som blev klara samtidigt följer med tyst om alla krav som klarades i samma
-	 * utvärdering var sådana förstagångsläsningar, så att en insatt template inte ger en popup-flod.
+	 * klara redan innan; de bockas av tyst med ungefärligt datum. Ett räknarmål som blev klart
+	 * samtidigt annonseras bara om något av dess nyss klara delmål gör det. Övriga mål utan eget krav
+	 * (doneWhen) följer med tyst om alla krav som klarades i samma utvärdering var sådana
+	 * förstagångsläsningar, så att en insatt template inte ger en popup-flod.
 	 *
 	 * @return målen som ska annonseras
 	 */
-	private static List<Goal> withoutFirstReadings(List<Goal> completed, Map<String, GoalProgress> before,
+	private List<Goal> withoutFirstReadings(List<Goal> completed, Map<String, GoalProgress> before,
 		GameData data) {
 		List<Goal> announced = new ArrayList<>();
 		List<Goal> quiet = new ArrayList<>();
@@ -284,10 +285,15 @@ public class GoalManager {
 				quiet.add(goal);
 			}
 		}
-		if (announced.isEmpty() && !quiet.isEmpty()) {
-			quiet.addAll(withoutRequirement);
-		} else {
-			announced.addAll(withoutRequirement);
+		boolean allQuiet = announced.isEmpty() && !quiet.isEmpty();
+		// Delmål klaras före sina räknarmål, så de är redan fördelade.
+		for (Goal goal : withoutRequirement) {
+			List<Goal> children = tree.getChildren(goal);
+			boolean isQuiet = allQuiet;
+			if (goal.isAggregate() && !isDoneByOtherGoal(goal) && !Collections.disjoint(children, quiet)) {
+				isQuiet = Collections.disjoint(children, announced);
+			}
+			(isQuiet ? quiet : announced).add(goal);
 		}
 		markApprox(quiet);
 		// Samma ordning som utvärderingen gav.

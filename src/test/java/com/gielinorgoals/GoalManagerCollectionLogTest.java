@@ -144,4 +144,57 @@ public class GoalManagerCollectionLogTest
 			new CollectionLogSnapshot(logged, live, count, countLive));
 		manager.updateGameData(PROFILE, data);
 	}
+
+	@Test
+	public void lastItemAndItsPageAreAnnouncedTogether()
+	{
+		Goal page = pageOver(fang);
+		update(Map.of(FANG, false), Set.of(), -1, false);
+
+		update(Map.of(FANG, true), Set.of(FANG), -1, false);
+
+		assertEquals(List.of(fang, page), announced);
+	}
+
+	@Test
+	public void pageWhoseItemWasOnlyReadStaysQuietNextToAnAnnouncedGoal()
+	{
+		int other = FANG + 1;
+		Goal page = pageOver(fang);
+		manager.addGoal(null, "", null, new CollectionLogItemRequirement(other, "Magic fang"));
+		Goal live = manager.getTree().getRoots().get(1);
+		update(Map.of(FANG, false, other, false), Set.of(), -1, false);
+
+		update(Map.of(FANG, true, other, true), Set.of(other), -1, false);
+
+		assertTrue(page.isCompleted());
+		assertTrue(page.isCompletedAtApprox());
+		assertEquals(List.of(live), announced);
+	}
+
+	@Test
+	public void counterDoneByAnAnnouncedGoalIsAnnouncedDespiteAQuietSubGoal()
+	{
+		int other = FANG + 1;
+		Goal page = pageOver(fang);
+		page.setDoneWhen(List.of("clog:" + other));
+		manager.getTree().add(page.getId(), new Goal("Not done"));
+		manager.addGoal(null, "", null, new CollectionLogItemRequirement(other, "Magic fang"));
+		Goal live = manager.getTree().getRoots().get(1);
+		update(Map.of(FANG, false, other, false), Set.of(), -1, false);
+
+		update(Map.of(FANG, true, other, true), Set.of(other), -1, false);
+
+		assertEquals(List.of(live, page), announced);
+	}
+
+	private Goal pageOver(Goal item)
+	{
+		Goal page = new Goal("Collection log: Zulrah");
+		page.setAggregate(true);
+		manager.getTree().add(null, page);
+		manager.getTree().moveUp(null, page.getId());
+		manager.getTree().indent(null, item.getId());
+		return page;
+	}
 }
