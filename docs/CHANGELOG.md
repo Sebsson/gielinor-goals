@@ -9,11 +9,15 @@ för spelare.
 ### Nytt
 - **Gem sack, gem tote, gem satchel och gem pouch räknas.** Använd **Check** på dem, precis som på gem bag. En öppen
   påse räknar sedan de gems du bryter. Gem bag och en mindre påse räknas var för sig när du bär båda.
+- **Ett helt huvudmål firas tydligare.** Popupen är större, har dubbel guldram, rubriken *Main goal completed!* och
+  antalet klara delmål, t.ex. *23/23 sub-goals done*. Den visas tre sekunder längre och före väntande delmål. Ljudet
+  spelas en sekund senare, så att det inte krockar med spelets eget.
 
 ### Fixat
 - **Texten i förloppsstaplarna syns i sin helhet i sidopanelen**, t.ex. `77.4K/100K` och `Not logged`, även på rader
   med pinne och på delmål. Ryms en mycket lång text ändå inte visas den när du håller musen över raden.
   Hover-texten i Active visar därför nu också status för diaries, quests och combat achievements.
+- Ett räknarmål som blev klart för att dess delmål bara lästes in ger ingen popup, även om ett annat mål klaras samtidigt.
 
 ## 1.3.2 – 2026-12-22
 

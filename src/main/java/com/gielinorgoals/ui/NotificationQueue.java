@@ -32,7 +32,8 @@ import javax.inject.Singleton;
  * Kö för popup-notiser som visas en i taget. Fylls på från EDT och läses av overlayen
  * på klienttråden, därför synkroniserad. Tiden styrs helt av tidsstämplarna som
  * skickas in, så det finns inga trådar eller timers.
- * Blir kön för lång slås resten ihop till en enda "+N more"-notis.
+ * Rotmål går före väntande delmål, men avbryter inte notisen som visas.
+ * Blir kön för lång slås resten ihop till en enda "+N more"-notis, delmålen först.
  */
 @Singleton
 public class NotificationQueue {
@@ -40,30 +41,38 @@ public class NotificationQueue {
 	static final long FADE_IN_MS = 300;
 	static final long FADE_OUT_MS = 600;
 
-	private final Deque<PopupNotice> pending = new ArrayDeque<>();
+	// Rotmålen först, annars i den ordning de kom.
+	private final LinkedList<PopupNotice> pending = new LinkedList<>();
 	@Nullable
 	private PopupNotice current;
 
 	// Notiser som inte fick plats i kön och visas som en sammanslagen notis på slutet.
 	private int overflowCount;
 	private int overflowSound = PopupNotice.NO_SOUND;
+	// Om ljudet ovan är ett rotmåls.
 	private boolean overflowRoot;
 	private long overflowHoldMs;
 
 	public synchronized void offer(PopupNotice notice) {
-		if (pending.size() < MAX_PENDING) {
-			pending.add(notice);
+		int index = pending.size();
+		while (notice.isRoot() && index > 0 && !pending.get(index - 1).isRoot()) {
+			index--;
+		}
+		pending.add(index, notice);
+		if (pending.size() <= MAX_PENDING) {
 			return;
 		}
 
+		// Den sista är ett delmål så länge det finns något i kön.
+		PopupNotice moved = pending.removeLast();
 		overflowCount++;
-		overflowHoldMs = notice.getHoldMs();
+		overflowHoldMs = moved.getHoldMs();
 		// Ett rotmål i överflödet ger rotmålets ljud, annars det första ljudet som fanns.
-		if (notice.getSoundId() != PopupNotice.NO_SOUND
-			&& (overflowSound == PopupNotice.NO_SOUND || (notice.isRoot() && !overflowRoot))) {
-			overflowSound = notice.getSoundId();
+		if (moved.getSoundId() != PopupNotice.NO_SOUND
+			&& (overflowSound == PopupNotice.NO_SOUND || moved.isRoot())) {
+			overflowSound = moved.getSoundId();
+			overflowRoot = moved.isRoot();
 		}
-		overflowRoot |= notice.isRoot();
 	}
 
 	public synchronized void clear() {
@@ -115,7 +124,7 @@ public class NotificationQueue {
 	private PopupNotice mergedNotice() {
 		PopupNotice merged = new PopupNotice("Goals completed!",
 			"+" + overflowCount + (overflowCount == 1 ? " more goal completed" : " more goals completed"),
-			null, false, overflowRoot, overflowSound, overflowHoldMs);
+			null, false, overflowRoot, false, overflowSound, overflowHoldMs);
 		overflowCount = 0;
 		overflowSound = PopupNotice.NO_SOUND;
 		overflowRoot = false;

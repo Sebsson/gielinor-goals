@@ -3,6 +3,7 @@ package com.gielinorgoals.ui;
 import com.gielinorgoals.CompletionSound;
 import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.PopupLevel;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.tracking.InitialSync;
@@ -102,8 +103,9 @@ public class GoalCompletionNotifierTest
 		notifier.onAutoCompleted(tree, batch);
 
 		PopupNotice notice = queue.current(now);
-		assertEquals("Varrock Easy (+12 sub-goals)", notice.getName());
-		assertNull(notice.getDetail());
+		assertEquals("Varrock Easy", notice.getName());
+		// "Mine some iron" från setUp är inte klart: det verkliga antalet visas.
+		assertEquals("12/13 sub-goals done", notice.getDetail());
 		assertEquals(CompletionSound.FANFARE.getSoundId(), notice.getSoundId());
 		assertEquals(1, queue.size());
 	}
@@ -140,7 +142,7 @@ public class GoalCompletionNotifierTest
 
 		PopupNotice notice = queue.current(now);
 		assertEquals(PopupNotice.NO_SOUND, notice.getSoundId());
-		assertFalse(notice.takeSound());
+		assertFalse(notice.takeSound(now + PopupNotice.ROOT_SOUND_DELAY_MS));
 	}
 
 	@Test
@@ -150,7 +152,85 @@ public class GoalCompletionNotifierTest
 		notifier.onAutoCompleted(tree, List.of(diary));
 
 		PopupNotice notice = queue.current(now);
-		assertTrue(notice.takeSound());
-		assertFalse(notice.takeSound());
+		long due = now + PopupNotice.ROOT_SOUND_DELAY_MS;
+		assertTrue(notice.takeSound(due));
+		assertFalse(notice.takeSound(due));
+	}
+
+	@Test
+	public void lastSubGoalAndMainGoalInOneBatchGiveOneMainPopup()
+	{
+		Goal forestry = new Goal("Collection log: Forestry");
+		forestry.setAggregate(true);
+		tree.add(null, forestry);
+		Goal last = null;
+		for (int i = 1; i <= 23; i++)
+		{
+			last = new Goal("Item " + i);
+			last.setRequirement(new CollectionLogItemRequirement(i, "Item " + i));
+			tree.add(forestry.getId(), last);
+			last.markCompleted(true, now);
+		}
+		forestry.markCompleted(true, now);
+
+		notifier.onAutoCompleted(tree, List.of(last, forestry));
+
+		assertEquals(1, queue.size());
+		PopupNotice notice = queue.current(now);
+		assertEquals("Main goal completed!", notice.getTitle());
+		assertEquals("Collection log: Forestry", notice.getName());
+		assertEquals("23/23 sub-goals done", notice.getDetail());
+		assertEquals(CompletionSound.FANFARE.getSoundId(), notice.getSoundId());
+		assertEquals(forestry.getId(), notice.getGoalId());
+		assertTrue(notice.isLarge());
+		assertEquals(config.popupDuration() * 1000L + GoalCompletionNotifier.LARGE_EXTRA_MS, notice.getHoldMs());
+	}
+
+	@Test
+	public void mainGoalCountsOnlyDirectSubGoals()
+	{
+		Goal nested = new Goal("Nested");
+		tree.add(task.getId(), nested);
+		List.of(nested, task, diary).forEach(goal -> goal.markCompleted(true, now));
+
+		notifier.onAutoCompleted(tree, List.of(nested, task, diary));
+
+		assertEquals("1/1 sub-goals done", queue.current(now).getDetail());
+	}
+
+	@Test
+	public void rootWithoutSubGoalsKeepsTheNormalPopupWithRootSound()
+	{
+		Goal cape = new Goal("Fire cape");
+		tree.add(null, cape);
+		cape.markCompleted(true, now);
+
+		notifier.onAutoCompleted(tree, List.of(cape));
+
+		PopupNotice notice = queue.current(now);
+		assertEquals("Goal completed!", notice.getTitle());
+		assertNull(notice.getDetail());
+		assertFalse(notice.isLarge());
+		assertTrue(notice.isRoot());
+		assertEquals(CompletionSound.FANFARE.getSoundId(), notice.getSoundId());
+		assertEquals(config.popupDuration() * 1000L, notice.getHoldMs());
+	}
+
+	@Test
+	public void subGoalWithItsOwnSubGoalsKeepsTheNormalPopup()
+	{
+		Goal nested = new Goal("Nested");
+		tree.add(task.getId(), nested);
+		nested.markCompleted(true, now);
+		task.markCompleted(true, now);
+
+		notifier.onAutoCompleted(tree, List.of(nested, task));
+
+		PopupNotice notice = queue.current(now);
+		assertEquals("Goal completed!", notice.getTitle());
+		assertEquals("Mine some iron (+1 sub-goal)", notice.getName());
+		assertEquals("1/1 sub-goals done in Varrock Easy", notice.getDetail());
+		assertFalse(notice.isLarge());
+		assertEquals(config.popupDuration() * 1000L, notice.getHoldMs());
 	}
 }

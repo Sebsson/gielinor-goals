@@ -194,6 +194,7 @@ GoalManager (EDT): GoalEvaluator → GoalProgress per mål → spara → listene
   → onGoalsChanged: panel.rebuild(), kartfönstret, NextGoalOverlay-vyn, fästa mål (PinnedRows)
   → completionListener: GoalCompletionNotifier → NotificationQueue → GoalCompletedOverlay
       (ritas på klienttråden; ljud via clientThread.invokeLater(client::playSoundEffect))
+      Rotmål går först i kön och har ljudet en sekund senare; rotmål med delmål ritas större (D51)
 ```
 
 - **Klienttråden** läser all speldata. `AchievementTracker` läser bara bevakade mål, på nästa tick;

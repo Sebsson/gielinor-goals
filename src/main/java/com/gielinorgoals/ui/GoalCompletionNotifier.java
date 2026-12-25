@@ -31,6 +31,7 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.function.*;
 import javax.inject.*;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Gör om automatiskt klarade mål till popup-notiser: filtrerar bort delmål vars
@@ -38,8 +39,12 @@ import javax.inject.*;
  * Under första synken ({@link InitialSync}) är den tyst, så att mål som klarades
  * offline bara bockas av utan popup.
  */
+@Slf4j
 @Singleton
 public class GoalCompletionNotifier {
+	// Så mycket längre visas ett huvudmål med delmål (D51).
+	static final long LARGE_EXTRA_MS = 3000;
+
 	private final GielinorGoalsConfig config;
 	private final NotificationQueue queue;
 	private final BiConsumer<Requirement, Consumer<BufferedImage>> iconLoader;
@@ -75,20 +80,28 @@ public class GoalCompletionNotifier {
 		long holdMs = config.popupDuration() * 1000L;
 		boolean sound = config.soundEnabled();
 		for (CompletionFilter.Entry entry : CompletionFilter.filter(tree, completed, level == PopupLevel.ROOTS_ONLY)) {
-			queue.offer(toNotice(entry, holdMs, sound));
+			PopupNotice notice = toNotice(tree, entry, holdMs, sound);
+			queue.offer(notice);
+			log.debug("Queued popup for goal {} (root: {}, sound: {})", notice.getGoalId(), notice.isRoot(),
+				notice.getSoundId());
 		}
 	}
 
-	private PopupNotice toNotice(CompletionFilter.Entry entry, long holdMs, boolean sound) {
+	private PopupNotice toNotice(GoalTree tree, CompletionFilter.Entry entry, long holdMs, boolean sound) {
 		Goal goal = entry.getGoal();
 		String name = goal.getDisplayTitle();
-		if (entry.getHiddenDescendants() > 0) {
+		// Ett rotmål utan delmål är inget avklarat projekt och ser ut som vanligt.
+		boolean large = entry.isRoot() && !goal.getChildIds().isEmpty();
+		if (!large && entry.getHiddenDescendants() > 0) {
 			name += " (+" + entry.getHiddenDescendants()
 				+ (entry.getHiddenDescendants() == 1 ? " sub-goal)" : " sub-goals)");
 		}
 
 		String detail = null;
-		if (entry.getOpenParent() != null) {
+		if (large) {
+			// Samma räkning som panelens: direkta delmål. Med eget krav behöver inte alla vara klara.
+			detail = GoalEvaluator.aggregateProgress(tree, goal).getLabel() + " sub-goals done";
+		} else if (entry.getOpenParent() != null) {
 			detail = entry.getParentDone() + "/" + entry.getParentTotal() + " sub-goals done in "
 				+ entry.getOpenParent().getDisplayTitle();
 		}
@@ -99,8 +112,8 @@ public class GoalCompletionNotifier {
 		}
 
 		Requirement requirement = goal.getRequirement();
-		PopupNotice notice = new PopupNotice("Goal completed!", name, detail, requirement != null,
-			entry.isRoot(), soundId, holdMs);
+		PopupNotice notice = new PopupNotice(large ? "Main goal completed!" : "Goal completed!", name, detail,
+			requirement != null, entry.isRoot(), large, soundId, large ? holdMs + LARGE_EXTRA_MS : holdMs);
 		notice.setGoalId(goal.getId());
 		if (requirement != null) {
 			iconLoader.accept(requirement, notice::setIcon);

@@ -1,8 +1,10 @@
 package com.gielinorgoals.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class NotificationQueueTest
@@ -44,7 +46,7 @@ public class NotificationQueueTest
 	{
 		for (int i = 0; i < NotificationQueue.MAX_PENDING + 3; i++)
 		{
-			queue.offer(notice("Goal " + i, i == 6));
+			queue.offer(notice("Goal " + i, false));
 		}
 
 		long t = 0;
@@ -55,8 +57,7 @@ public class NotificationQueueTest
 		}
 		PopupNotice merged = queue.current(t);
 		assertEquals("+3 more goals completed", merged.getName());
-		// Ett rotmål fanns bland de sammanslagna, så rotljudet används.
-		assertEquals(2, merged.getSoundId());
+		assertEquals(1, merged.getSoundId());
 		assertNull(queue.current(t + TOTAL));
 	}
 
@@ -106,6 +107,97 @@ public class NotificationQueueTest
 
 	private static PopupNotice notice(String name, boolean root)
 	{
-		return new PopupNotice("Goal completed!", name, null, false, root, root ? 2 : 1, HOLD);
+		return new PopupNotice("Goal completed!", name, null, false, root, root, root ? 2 : 1, HOLD);
+	}
+
+	@Test
+	public void rootsGoBeforeWaitingSubGoalsInTheirOwnOrder()
+	{
+		queue.offer(notice("Shown", false));
+		queue.current(0);
+		queue.offer(notice("Sub 1", false));
+		queue.offer(notice("Root 1", true));
+		queue.offer(notice("Sub 2", false));
+		queue.offer(notice("Root 2", true));
+
+		// Den som visas avbryts inte.
+		assertEquals("Shown", queue.current(TOTAL - 1).getName());
+		assertShownInOrder(TOTAL, "Root 1", "Root 2", "Sub 1", "Sub 2");
+	}
+
+	@Test
+	public void rootPushesTheLastSubGoalToTheMergedNotice()
+	{
+		for (int i = 0; i < NotificationQueue.MAX_PENDING; i++)
+		{
+			queue.offer(notice("Goal " + i, false));
+		}
+		queue.offer(notice("Root", true));
+
+		assertShownInOrder(0, "Root", "Goal 0", "Goal 1", "Goal 2", "Goal 3", "+1 more goal completed");
+	}
+
+	@Test
+	public void rootIsMergedOnlyWhenTheQueueHoldsNothingButRoots()
+	{
+		queue.offer(notice("Sub", false));
+		for (int i = 0; i < NotificationQueue.MAX_PENDING; i++)
+		{
+			queue.offer(notice("Root " + i, true));
+		}
+		queue.offer(notice("Root 5", true));
+
+		assertShownInOrder(0, "Root 0", "Root 1", "Root 2", "Root 3", "Root 4");
+		PopupNotice merged = queue.current(TOTAL * NotificationQueue.MAX_PENDING);
+		assertEquals("+2 more goals completed", merged.getName());
+		// Rotmålets ljud vinner över delmålets, som hamnade där först.
+		assertEquals(2, merged.getSoundId());
+		assertTrue(merged.isRoot());
+		assertFalse(merged.isLarge());
+	}
+
+	@Test
+	public void subGoalSoundPlaysAtOnce()
+	{
+		queue.offer(notice("Sub", false));
+
+		assertTrue(queue.current(5000).takeSound(5000));
+	}
+
+	@Test
+	public void rootSoundWaitsAndPlaysOnce()
+	{
+		queue.offer(notice("Root", true));
+		PopupNotice notice = queue.current(5000);
+		long due = 5000 + PopupNotice.ROOT_SOUND_DELAY_MS;
+
+		assertFalse(notice.takeSound(5000));
+		assertFalse(notice.takeSound(due - 1));
+		assertTrue(notice.takeSound(due + 10));
+		assertFalse(notice.takeSound(due + 20));
+	}
+
+	@Test
+	public void hoveringNeitherStopsNorRepeatsTheRootSound()
+	{
+		queue.offer(notice("Root", true));
+		int played = 0;
+		for (long now = 0; now < TOTAL * 3; now += 20)
+		{
+			if (queue.current(now, true).takeSound(now))
+			{
+				assertEquals(PopupNotice.ROOT_SOUND_DELAY_MS, now);
+				played++;
+			}
+		}
+		assertEquals(1, played);
+	}
+
+	private void assertShownInOrder(long start, String... names)
+	{
+		for (int i = 0; i < names.length; i++)
+		{
+			assertEquals(names[i], queue.current(start + i * TOTAL).getName());
+		}
 	}
 }

@@ -36,6 +36,8 @@ import lombok.*;
 @RequiredArgsConstructor
 public class PopupNotice {
 	public static final int NO_SOUND = -1;
+	// Huvudmålets ljud väntar så länge, så att det inte krockar med spelets eget ljud.
+	static final long ROOT_SOUND_DELAY_MS = 1000;
 
 	private final String title;
 	private final String name;
@@ -45,6 +47,8 @@ public class PopupNotice {
 	// Om notisen har en ikon (som kanske inte har laddats än), så att platsen reserveras.
 	private final boolean hasIcon;
 	private final boolean root;
+	// Ett huvudmål med delmål: större ruta och kraftigare ram (D51).
+	private final boolean large;
 	private final int soundId;
 	private final long holdMs;
 
@@ -60,6 +64,8 @@ public class PopupNotice {
 	// Sätts av kön när notisen börjar visas; bara läst/skriven under köns lås eller på klienttråden.
 	private long shownAt = -1;
 	private boolean soundPending;
+	// Egen tidsstämpel, eftersom hold() flyttar shownAt.
+	private long soundAt;
 
 	// Storlek räknas ut av overlayen vid första framen och sparas här.
 	int width = -1;
@@ -78,14 +84,15 @@ public class PopupNotice {
 	void markShown(long now) {
 		shownAt = now;
 		soundPending = soundId != NO_SOUND;
+		soundAt = now + (root ? ROOT_SOUND_DELAY_MS : 0);
 	}
 
 	/**
-	 * @return true första gången efter att notisen börjat visas, om den har ett ljud
+	 * @return true en enda gång, när det är dags att spela notisens ljud
 	 */
-	boolean takeSound() {
-		boolean pending = soundPending;
-		soundPending = false;
-		return pending;
+	boolean takeSound(long now) {
+		boolean due = soundPending && now >= soundAt;
+		soundPending &= !due;
+		return due;
 	}
 }

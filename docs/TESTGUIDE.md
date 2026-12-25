@@ -56,7 +56,7 @@ aldrig automatiskt.
 
 - [ ] Klara ett **delmål** (t.ex. ett skill-mål en nivå över din) → popup högst upp i mitten och
       **Sub-goal sound** spelas.
-- [ ] Klara ett **rotmål** → **Main goal sound**.
+- [ ] Klara ett **rotmål** → **Main goal sound**. Har det delmål ser popupen annorlunda ut, se §26.
 - [ ] Håll musen över popupen → den stannar kvar.
 - [ ] Klara ett mål och dess förälder samtidigt (förälder med ett enda delmål) → bara **en** popup, förälderns.
 - [ ] **Mark as done** för hand → ingen popup.
@@ -713,6 +713,43 @@ pouch, satchel och tote) och håll musen över målet för att se antalet.
 | Check, tom | `The gem bag is empty.` (även för de andra) |
 | Gem rocks | `You just mined a piece of Jade!` / `You just mined an Opal!` |
 | Check, silklined herb sack | `You look in your silklined herb sack and see:` |
+
+---
+
+## 26. Popup för ett helt huvudmål (issue #30)
+
+**Snabbt sätt att få popupen**
+1. Välj två billiga föremål som du **inte** har någonstans, t.ex. ett bucket och ett jug från en general store. Öppna
+   banken en gång efter inloggning och vänta minst tio sekunder.
+2. **Add goal...** → skapa målet *Popup test* utan krav och kryssa i **Show as counter**. Utan krysset bockas det aldrig
+   av automatiskt.
+3. **⋮ › Add sub-goal** två gånger: ett **Item**-mål för varje föremål, antal 1.
+4. Skaffa det första föremålet → delmålspopupen. Skaffa det andra → huvudmålets popup.
+5. **Igen:** släpp båda föremålen på marken och bocka av delmålen med **Mark as not done** (huvudmålet öppnas då också).
+   Plocka upp dem ett i taget.
+
+**Popupen**
+- [ ] Första föremålet: samma popup som förut, *Goal completed!* och *1/2 sub-goals done in Popup test*, med **Sub-goal
+      sound** direkt.
+- [ ] Andra föremålet: **en enda** popup, *Main goal completed!*, *Popup test* och *2/2 sub-goals done*. Den är större, har
+      dubbel guldram och visas tre sekunder längre än **Popup duration**.
+- [ ] **Main goal sound** spelas ungefär en sekund efter att popupen dyker upp. **Sub-goal sound** spelas inte.
+- [ ] Håll musen över popupen direkt när den kommer → den stannar, och ljudet spelas ändå, en gång.
+- [ ] Ett rotmål **utan** delmål → den vanliga lilla popupen, men med **Main goal sound** efter en sekund.
+- [ ] Klara två delmål i olika mål och ett huvudmål nästan samtidigt (plocka upp fort) → den som visas får visas klart,
+      sedan kommer huvudmålet före övriga delmål.
+- [ ] **Popup: Only main goals** → bara huvudmålets popup. **Play sound** av → popup utan ljud.
+- [ ] **Helst också:** ett riktigt sista föremål på en collection log-sida, eftersom spelets eget ljud spelas då.
+
+**Om ljudet inte hörs:** vänta några minuter eller stäng klienten, öppna `%USERPROFILE%\.runelite\logs\client.log` och sök på
+`Queued popup` och `Played sound`:
+- `sound: -1` – **Play sound** var av. `sound: 2930` är Fanfare, `sound: 4218` är Trophy ding.
+- `Played sound 2930 … (sound effect volume: 0)` – ljudeffekter är avstängda i spelet.
+- `Played sound 2930 …` med volym över 0 – pluginet spelade ljudet. Skriv vad du hörde, och vad spelet själv spelade.
+- `Queued popup` utan `Played sound` – ett fel i pluginet. Skicka raderna.
+
+**Vad som inte ska hända**
+- Två popuper för samma sista delmål, ett blinkande fönster, eller en ändrad delmålspopup.
 
 ---
 

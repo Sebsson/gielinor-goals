@@ -13,12 +13,14 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Datum:** 2026-11-20
 - **Varför:** Spelets popup kan inte styras utan att röra interface-widgets, och vi behöver kö, hover-paus och egen text. Spelets ljud följer spelarens volyminställning.
 - **Konsekvens:** Config `popupLevel` (All goals / Only main goals / Off), `popupDuration`, `soundEnabled`, `goalSound`, `rootGoalSound`. Popupen stannar kvar medan musen är över den.
+- Utseende och ljud för huvudmål är ändrade i D51.
 
 ### D2. Popup bara för nya, automatiska avbockningar
 - **Beslut:** Ett delmål som klaras i samma batch som en förfader ger ingen egen popup. Ingen popup under första synken (`InitialSync`), vid profilbyte eller vid manuell avbockning.
 - **Datum:** 2026-11-20
 - **Varför:** Undvika popup-storm vid inloggning och dubbla notiser för samma framsteg.
 - **Konsekvens:** Mål som klaras under första synken får ≈-datum (`completedAtApprox`).
+- Hur huvudmålets popup ser ut och när ett räknarmål är tyst: se D51.
 
 ### D3. Completed är en logg, inte en flytt
 - **Beslut:** Klara mål ligger kvar nedtonade i trädet. Fliken Completed är en logg över avbockningar. Mål som upptäcks redan klara får ≈-datum. `createdAt` och "tog X dagar" visas och kan stängas av (`showTimeToComplete`).
@@ -433,3 +435,17 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Gems från stöld, kistor och marken räknas inte i en öppen påse, eftersom de inte ger Mining-XP.
   - En delvis tömning (`Left in bag: …`) gör innehållet okänt, som för gem bag.
   - Inget sparas mellan inloggningar (D22.7), så sparformatet är oförändrat.
+
+### D51. Tydligare popup och ljud för ett helt huvudmål (issue #30)
+- **Beslut:** Kompletterar D1 och D2.
+  1. **En enda popup** när ett huvudmål (rotmål) med delmål blir klart, även när sista delmålet klaras samtidigt. Den har rubriken *"Main goal completed!"* i dubbel storlek, dubbel guldram, detaljraden *"23/23 sub-goals done"* och visas 3 sekunder längre än `popupDuration`. "(+N sub-goals)" skrivs inte ut för den.
+  2. **Räkningen är panelens:** direkta delmål (`GoalEvaluator.aggregateProgress`). Ett huvudmål med eget krav kan bli klart före sina delmål; då visas det verkliga antalet, t.ex. *"12/14 sub-goals done"*.
+  3. **Ett rotmål utan delmål** behåller den vanliga popupen, rubriken och visningstiden, men har huvudmålets ljud. Det är inget avklarat projekt. Fördröjningen i punkt 5 och platsen i kön i punkt 4 gäller också det.
+  4. **Kön:** rotmål går före väntande delmål, i den ordning de kom, men avbryter inte notisen som visas. Är kön full flyttas det sista delmålet till "+N more". Ett rotmål hamnar där bara när kön är full av rotmål.
+  5. **Ljudet** för rotmål spelas en sekund efter att popupen börjat visas, delmålens direkt. Tiden är en egen tidsstämpel i `PopupNotice`, så musen över popupen varken stoppar eller upprepar ljudet.
+  6. **Loggning** med `log.debug`: när notisen läggs i kön (mål-id, rot, ljud-id) och när ljudet spelas (ljud-id, mål-id och spelets volym för ljudeffekter).
+  7. **Räknarmål och tysta delmål:** ett räknarmål som blev klart annonseras bara om något av dess nyss klara delmål gör det. Tidigare räckte det att ett helt annat mål klarades i samma tick. Har det blivit klart via `doneWhen` gäller den gamla regeln.
+- **Datum:** 2026-12-25
+- **Varför:** Popupen för *Collection log: Forestry* (23/23) såg ut som en delmålspopup, och produktägaren uppfattade att huvudmålets ljud uteblev. Två popuper efter varandra hade varit fler avbrott för samma händelse.
+- **Belägg:** Enligt koden begärdes huvudmålets ljud (Fanfare, 2930) en gång i det fallet, om inställningarna var standard. Varför det inte hördes är **inte fastställt**. Att spelets eget ljud dolde det är ett antagande. Loggraderna i punkt 6 finns för att kunna avgöra det.
+- **Konsekvens:** Inga nya inställningar. Delmålspopuper är oförändrade. Ett väntande delmål kan visas efter sitt huvudmål och då med antalet från när det klarades.

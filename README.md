@@ -80,7 +80,7 @@ For diary goals, open that diary's journal in game and each task is added as a s
 | Show next goals overlay | On | Show your next goals in the game view |
 | Goals in overlay | 3 | How many upcoming goals the overlay shows (1–10) |
 | Popup | All goals | Which automatically completed goals show a popup: all, only main goals, or none |
-| Popup duration | 4 s | How long each popup stays on screen (2–10 s) |
+| Popup duration | 4 s | How long each popup stays on screen (2–10 s). Main goals with sub-goals stay 3 s longer |
 | Play sound | On | Play a game sound with each popup, at the in-game sound effect volume |
 | Sub-goal sound / Main goal sound | Trophy ding / Fanfare | The sounds for sub-goals and top-level goals |
 | Show time to complete | On | Show how many days each goal took, when both dates are known |

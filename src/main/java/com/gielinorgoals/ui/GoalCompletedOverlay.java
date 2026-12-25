@@ -29,6 +29,7 @@ import java.awt.image.BufferedImage;
 import javax.annotation.Nullable;
 import javax.inject.*;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.Point;
 import net.runelite.client.callback.ClientThread;
@@ -40,6 +41,7 @@ import net.runelite.client.ui.overlay.*;
  * {@link NotificationQueue}; här räknas bara storleken ut vid första framen och
  * sedan ritas samma sak varje frame med en genomskinlighet som styrs av tiden.
  */
+@Slf4j
 @Singleton
 public class GoalCompletedOverlay extends Overlay {
 	private static final int PADDING_X = 12;
@@ -48,6 +50,9 @@ public class GoalCompletedOverlay extends Overlay {
 	private static final int ICON_GAP = 10;
 	private static final int LINE_GAP = 2;
 	private static final int MIN_WIDTH = 180;
+	// Huvudmål med delmål: dubbelt så stor rubrik och extra plats för den kraftigare ramen.
+	private static final int LARGE_EXTRA_PADDING = 6;
+	private static final Font LARGE_TITLE_FONT = FontManager.getRunescapeBoldFont().deriveFont(32f);
 
 	// OSRS-aktiga färger: mörkbrun bakgrund, guldkant och guldtitel.
 	private static final Color BACKGROUND = new Color(28, 22, 15, 215);
@@ -90,13 +95,21 @@ public class GoalCompletedOverlay extends Overlay {
 			return null;
 		}
 
-		if (notice.takeSound()) {
-			// Ljudet spelas en gång, när notisen börjar visas.
+		if (notice.takeSound(now)) {
 			int soundId = notice.getSoundId();
-			clientThread.invokeLater(() -> client.playSoundEffect(soundId));
+			String goalId = notice.getGoalId();
+			clientThread.invokeLater(() -> {
+				client.playSoundEffect(soundId);
+				// Volymen visar om ljudet kunde höras; 0 är avstängt i spelet.
+				log.debug("Played sound {} for goal {} (sound effect volume: {})", soundId, goalId,
+					client.getPreferences().getSoundEffectVolume());
+			});
 		}
+		return draw(graphics, notice, NotificationQueue.alpha(notice, now));
+	}
 
-		Font titleFont = FontManager.getRunescapeBoldFont();
+	static Dimension draw(Graphics2D graphics, PopupNotice notice, float alpha) {
+		Font titleFont = notice.isLarge() ? LARGE_TITLE_FONT : FontManager.getRunescapeBoldFont();
 		Font textFont = FontManager.getRunescapeFont();
 		FontMetrics titleMetrics = graphics.getFontMetrics(titleFont);
 		FontMetrics textMetrics = graphics.getFontMetrics(textFont);
@@ -104,7 +117,6 @@ public class GoalCompletedOverlay extends Overlay {
 			layout(notice, titleMetrics, textMetrics);
 		}
 
-		float alpha = NotificationQueue.alpha(notice, now);
 		Composite oldComposite = graphics.getComposite();
 		Stroke oldStroke = graphics.getStroke();
 		Object oldAntialias = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
@@ -120,20 +132,25 @@ public class GoalCompletedOverlay extends Overlay {
 		graphics.drawRoundRect(0, 0, width - 1, height - 1, 8, 8);
 		graphics.setColor(BORDER);
 		graphics.drawRoundRect(2, 2, width - 5, height - 5, 6, 6);
+		if (notice.isLarge()) {
+			// Dubbel guldram.
+			graphics.drawRoundRect(6, 6, width - 13, height - 13, 4, 4);
+		}
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAntialias);
 
-		int textX = PADDING_X;
+		int extra = notice.isLarge() ? LARGE_EXTRA_PADDING : 0;
+		int textX = PADDING_X + extra;
 		if (notice.isHasIcon()) {
 			BufferedImage icon = notice.getIcon();
 			if (icon != null) {
-				int iconX = PADDING_X + (ICON_BOX - icon.getWidth()) / 2;
+				int iconX = textX + (ICON_BOX - icon.getWidth()) / 2;
 				int iconY = (height - icon.getHeight()) / 2;
 				graphics.drawImage(icon, iconX, iconY, null);
 			}
 			textX += ICON_BOX + ICON_GAP;
 		}
 
-		int y = PADDING_Y + titleMetrics.getAscent();
+		int y = PADDING_Y + extra + titleMetrics.getAscent();
 		drawShadowed(graphics, titleFont, TITLE, notice.getTitle(), textX, y);
 		y += titleMetrics.getDescent() + LINE_GAP + textMetrics.getAscent();
 		drawShadowed(graphics, textFont, NAME, notice.getName(), textX, y);
@@ -165,8 +182,9 @@ public class GoalCompletedOverlay extends Overlay {
 		}
 
 		int iconWidth = notice.isHasIcon() ? ICON_BOX + ICON_GAP : 0;
-		notice.width = Math.max(MIN_WIDTH, PADDING_X * 2 + iconWidth + textWidth);
-		notice.height = PADDING_Y * 2 + Math.max(textHeight, notice.isHasIcon() ? ICON_BOX : 0);
+		int extra = notice.isLarge() ? LARGE_EXTRA_PADDING * 2 : 0;
+		notice.width = Math.max(MIN_WIDTH, PADDING_X * 2 + extra + iconWidth + textWidth);
+		notice.height = PADDING_Y * 2 + extra + Math.max(textHeight, notice.isHasIcon() ? ICON_BOX : 0);
 	}
 
 	private static void drawShadowed(Graphics2D graphics, Font font, Color color, String text, int x, int y) {
