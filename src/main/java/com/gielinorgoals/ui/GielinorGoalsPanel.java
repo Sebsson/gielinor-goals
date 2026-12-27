@@ -66,9 +66,6 @@ public class GielinorGoalsPanel extends PluginPanel {
 	@Setter
 	private Runnable openMap = () -> {
 	};
-	@Setter
-	private Runnable openJournal = () -> {
-	};
 	// Vad listan senast byggdes för. Är det oförändrat har bara spelläget ändrats (t.ex. XP),
 	// och då uppdateras raderna i stället för att byggas om.
 	@Nullable
@@ -122,8 +119,7 @@ public class GielinorGoalsPanel extends PluginPanel {
 		activeContent.add(buildActiveControls(), BorderLayout.NORTH);
 		activeContent.add(buildList(), BorderLayout.CENTER);
 		readyTab = new ReadyTab(goalManager, readyGoals, services, services.getIcons()::apply, this::showInTree);
-		completedTab = new CompletedTab(goalManager, config, services, this::showInTree,
-			() -> openJournal.run());
+		completedTab = new CompletedTab(goalManager, config, services, this::showInTree);
 
 		JPanel display = new JPanel(new BorderLayout());
 		display.setOpaque(false);

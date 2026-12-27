@@ -270,6 +270,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Nya uppgifter på en rad måste in i `ReadyRow.Model` (eller `update()`), annars visas de inte.
 
 ### D36. Äventyrsdagboken: mål och milstolpar (issue #13)
+- **Ersatt av D52:** dagboken är borttagen.
 - **Beslut:**
   1. Dagboken heter **Adventure journal** och öppnas med knappen **Journal** i Completed-fliken, i ett eget fönster. Texten är berättande i jagform på engelska, ur färdiga mallar.
   2. Den tar med klara mål och kontots milstolpar även utan mål: quests och miniquests, diaries, combat achievement-nivåer, skillnivåerna 50, 60, 70, 80, 90 och 99 samt nya loggföremål. Recipe for Disasters delar räknas inte.
@@ -280,12 +281,14 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Milstolpar sparas för sig och målen läses ur trädet, så de paras ihop när texten byggs. Bara det egna kontot, och inget skickas ut.
 
 ### D37. Milstolpar som pluginet missat berättas utan dag
+- **Ersatt av D52:** dagboken är borttagen.
 - **Beslut:** Senast kända läge sparas per profil. Det som skiljer vid inloggningen (mobilen, pluginet avstängt, synkfönstret) blir en milstolpe märkt som upptäckt. Första läsningen av en profil, eller av något utan känt läge, berättar inget. Ett loggföremål upptäcks bara om det var känt som saknat.
 - **Datum:** 2026-12-20
 - **Varför:** Spel på mobilen ska synas, men ett datum får aldrig hittas på (D3), och okänt är inte samma sak som ej klart (D24).
 - **Konsekvens:** Det som nås under de första 10 sekunderna efter inloggning eller världsbyte blir också upptäckt. Har flera skillnivåer passerats berättas bara den högsta. Ett nytt quest som RuneLite inte kände till förrän efter att det klarats berättas inte.
 
 ### D38. Riktning, inte antal, skiljer en lång frånvaro från en felaktig läsning
+- **Ersatt av D52:** dagboken är borttagen.
 - **Beslut:**
   1. Vid inloggningen finns ingen gräns för antalet. Data som inte har kommit läses som "ej klart", och ett känt klart läge går aldrig tillbaka. Därför kan en för tidig läsning inte ge påhittade milstolpar på ett känt konto.
   2. Inget läses förrän profilen varit densamma i 17 tick och Hitpoints-XP har kommit.
@@ -295,6 +298,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Många händelser på en gång sammanfattas i texten med antal.
 
 ### D39. Tillfälliga stats skriver aldrig över läget
+- **Ersatt av D52:** dagboken är borttagen.
 - **Beslut:** Stats läses inte i Last Man Standing (`BR_INGAME`). Dessutom förkastas en läsning där någon skill ligger under den kända nivån, sjunker, eller ökar mer än 250 000 XP på en gång. Då gäller det alla skills tills värdena är rimliga igen.
   Ligger någon skill under den kända nivån vid **tre inloggningar i rad**, med minst en timme mellan dem, är det den kända nivån som är fel. Då rättas alla nivåer tyst, och skillmilstolpar som kontot bevisligen inte nått tas bort.
 - **Datum:** 2026-12-20
@@ -304,6 +308,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Att klientens XP ändras i dessa lägen är inte bekräftat (TESTGUIDE §18).
 
 ### D40. Dagboken har en egen fil och version
+- **Ersatt av D52:** dagboken är borttagen.
 - **Beslut:** Nyckeln `adventureJournal` per RS-profil med egen `version` (1). Milstolpar och känt läge sparas tillsammans. Varje milstolpe sparas en gång, högst 3 000. En trasig fil säkerhetskopieras och läsbara milstolpar behålls, men läget börjar om. En nyare fil skrivs aldrig över.
 - **Datum:** 2026-12-20
 - **Varför:** Målfilens schemaversion behöver inte höjas, och en äldre pluginversion rör inte nyckeln.
@@ -316,6 +321,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Popupen kommer som förut. Mål som redan klarats så behåller sitt gamla datum.
 
 ### D42. Dagbokens text väljs ur datum och händelse
+- **Ersatt av D52:** dagboken är borttagen.
 - **Beslut:**
   1. Varje mening väljer mall ur datumet, meningstypen och sin första händelse. Ingen slump, och valet sparas inte.
   2. Högst tre namn per sort, sedan "and 4 more". Upptäckta milstolpar har en egen mening, "While I was away from these pages, I …", och skrivs med antal när de är fler än sex.
@@ -326,6 +332,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Ändras antalet mallar eller deras ordning får gamla dagar ny text; ett test låser en av dem. Byter man tidszon kan händelser nära midnatt byta dag, precis som i Completed.
 
 ### D43. Dagboksfönstret visar en månad i taget
+- **Ersatt av D52:** dagboken är borttagen.
 - **Beslut:** Nyaste dagen först, med en månad i taget. Vald månad, läsposition och utfällda listor behålls när något nytt händer, men nollställs vid profilbyte. Står man högst upp i den nyaste månaden följer fönstret med till en ny månad, och när det öppnas visas alltid det nyaste. All text från mål och milstolpar visas i textfält som inte kan tolka HTML.
 - **Datum:** 2026-12-20
 - **Varför:** Ett fullt konto har flera års dagar. Måltitlar kan komma från importerade templates.
@@ -449,3 +456,16 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Varför:** Popupen för *Collection log: Forestry* (23/23) såg ut som en delmålspopup, och produktägaren uppfattade att huvudmålets ljud uteblev. Två popuper efter varandra hade varit fler avbrott för samma händelse.
 - **Belägg:** Enligt koden begärdes huvudmålets ljud (Fanfare, 2930) en gång i det fallet, om inställningarna var standard. Varför det inte hördes är **inte fastställt**. Att spelets eget ljud dolde det är ett antagande. Loggraderna i punkt 6 finns för att kunna avgöra det.
 - **Konsekvens:** Inga nya inställningar. Delmålspopuper är oförändrade. Ett väntande delmål kan visas efter sitt huvudmål och då med antalet från när det klarades.
+
+### D52. Äventyrsdagboken är borttagen (issue #31)
+- **Beslut:** Ersätter D36–D40, D42 och D43. D41 gäller fortfarande.
+  1. Dagboken tas bort helt: fönstret, knappen **Journal** i Completed-fliken, texterna och insamlingen av milstolpar.
+  2. Det som redan sparats ligger kvar. Nycklarna `adventureJournal` och `adventureJournalCorruptBackup` läses, skrivs och raderas inte, och namnen används inte till något annat.
+  3. Målfilens schemaversion ändras inte, eftersom dagboken hade en egen fil (D40).
+- **Datum:** 2026-12-27
+- **Varför:** Dagboken används lite och kostade ungefär 15 000 tokens av de 200 000 som Plugin Hub tillåter (D49). Utrymmet behövs till nya funktioner.
+- **Konsekvens:**
+  - Koden finns i taggen `v1.3.2`. Ett eventuellt återinförande följs i issue #31.
+  - Medan dagboken är borta samlas inget in. Återinförs den jämförs kontot med det senast sparade läget, och det som hänt däremellan berättas som upptäckt, utan dag (D37).
+  - Den dolda config-posten `journalWindowBounds` är borttagen. Ett sparat värde ligger kvar oanvänt.
+  - Inläsningen av uppgifter ur spelets achievement diaries (`DiaryJournal`) är en annan funktion och är oförändrad.

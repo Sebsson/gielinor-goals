@@ -13,6 +13,11 @@ för spelare.
   antalet klara delmål, t.ex. *23/23 sub-goals done*. Den visas tre sekunder längre och före väntande delmål. Ljudet
   spelas en sekund senare, så att det inte krockar med spelets eget.
 
+### Borttaget
+- **Adventure journal är borttagen**, tillsammans med knappen **Journal** i Completed-fliken. Den användes lite och tog
+  plats som behövs till annat. Dina mål och deras datum påverkas inte. Det dagboken redan har sparat ligger kvar,
+  om den skulle komma tillbaka, men inget nytt samlas in.
+
 ### Fixat
 - **Texten i förloppsstaplarna syns i sin helhet i sidopanelen**, t.ex. `77.4K/100K` och `Not logged`, även på rader
   med pinne och på delmål. Ryms en mycket lång text ändå inte visas den när du håller musen över raden.

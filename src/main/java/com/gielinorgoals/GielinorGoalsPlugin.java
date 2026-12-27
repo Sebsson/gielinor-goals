@@ -24,7 +24,6 @@
  */
 package com.gielinorgoals;
 
-import com.gielinorgoals.journal.*;
 import com.gielinorgoals.model.*;
 import com.gielinorgoals.template.*;
 import com.gielinorgoals.tracking.*;
@@ -87,13 +86,6 @@ public class GielinorGoalsPlugin extends Plugin {
 	@Inject
 	private CollectionLogTracker collectionLogTracker;
 
-	// Kontots milstolpar till äventyrsdagboken, även utan mål.
-	@Inject
-	private MilestoneTracker milestoneTracker;
-
-	@Inject
-	private CollectionLogCatalog collectionLogCatalog;
-
 	@Inject
 	private Client client;
 
@@ -154,10 +146,6 @@ public class GielinorGoalsPlugin extends Plugin {
 	private NavigationButton navigationButton;
 	// Skapas första gången kartan öppnas. EDT.
 	private GoalMapWindow mapWindow;
-	// Skapas första gången dagboken öppnas. EDT.
-	private JournalWindow journalWindow;
-	// Senaste kopian av milstolparna från klienttråden. EDT.
-	private JournalView journalView;
 	private BufferedImage pluginIcon;
 
 	// Senaste data från varje tracker; används bara på klienttråden.
@@ -170,8 +158,6 @@ public class GielinorGoalsPlugin extends Plugin {
 	protected void startUp() throws Exception {
 		panel = injector.getInstance(GielinorGoalsPanel.class);
 		panel.setOpenMap(this::openMap);
-		panel.setOpenJournal(this::openJournal);
-		milestoneTracker.setListener(view -> SwingUtilities.invokeLater(() -> onJournalChanged(view)));
 		injector.getInstance(DialogServices.class).setMapOpener(this::showOnMap);
 		goalManager.setListener(this::onGoalsChanged);
 		goalManager.setCompletionListener(this::announceCompleted);
@@ -196,7 +182,6 @@ public class GielinorGoalsPlugin extends Plugin {
 			itemTracker.reset(loggedIn);
 			achievementTracker.reset();
 			collectionLogTracker.reset();
-			milestoneTracker.onStartUp(loggedIn);
 		});
 
 		BufferedImage icon = ImageUtil.loadImageResource(GielinorGoalsPlugin.class, "panel_icon.png");
@@ -224,12 +209,6 @@ public class GielinorGoalsPlugin extends Plugin {
 		if (mapWindow != null) {
 			mapWindow.close();
 			mapWindow = null;
-		}
-		milestoneTracker.setListener(view -> {
-		});
-		if (journalWindow != null) {
-			journalWindow.close();
-			journalWindow = null;
 		}
 		injector.getInstance(DialogServices.class).setMapOpener(id -> {
 		});
@@ -265,7 +244,6 @@ public class GielinorGoalsPlugin extends Plugin {
 	public void onStatChanged(StatChanged event) {
 		skillTracker.onStatChanged(event.getSkill(), event.getXp());
 		itemTracker.onStatChanged(event.getSkill(), event.getXp());
-		milestoneTracker.onStatChanged();
 	}
 
 	@Subscribe
@@ -287,7 +265,6 @@ public class GielinorGoalsPlugin extends Plugin {
 		itemTracker.onGameStateChanged(event.getGameState());
 		achievementTracker.onGameStateChanged(event.getGameState());
 		collectionLogTracker.onGameStateChanged(event.getGameState());
-		milestoneTracker.onGameStateChanged(event.getGameState());
 
 		// Första synken efter inloggning, världsbyte och återanslutning ska bara bocka av tyst.
 		// En regionladdning (LOADING → LOGGED_IN) startar inget nytt fönster.
@@ -412,7 +389,6 @@ public class GielinorGoalsPlugin extends Plugin {
 		// Kommer mycket ofta; trackern läser först vid nästa tick.
 		achievementTracker.onVarChanged();
 		itemTracker.onVarbitChanged(event.getVarbitId());
-		milestoneTracker.onVarbitChanged(event.getVarbitId());
 		// Varbit-event bär också varpens id men med varbitens värde.
 		if (event.getVarbitId() == -1) {
 			collectionLogTracker.onVarpChanged(event.getVarpId(), event.getValue());
@@ -446,7 +422,6 @@ public class GielinorGoalsPlugin extends Plugin {
 		GameSnapshot.Items items = itemTracker.onGameTick(profile);
 		AchievementTracker.Achievements achievements = achievementTracker.onGameTick();
 		CollectionLogSnapshot collectionLog = collectionLogTracker.onGameTick(profile);
-		milestoneTracker.onGameTick(profile, collectionLog);
 		if (xp == null && items == null && achievements == null && collectionLog == null) {
 			return;
 		}
@@ -476,9 +451,6 @@ public class GielinorGoalsPlugin extends Plugin {
 		}
 		if (mapWindow != null) {
 			mapWindow.refresh();
-		}
-		if (journalWindow != null) {
-			journalWindow.refresh();
 		}
 		achievementTracker.setWatched(WatchedAchievements.from(goalManager.getTree(),
 			questId -> QuestReadiness.prerequisites(questRequirements, questId)));
@@ -574,33 +546,6 @@ public class GielinorGoalsPlugin extends Plugin {
 				injector.getInstance(DialogServices.class), pluginIcon);
 		}
 		return mapWindow;
-	}
-
-	// Knappen "Journal" i Completed-fliken. EDT.
-	private void openJournal() {
-		if (journalWindow == null) {
-			journalWindow = new JournalWindow(goalManager, () -> journalView, new JournalDays.Names() {
-				@Override
-				public String quest(int questId) {
-					Quest quest = AchievementTracker.questsById().get(questId);
-					return quest == null ? null : quest.getName();
-				}
-
-				@Override
-				public int logItem(int itemId) {
-					CollectionLogStructure structure = collectionLogCatalog.structureIfRead();
-					return structure == null ? -1 : structure.canonical(itemId);
-				}
-			}, config, configManager, pluginIcon);
-		}
-		journalWindow.open();
-	}
-
-	private void onJournalChanged(JournalView view) {
-		journalView = view;
-		if (journalWindow != null) {
-			journalWindow.refresh();
-		}
 	}
 
 	@Subscribe

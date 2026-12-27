@@ -26,7 +26,6 @@ Sammanfattat per milstolpe ur git-historiken (2026-11-20 – 2026-11-24).
 
 - Collection log (issue #6): egna måltyper, läsning av loggen och templates (issue #17). Testat i spelet, utom popupen
   för ett helt nytt loggföremål.
-- Äventyrsdagbok (issue #13): insamling, text och fönster är byggda men inte testade i spelet.
 - Testperiod: produktägaren testar i spelet och rapporterar via issues.
 - Processdokumentation (den här grenen `docs/process`).
 - Verifiering av handplockad template-data (`template-verification.md`).
@@ -47,6 +46,7 @@ Blir issues i DEL 2. Ingen ordning än; prioritet sätts med etiketter.
 10. **"Nyheter" efter uppdatering** – visa vad som är nytt efter en pluginuppdatering.
 11. **Statistikdiagram** – klarade mål över tid.
 12. **Skärmdump när ett mål klaras** – lokal skärmdump; Discord som opt-in med tredjepartsvarning.
-13. **Äventyrsdagbok** – berättande logg över klarade mål.
+13. **Äventyrsdagbok** – berättande logg över klarade mål. Fanns i 1.3.0–1.3.2 men togs bort (D52); ett eventuellt
+    återinförande följs i issue #31.
 14. **Verktyg för wiki-verifiering** – bara vid utveckling, jämför template-data mot wikin.
 15. **Community-templates via PR** – `CONTRIBUTING.md` för att bidra med templates.

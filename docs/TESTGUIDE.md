@@ -404,47 +404,19 @@ quest cape. Punkterna om blockerade och påbörjade quests kräver ett konto med
 
 ---
 
-## 18. Äventyrsdagboken (issue #13)
+## 18. Äventyrsdagboken är borttagen (issue #31)
 
-Öppnas med **Journal** i Completed-fliken. Vänta minst 20 sekunder efter inloggningen första gången, så att kontots
-läge hinner läsas. Klicka på **+ All … events** för att se vad som samlats: ett klockslag betyder att det hände då,
-*While away* att det upptäcktes i efterhand och *Already done* att ett mål redan var klart.
+Dagboken togs bort (D52). Numret är kvar, så att övriga avsnitt behåller sina.
 
-**(QC)** = går inte att testa på ett konto med quest cape.
-
-**Samla**
-- [ ] Första gången → inga milstolpar från förr, bara klara mål. Utan klara mål visas en förklarande text, och knappen
-      **Journal** finns ändå.
-- [ ] Nå en av nivåerna 50, 60, 70, 80, 90 eller 99 → den syns direkt, med klockslag.
-- [ ] Få ett nytt föremål i collection loggen → det syns med klockslag.
-- [ ] Klara en diary-nivå → samma sak.
-- [ ] Nå en combat achievement-nivå **utan att hämta belöningen** → den syns direkt. Hämta den → inget nytt.
-- [ ] **(QC)** Klara ett quest eller miniquest → det syns inom några sekunder, med klockslag. Kommer det först vid nästa
-      inloggning, som *While away*, ändras inte questräknaren och quest-statusen samtidigt. (Går att testa även med
-      quest cape om miniquests återstår eller ett nytt quest släpps.)
-- [ ] **Mobilen:** logga ut, nå något av ovanstående på mobilen och logga in igen → "While I was away from these pages, …".
-      Ett loggföremål kommer senast när sidan öppnas, om det tidigare var känt som saknat.
-- [ ] Logga ut och in igen → inget berättas en gång till.
-
-**Ska inte hända**
-- [ ] **Last Man Standing** och **Emir's Arena** → inga nya nivåer, varken under eller efter matchen. Träna sedan som
-      vanligt → nya nivåer räknas.
-- [ ] Öppna en sida i loggen för första gången → inga nya loggföremål.
-- [ ] Byt värld → inget nytt. Byt konto med fönstret öppet → bara det nya kontots dagbok.
-
-**Läsa**
-- [ ] Ett mål och en milstolpe för samma sak → berättas en gång.
-- [ ] Stäng och öppna fönstret, och starta om klienten → samma dagar har samma text.
-- [ ] Rulla ner, fäll ut en dag och låt något nytt hända → läsplatsen och den utfällda listan är kvar.
-- [ ] Välj en äldre månad, stäng fönstret och öppna det igen → den nyaste månaden visas, uppifrån.
-- [ ] Byt månad. Ändra fönstrets bredd → texten radbryts om. Stäng och öppna → samma plats och storlek.
-- [ ] Ta bort eller avbocka ett klart mål → det försvinner. Milstolpen finns kvar.
-- [ ] Ett mål med titeln `<b>test</b>` → visas som ren text.
-- [ ] Ett kill count-mål som klaras av hiscores → ≈-datum i Completed och "already behind me" i dagboken. Ett som klaras av
-      en kill → exakt datum.
-- [ ] Slå av pluginet med fönstret öppet → fönstret stängs.
-
-**Utforskande frågor:** Låter texten som en dagbok? Upprepar den sig för mycket? Är något för torrt eller för pratigt?
+- [ ] Fliken **Completed** har ingen knapp **Journal**. Statistiken, filtren, sorteringen och listan ser ut som förut,
+      utan tomrum där knappen satt.
+- [ ] Logga in på en profil som använt dagboken → alla mål, datum, räknare och inställningar är kvar, och inga fel syns
+      i loggen.
+- [ ] Öppna en achievement diary i spelet med ett diary-mål i listan → uppgifterna läggs till som delmål och överstrukna
+      bockas av, som förut.
+- [ ] Nå en skillnivå, klara ett quest eller få ett loggföremål som är ett mål → popup och datum som förut.
+- [ ] Ett kill count-mål som klaras av hiscores → ≈-datum i Completed. Ett som klaras av en kill → exakt datum.
+- [ ] Slå av och på pluginet med kartan öppen → kartan stängs, och den öppnas på samma plats nästa gång.
 
 ## 19. Förvaringar vid insamling (issue #22)
 
@@ -631,12 +603,10 @@ fel. Använd en profil som redan har mål, så att det syns att sparade mål och
 - [ ] Fäst fler mål än gränsen, och skriv bokstäver i **Set value** → meddelandena visas.
 
 **Fönster**
-- [ ] Flytta och ändra storlek på kartan och dagboken, stäng dem och starta om klienten → båda öppnas där de var, var
-      för sig.
-- [ ] Minimera kartan och välj **Show on map** på ett mål → fönstret tas fram och målet markeras. Samma sak för
-      **Journal** när dagboken är minimerad.
+- [ ] Flytta och ändra storlek på kartan, stäng den och starta om klienten → den öppnas där den var.
+- [ ] Minimera kartan och välj **Show on map** på ett mål → fönstret tas fram och målet markeras.
 - [ ] Klara ett mål med kartan öppen → noden pulserar. Klara ett med kartan stängd och öppna den → ingen puls.
-- [ ] Stäng av pluginet med båda fönstren öppna → de stängs, och platsen är sparad nästa gång.
+- [ ] Stäng av pluginet med kartan öppen → den stängs, och platsen är sparad nästa gång.
 
 **Vad som inte ska hända**
 - Inga nya texter, färger eller storlekar, inga mål som försvinner eller bockas av av sig själva.

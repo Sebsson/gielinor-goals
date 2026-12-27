@@ -35,7 +35,6 @@ public interface GielinorGoalsConfig extends Config {
 	String SHOW_TIME_TO_COMPLETE_KEY = "showTimeToComplete";
 	String FETCH_HISCORES_KEY = "fetchHiscores";
 	String MAP_WINDOW_BOUNDS_KEY = "mapWindowBounds";
-	String JOURNAL_WINDOW_BOUNDS_KEY = "journalWindowBounds";
 	String PINNED_DISPLAY_KEY = "pinnedDisplay";
 	String UNPIN_COMPLETED_KEY = "unpinCompleted";
 
@@ -222,17 +221,6 @@ public interface GielinorGoalsConfig extends Config {
 		hidden = true
 	)
 	default String mapWindowBounds() {
-		return "";
-	}
-
-	// Dagboksfönstrets position och storlek, på samma sätt.
-	@ConfigItem(
-		keyName = JOURNAL_WINDOW_BOUNDS_KEY,
-		name = "",
-		description = "",
-		hidden = true
-	)
-	default String journalWindowBounds() {
 		return "";
 	}
 }

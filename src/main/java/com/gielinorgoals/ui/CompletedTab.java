@@ -65,7 +65,7 @@ class CompletedTab extends JPanel {
 	private final String approxPrefix;
 
 	CompletedTab(GoalManager goalManager, GielinorGoalsConfig config, DialogServices services,
-		Consumer<String> showInTree, Runnable openJournal) {
+		Consumer<String> showInTree) {
 		this.goalManager = goalManager;
 		this.config = config;
 		this.services = services;
@@ -81,12 +81,6 @@ class CompletedTab extends JPanel {
 		top.setOpaque(false);
 		top.add(statsLabel, BorderLayout.NORTH);
 		top.add(buildFilters(), BorderLayout.CENTER);
-		// Alltid synlig: dagboken har även milstolpar utan mål.
-		JButton journalButton = new JButton("Journal");
-		journalButton.setFocusPainted(false);
-		journalButton.setToolTipText("Read your adventure journal, with the milestones of your account");
-		journalButton.addActionListener(e -> openJournal.run());
-		top.add(journalButton, BorderLayout.SOUTH);
 
 		add(top, BorderLayout.NORTH);
 		add(buildList(), BorderLayout.CENTER);
