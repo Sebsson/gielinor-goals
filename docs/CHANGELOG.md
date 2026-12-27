@@ -6,6 +6,8 @@ för spelare.
 
 ## [Ej släppt]
 
+## 1.4.0 – 2026-12-27
+
 ### Nytt
 - **Mål kan ha ett slutdatum.** Sätt det när du lägger till eller redigerar ett mål, eller med **Set deadline...** i
   högerklicksmenyn. Active grupperas då efter datum med försenade mål överst, Ready och Next goals visar det mest
