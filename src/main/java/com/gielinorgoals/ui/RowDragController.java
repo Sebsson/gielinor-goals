@@ -38,7 +38,7 @@ import net.runelite.client.ui.ColorScheme;
 /**
  * Dra och släpp i mållistan med vanliga muslyssnare (inte Swings DnD-ramverk). Raden dras i
  * sitt grepp; ett mål flyttas bara bland syskonen under samma förälder-instans, alltså de rader
- * som visas under samma förälderrad. En linje visar var raden hamnar och syns bara på giltiga
+ * som visas under samma förälderrad. Rotmål flyttas bara bland dem med samma slutdatum (D53). En linje visar var raden hamnar och syns bara på giltiga
  * platser. Esc, eller att släppa utanför en giltig plats, avbryter utan ändring.
  * <p>
  * Allt körs på EDT. Auto-scroll-timern och Esc-bindningen finns bara under dragningen och tas
@@ -171,12 +171,13 @@ final class RowDragController {
 				all.add((GoalRow) component);
 			}
 		}
+		List<String> peers = goalManager.getTree().peers(row.getParentId(), row.getGoalId());
 		List<GoalRow> same = new ArrayList<>();
 		List<Integer> starts = new ArrayList<>();
 		List<Integer> ends = new ArrayList<>();
 		for (int i = 0; i < all.size(); i++) {
 			GoalRow candidate = all.get(i);
-			if (candidate.getParentRow() != row.getParentRow()) {
+			if (candidate.getParentRow() != row.getParentRow() || !peers.contains(candidate.getGoalId())) {
 				continue;
 			}
 			int end = i;

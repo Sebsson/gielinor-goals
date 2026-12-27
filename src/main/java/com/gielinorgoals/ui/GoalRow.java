@@ -70,6 +70,7 @@ class GoalRow extends JPanel {
 	@Getter(AccessLevel.PACKAGE)
 	private final int depth;
 	// Null när listan inte går att ändra; då finns inget grepp att dra i.
+	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private final RowDragController drag;
 	private boolean lifted;
@@ -387,6 +388,10 @@ class GoalRow extends JPanel {
 		if (dry != null) {
 			text += "<br><font color='#a0a0a0'>" + UiText.escapeHtml(dry) + "</font>";
 		}
+		if (showsDeadline()) {
+			// Dagarna på en egen rad; allt får sällan plats på en och skulle brytas mitt i.
+			text += "<br>" + UiText.deadlineHtml(goal, goalManager.today()).replace(", ", "<br>");
+		}
 
 		// Bredden är bara en önskan, ikonen inräknad: texten radbryts efter den bredd raden
 		// faktiskt får, så att raden aldrig blir bredare än sidopanelen (#26).
@@ -418,6 +423,12 @@ class GoalRow extends JPanel {
 			}
 		});
 		return title;
+	}
+
+	// Ett rotmåls datum står redan i gruppens rubrik, utom för försenade och klara mål.
+	private boolean showsDeadline() {
+		return goal.getDeadline() != null && (parentId != null
+			|| Deadlines.state(goal, goalManager.today()) == Deadlines.State.OVERDUE || goal.isCompleted());
 	}
 
 	private JLabel buildMenuButton() {
@@ -547,6 +558,9 @@ class GoalRow extends JPanel {
 	 */
 	private String buildTooltip() {
 		StringBuilder html = new StringBuilder("<html><b>").append(UiText.escapeHtml(goal.getDisplayTitle())).append("</b>");
+		if (goal.getDeadline() != null) {
+			html.append("<br>").append(UiText.deadlineHtml(goal, goalManager.today()));
+		}
 
 		String numbers = progress != null && goal.getRequirement() != null
 			? goal.getRequirement().describeProgress(progress)

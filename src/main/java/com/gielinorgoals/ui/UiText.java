@@ -27,6 +27,7 @@ package com.gielinorgoals.ui;
 import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.StorageType;
 import java.awt.Color;
+import java.time.LocalDate;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.runelite.client.ui.ColorScheme;
@@ -82,6 +83,22 @@ final class UiText {
 			html.append("<br><i>").append(escapeHtml(hint).replace("\n", "<br>")).append("</i>");
 		}
 		return html.toString();
+	}
+
+	/**
+	 * Färgen på ett slutdatum.
+	 */
+	static Color deadlineColor(Deadlines.State state) {
+		return state == Deadlines.State.OVERDUE ? OVERDUE_COLOR
+			: state == Deadlines.State.SOON ? SOON_COLOR : ColorScheme.LIGHT_GRAY_COLOR;
+	}
+
+	/**
+	 * Raden om målets slutdatum i sin färg, t.ex. "Due 31 Dec 2026, 4 days left".
+	 */
+	static String deadlineHtml(Goal goal, LocalDate today) {
+		return String.format("<font color='#%06x'>%s</font>",
+			deadlineColor(Deadlines.state(goal, today)).getRGB() & 0xffffff, Deadlines.describe(goal, today));
 	}
 
 	/**

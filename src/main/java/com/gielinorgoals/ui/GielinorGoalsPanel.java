@@ -29,6 +29,7 @@ import com.gielinorgoals.model.*;
 import com.gielinorgoals.persistence.LoadResult;
 import com.gielinorgoals.template.*;
 import java.awt.*;
+import java.awt.event.*;
 import java.util.*;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -97,6 +98,8 @@ public class GielinorGoalsPanel extends PluginPanel {
 	// Målet som visas från Completed-fliken; markeras i trädet tills man byter flik.
 	@Nullable
 	private String highlightId;
+	// Ihopfällda datumgrupper (D53). Gäller tills klienten stängs.
+	private final Set<Object> collapsedGroups = new HashSet<>();
 	private boolean scrollToHighlight;
 
 	@Inject
@@ -279,7 +282,34 @@ public class GielinorGoalsPanel extends PluginPanel {
 		scrollToHighlight = true;
 		// reveal() bygger om via lyssnaren bara om något fälldes ut, därför en egen rebuild.
 		goalManager.reveal(goalId);
+		openGroupOf(goalId);
 		rebuild();
+	}
+
+	// Syns målet bara i ihopfällda datumgrupper fälls den översta av dem ut.
+	private void openGroupOf(String goalId) {
+		DeadlineGroups closed = null;
+		for (DeadlineGroups group : DeadlineGroups.of(goalManager.getTree(), goalManager.today())) {
+			Set<String> visited = new HashSet<>();
+			if (group.getGoals().stream().noneMatch(root -> isVisibleUnder(root, goalId, visited))) {
+				continue;
+			}
+			if (!collapsedGroups.contains(group.getKey())) {
+				return;
+			}
+			closed = closed == null ? group : closed;
+		}
+		if (closed != null) {
+			collapsedGroups.remove(closed.getKey());
+		}
+	}
+
+	private boolean isVisibleUnder(Goal goal, String goalId, Set<String> visited) {
+		if (config.hideCompleted() && goal.isCompleted() || !visited.add(goal.getId())) {
+			return false;
+		}
+		return goal.getId().equals(goalId) || goalManager.getTree().getChildren(goal).stream()
+			.anyMatch(child -> isVisibleUnder(child, goalId, visited));
 	}
 
 	private JScrollPane buildList() {
@@ -361,7 +391,7 @@ public class GielinorGoalsPanel extends PluginPanel {
 
 		GoalTree tree = goalManager.getTree();
 		List<Object> key = Arrays.asList(goalManager.getRevision(), goalManager.getProfileKey(), editable,
-			config.hideCompleted(), highlightId, tree);
+			config.hideCompleted(), highlightId, tree, goalManager.today(), Set.copyOf(collapsedGroups));
 		if (key.equals(builtFor) && !scrollToHighlight && updateRows()) {
 			updateStatus(tree);
 			updateBankStatus(tree);
@@ -373,7 +403,19 @@ public class GielinorGoalsPanel extends PluginPanel {
 
 		listPanel.removeAll();
 		Map<String, List<Goal>> parents = parentsOf(tree);
-		GoalRow highlighted = addRows(tree, tree.getRoots(), null, null, null, 0, editable, parents);
+		List<DeadlineGroups> groups = DeadlineGroups.of(tree, goalManager.today());
+		GoalRow highlighted = groups.isEmpty()
+			? addRows(tree, tree.getRoots(), null, null, null, 0, editable, parents) : null;
+		for (DeadlineGroups group : groups) {
+			if (config.hideCompleted() && group.getKind() == DeadlineGroups.Kind.COMPLETED) {
+				continue;
+			}
+			listPanel.add(buildGroupHeader(group));
+			if (!collapsedGroups.contains(group.getKey())) {
+				GoalRow found = addRows(tree, group.getGoals(), null, null, null, 0, editable, parents);
+				highlighted = highlighted != null ? highlighted : found;
+			}
+		}
 
 		updateStatus(tree);
 		updateSummary(tree);
@@ -385,9 +427,35 @@ public class GielinorGoalsPanel extends PluginPanel {
 
 		if (scrollToHighlight && highlighted != null) {
 			scrollToHighlight = false;
+			GoalRow target = highlighted;
 			// Efter layouten, när raden har fått sin plats.
-			SwingUtilities.invokeLater(() -> listPanel.scrollRectToVisible(highlighted.getBounds()));
+			SwingUtilities.invokeLater(() -> listPanel.scrollRectToVisible(target.getBounds()));
 		}
+	}
+
+	private JLabel buildGroupHeader(DeadlineGroups group) {
+		boolean collapsed = collapsedGroups.contains(group.getKey());
+		WrappingLabel label = new WrappingLabel(PANEL_WIDTH);
+		label.setFont(FontManager.getRunescapeBoldFont());
+		Deadlines.State state = group.getKind() == DeadlineGroups.Kind.OVERDUE ? Deadlines.State.OVERDUE
+			: group.getDate() == null ? Deadlines.State.DONE : Deadlines.state(group.getDate(), goalManager.today());
+		label.setForeground(state == Deadlines.State.LATER ? Color.WHITE : UiText.deadlineColor(state));
+		label.setHtml((collapsed ? "+ " : "- ") + group.title(goalManager.today()));
+		label.setBorder(new EmptyBorder(6, 0, 2, 0));
+		label.setToolTipText(collapsed ? "Expand" : "Collapse");
+		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		label.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mousePressed(MouseEvent e) {
+				if (SwingUtilities.isLeftMouseButton(e)) {
+					if (!collapsedGroups.remove(group.getKey())) {
+						collapsedGroups.add(group.getKey());
+					}
+					rebuild();
+				}
+			}
+		});
+		return label;
 	}
 
 	// Antalet i fliken hålls aktuellt; listan bara när den visas (en vald flik har en förälder).

@@ -222,23 +222,42 @@ public class GoalTree {
 	}
 
 	public boolean moveUp(@Nullable String parentId, String id) {
-		List<String> siblings = siblings(parentId);
-		int index = siblings == null ? -1 : siblings.indexOf(id);
-		if (index <= 0) {
-			return false;
-		}
-		Collections.swap(siblings, index, index - 1);
-		return true;
+		List<String> peers = peers(parentId, id);
+		int index = peers.indexOf(id);
+		return index > 0 && moveWithinParent(parentId, id, peers.get(index - 1));
 	}
 
 	public boolean moveDown(@Nullable String parentId, String id) {
+		List<String> peers = peers(parentId, id);
+		int index = peers.indexOf(id);
+		return index >= 0 && index < peers.size() - 1
+			&& moveWithinParent(parentId, id, siblingAfter(parentId, peers.get(index + 1), id));
+	}
+
+	/**
+	 * Syskonen som målet byter plats med, i ordning och med målet självt: de som visas i en följd
+	 * i panelen. På rotnivå är det mål med samma slutdatum, eller de klara, så snart något mål har
+	 * ett datum (D53); annars alla syskon.
+	 */
+	public List<String> peers(@Nullable String parentId, String id) {
 		List<String> siblings = siblings(parentId);
-		int index = siblings == null ? -1 : siblings.indexOf(id);
-		if (index < 0 || index >= siblings.size() - 1) {
-			return false;
+		Goal goal = find(id);
+		if (siblings == null || goal == null || !siblings.contains(id)) {
+			return List.of();
 		}
-		Collections.swap(siblings, index, index + 1);
-		return true;
+		List<String> peers = new ArrayList<>(siblings);
+		if (parentId == null && hasDeadlines()) {
+			peers.removeIf(other -> find(other).isCompleted() != goal.isCompleted()
+				|| !goal.isCompleted() && !Objects.equals(find(other).getDeadline(), goal.getDeadline()));
+		}
+		return peers;
+	}
+
+	/**
+	 * Om något mål, klart eller inte och på valfri nivå, har ett slutdatum.
+	 */
+	public boolean hasDeadlines() {
+		return goals.values().stream().anyMatch(goal -> goal.getDeadline() != null);
 	}
 
 	/**
@@ -285,17 +304,16 @@ public class GoalTree {
 	}
 
 	/**
-	 * Gör målet till sista delmålet under syskonet ovanför (som Tab i en punktlista).
+	 * Gör målet till sista delmålet under syskonet ovanför i samma grupp (som Tab i en punktlista).
 	 * Bara kopplingen i {@code parentId} flyttas; andra föräldrar påverkas inte.
 	 */
 	public boolean indent(@Nullable String parentId, String id) {
 		if (!canIndent(parentId, id)) {
 			return false;
 		}
-		List<String> siblings = siblings(parentId);
-		int index = siblings.indexOf(id);
-		Goal newParent = find(siblings.get(index - 1));
-		siblings.remove(index);
+		List<String> peers = peers(parentId, id);
+		Goal newParent = find(peers.get(peers.indexOf(id) - 1));
+		siblings(parentId).remove(id);
 		if (!newParent.getChildIds().contains(id)) {
 			newParent.getChildIds().add(id);
 		}
@@ -320,10 +338,10 @@ public class GoalTree {
 	}
 
 	public boolean canIndent(@Nullable String parentId, String id) {
-		List<String> siblings = siblings(parentId);
-		int index = siblings == null ? -1 : siblings.indexOf(id);
+		List<String> peers = peers(parentId, id);
+		int index = peers.indexOf(id);
 		// Målet får inte hamna under ett av sina egna delmål.
-		return index > 0 && !isAncestor(id, siblings.get(index - 1));
+		return index > 0 && !isAncestor(id, peers.get(index - 1));
 	}
 
 	public boolean canOutdent(@Nullable String grandparentId, @Nullable String parentId, String id) {
@@ -337,14 +355,13 @@ public class GoalTree {
 	}
 
 	public boolean canMoveUp(@Nullable String parentId, String id) {
-		List<String> siblings = siblings(parentId);
-		return siblings != null && siblings.indexOf(id) > 0;
+		return peers(parentId, id).indexOf(id) > 0;
 	}
 
 	public boolean canMoveDown(@Nullable String parentId, String id) {
-		List<String> siblings = siblings(parentId);
-		int index = siblings == null ? -1 : siblings.indexOf(id);
-		return index >= 0 && index < siblings.size() - 1;
+		List<String> peers = peers(parentId, id);
+		int index = peers.indexOf(id);
+		return index >= 0 && index < peers.size() - 1;
 	}
 
 	public boolean setCompleted(String id, boolean completed, long now) {

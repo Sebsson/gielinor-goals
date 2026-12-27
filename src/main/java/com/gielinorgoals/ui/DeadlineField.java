@@ -44,7 +44,7 @@ final class DeadlineField extends JPanel {
 	private final GoalTree tree;
 	private final LocalDate today;
 	private final Function<LocalDate, String> notice;
-	private final JTextField field = new JTextField(12);
+	private final JTextField field = new JTextField(8);
 	// Dialogerna växer inte medan de är öppna, så båda raderna har alltid sin plats.
 	private final JLabel dateLabel = line();
 	private final JLabel noticeLabel = line();
@@ -66,11 +66,11 @@ final class DeadlineField extends JPanel {
 		pick.setFocusPainted(false);
 		pick.setToolTipText("This week, this month, this year or a date you already use");
 		pick.addActionListener(e -> menu().show(pick, 0, pick.getHeight()));
-		JPanel row = new JPanel(new BorderLayout(4, 0));
+		JPanel row = new JPanel(new BorderLayout(6, 0));
 		row.setOpaque(false);
+		row.add(new JLabel(LABEL), BorderLayout.WEST);
 		row.add(field, BorderLayout.CENTER);
 		row.add(pick, BorderLayout.EAST);
-		add(new JLabel(LABEL));
 		add(row);
 		add(dateLabel);
 		add(noticeLabel);

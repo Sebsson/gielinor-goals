@@ -30,6 +30,7 @@ import com.gielinorgoals.tracking.*;
 import com.gielinorgoals.ui.*;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
+import java.time.LocalDate;
 import java.util.*;
 import javax.inject.Inject;
 import javax.swing.*;
@@ -144,6 +145,10 @@ public class GielinorGoalsPlugin extends Plugin {
 
 	private GielinorGoalsPanel panel;
 	private NavigationButton navigationButton;
+	// Slutdatumen visas efter dagens datum; byter dagen ritas målen om en gång. EDT.
+	private static final int DAY_CHECK_MS = 30_000;
+	private LocalDate shownDay;
+	private Timer dayTimer;
 	// Skapas första gången kartan öppnas. EDT.
 	private GoalMapWindow mapWindow;
 	private BufferedImage pluginIcon;
@@ -162,6 +167,13 @@ public class GielinorGoalsPlugin extends Plugin {
 		goalManager.setListener(this::onGoalsChanged);
 		goalManager.setCompletionListener(this::announceCompleted);
 		customTemplates.addListener(onTemplatesChanged);
+		shownDay = goalManager.today();
+		dayTimer = new Timer(DAY_CHECK_MS, e -> {
+			if (!goalManager.today().equals(shownDay)) {
+				onGoalsChanged();
+			}
+		});
+		dayTimer.start();
 
 		// Läs alla stats vid nästa tick om pluginet slås på medan man är inloggad.
 		clientThread.invokeLater(() -> {
@@ -205,6 +217,7 @@ public class GielinorGoalsPlugin extends Plugin {
 
 	@Override
 	protected void shutDown() throws Exception {
+		dayTimer.stop();
 		clientToolbar.removeNavigation(navigationButton);
 		if (mapWindow != null) {
 			mapWindow.close();
@@ -446,6 +459,7 @@ public class GielinorGoalsPlugin extends Plugin {
 
 	// Körs på EDT efter varje ändring i målen eller spelläget.
 	private void onGoalsChanged() {
+		shownDay = goalManager.today();
 		if (panel != null) {
 			panel.rebuild();
 		}

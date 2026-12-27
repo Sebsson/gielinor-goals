@@ -69,10 +69,14 @@ public final class Deadlines {
 	 * @param goal ett mål med datum
 	 */
 	public static State state(Goal goal, LocalDate today) {
-		if (goal.isCompleted()) {
-			return State.DONE;
-		}
-		long days = ChronoUnit.DAYS.between(today, goal.getDeadline());
+		return goal.isCompleted() ? State.DONE : state(goal.getDeadline(), today);
+	}
+
+	/**
+	 * Läget för ett datum som något ännu inte klart mål har.
+	 */
+	public static State state(LocalDate date, LocalDate today) {
+		long days = ChronoUnit.DAYS.between(today, date);
 		return days < 0 ? State.OVERDUE : days <= SOON_DAYS ? State.SOON : State.LATER;
 	}
 

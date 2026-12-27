@@ -17,6 +17,7 @@ import com.gielinorgoals.template.QuestRequirementsDb;
 import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -125,6 +126,45 @@ public class RowWidthTest
 				assertTextNotCut(row);
 			}
 		}
+	}
+
+	/**
+	 * Datumraderna och gruppernas rubriker (D53) får inte heller göra raderna bredare.
+	 */
+	@Test
+	public void deadlinesFitTheViewport()
+	{
+		LocalDate today = LocalDate.of(2026, 12, 27);
+		TestGoalManagers.setToday(manager, today.toString());
+		Goal late = add(null, LONG);
+		manager.setDeadline(late.getId(), LocalDate.of(2020, 9, 30));
+		Goal child = add(late.getId(), LONG + " (child)");
+		manager.setDeadline(child.getId(), LocalDate.of(2099, 9, 30));
+		Goal grandchild = add(child.getId(), LONG + " (grandchild)",
+			new ItemRequirement(ItemID.COAL, "Coal", 500, false));
+		manager.setDeadline(grandchild.getId(), today);
+		manager.setDeadline(add(null, "Far away").getId(), LocalDate.of(2099, 9, 30));
+		for (int i = 0; i < 30; i++)
+		{
+			add(null, "Filler " + i);
+		}
+		manager.updateGameData(PROFILE, ReadyTabTest.data(60));
+
+		JScrollPane scroll = show(0);
+		assertTrue(scroll.getVerticalScrollBar().isVisible());
+		int viewport = scroll.getViewport().getWidth();
+		assertEquals(viewport, scroll.getViewport().getView().getWidth());
+		Container list = (Container) ((Container) scroll.getViewport().getView()).getComponent(0);
+		int headers = 0;
+		for (Component component : list.getComponents())
+		{
+			assertFitsWidth(component, viewport);
+			assertTextNotCut(component);
+			headers += component instanceof WrappingLabel ? 1 : 0;
+		}
+		assertEquals(3, headers);
+		assertNotNull(rowWithText(scroll, "Due 30 Sep 2020<br>2279 days overdue"));
+		assertNotNull(rowWithText(scroll, "Due 27 Dec 2026<br>today"));
 	}
 
 	/**
