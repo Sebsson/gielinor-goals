@@ -149,7 +149,7 @@ public class SkillRequirement extends Requirement {
 		if (mode == Mode.LEVEL) {
 			int level = Experience.getLevelForXp((int) Math.min(xp, MAX_XP));
 			String label = level + "/" + target;
-			return new GoalProgress(xp, targetXp(), complete, label);
+			return new GoalProgress(xp, targetXp(), complete, label, true);
 		}
 
 		if (mode == Mode.XP_GAIN) {

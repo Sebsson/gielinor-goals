@@ -272,12 +272,17 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 		}
 	}
 
+	// Nodens text och färg. Färgen kan ändras medan texten är densamma, t.ex. för total XP.
+	static int progressHash(GoalProgress progress, boolean completed) {
+		return progress.labelWithPercent().hashCode() * 31 + ProgressColors.color(progress.fraction(), completed).getRGB();
+	}
+
 	// Allt som syns på noderna och som kan ändras utan att målen sparas: progress och räknare.
 	private long signature(MapGraph graph, Set<String> next) {
 		long hash = next.hashCode() * 31L + goalManager.today().hashCode();
 		for (Goal goal : graph.getNodes()) {
 			GoalProgress progress = goalManager.getProgress(goal.getId());
-			hash = hash * 31 + (progress == null ? 0 : progress.getLabel().hashCode());
+			hash = hash * 31 + (progress == null ? 0 : progressHash(progress, goal.isCompleted()));
 			hash = hash * 31 + (goal.isCompleted() ? 1 : 0);
 			if (goal.getRequirement() instanceof KillCountRequirement) {
 				hash = hash * 31 + goalManager.getCounters().value(((KillCountRequirement) goal.getRequirement()).counterKey());

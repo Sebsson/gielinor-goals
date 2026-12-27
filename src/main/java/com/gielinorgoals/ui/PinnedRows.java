@@ -92,7 +92,8 @@ public final class PinnedRows {
 			.goalId(goal.getId())
 			.title(goal.getDisplayTitle())
 			.value(value)
-			.shortValue(goal.isCompleted() ? "Done" : progress == null ? "" : percent(fraction))
+			.compactValue(progress != null && progress.isShowPercent() ? progress.getLabel() : null)
+			.shortValue(goal.isCompleted() ? "Done" : progress == null ? "" : progress.percent() + "%")
 			.fraction(fraction)
 			.extraLines(Collections.unmodifiableList(extra))
 			.completed(goal.isCompleted())
@@ -112,12 +113,6 @@ public final class PinnedRows {
 			return QuantityFormatter.formatNumber(progress.getCurrent()) + " / "
 				+ QuantityFormatter.formatNumber(progress.getTarget());
 		}
-		return progress.getLabel();
-	}
-
-	// Hela procent, men aldrig "100%" för ett mål som inte är klart.
-	static String percent(double fraction) {
-		int percent = (int) Math.floor(fraction * 100);
-		return Math.min(99, Math.max(0, percent)) + "%";
+		return goal.isCompleted() ? progress.getLabel() : progress.labelWithPercent();
 	}
 }

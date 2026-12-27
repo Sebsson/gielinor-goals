@@ -25,22 +25,46 @@
 package com.gielinorgoals.ui;
 
 import java.awt.Color;
+import net.runelite.client.ui.ColorScheme;
 
 /**
- * Färgskalan för progress, delad mellan overlayen och panelens räknarmål:
- * vitt, sedan gult från 40 % och grönt från 75 %.
+ * Den enda färgskalan för progress (D54): orange till och med halvvägs, sedan mot gult vid 75 % och
+ * mot dämpat grönt vid 100 %. Klargrönt visas bara för mål som är klara.
  */
 final class ProgressColors {
+	private static final Color ORANGE = new Color(230, 150, 30);
+	private static final Color YELLOW = new Color(214, 190, 40);
+	private static final Color MUTED_GREEN = new Color(128, 168, 62);
+	// Färdig skala i promille, så att overlays inte skapar en färg per bildruta.
+	private static final int STEPS = 1000;
+	private static final Color[] SCALE = new Color[STEPS + 1];
+
+	static {
+		for (int i = 0; i <= STEPS; i++) {
+			double fraction = (double) i / STEPS;
+			SCALE[i] = fraction <= 0.5 ? ORANGE
+				: fraction <= 0.75 ? mix(ORANGE, YELLOW, (fraction - 0.5) * 4)
+				: mix(YELLOW, MUTED_GREEN, (fraction - 0.75) * 4);
+		}
+	}
+
 	private ProgressColors() {
 	}
 
-	static Color forFraction(double fraction) {
-		if (fraction >= 0.75) {
-			return Color.GREEN;
-		}
-		if (fraction >= 0.4) {
-			return Color.YELLOW;
-		}
-		return Color.WHITE;
+	/**
+	 * @param completed om målet är klart, inte bara om dess siffror är uppfyllda
+	 */
+	static Color color(double fraction, boolean completed) {
+		return completed ? ColorScheme.PROGRESS_COMPLETE_COLOR
+			: SCALE[(int) Math.round(Math.max(0, Math.min(1, fraction)) * STEPS)];
+	}
+
+	private static Color mix(Color from, Color to, double part) {
+		return new Color(mix(from.getRed(), to.getRed(), part), mix(from.getGreen(), to.getGreen(), part),
+			mix(from.getBlue(), to.getBlue(), part));
+	}
+
+	private static int mix(int from, int to, double part) {
+		return (int) Math.round(from + (to - from) * part);
 	}
 }

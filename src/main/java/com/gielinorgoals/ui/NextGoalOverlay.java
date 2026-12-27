@@ -27,8 +27,10 @@ package com.gielinorgoals.ui;
 import com.gielinorgoals.GielinorGoalsConfig;
 import com.gielinorgoals.model.NextGoals;
 import java.awt.*;
+import java.util.*;
+import java.util.List;
 import javax.inject.*;
-import lombok.Setter;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.overlay.*;
@@ -47,6 +49,13 @@ public class NextGoalOverlay extends OverlayPanel {
 
 	@Setter
 	private volatile NextGoals.View view = NextGoals.View.EMPTY;
+
+	// Värdena som får plats, för senaste vyn, typsnittet och bredden. Klienttråden.
+	@Getter(AccessLevel.PACKAGE)
+	private final List<String> values = new ArrayList<>();
+	private NextGoals.View fittedView;
+	private Font fittedFont;
+	private int fittedWidth;
 
 	@Inject
 	NextGoalOverlay(Client client, GielinorGoalsConfig config) {
@@ -69,13 +78,32 @@ public class NextGoalOverlay extends OverlayPanel {
 			.color(ColorScheme.BRAND_ORANGE)
 			.build());
 
-		for (NextGoals.Entry entry : current.getEntries()) {
+		fitValues(current, graphics);
+		for (int i = 0; i < values.size(); i++) {
+			NextGoals.Entry entry = current.getEntries().get(i);
 			panelComponent.getChildren().add(LineComponent.builder()
 				.left(entry.getTitle())
-				.right(entry.getProgressLabel() == null ? "" : entry.getProgressLabel())
-				.rightColor(ProgressColors.forFraction(entry.getFraction()))
+				.right(values.get(i) == null ? "" : values.get(i))
+				.rightColor(ProgressColors.color(entry.getFraction(), false))
 				.build());
 		}
 		return super.render(graphics);
+	}
+
+	// Räknas om bara när vyn, typsnittet eller bredden ändrats.
+	void fitValues(NextGoals.View current, Graphics2D graphics) {
+		// Spelaren kan ha ändrat overlayens storlek; då används den bredden i stället för WIDTH.
+		int width = getPreferredSize() == null ? WIDTH : getPreferredSize().width;
+		if (current == fittedView && graphics.getFont().equals(fittedFont) && width == fittedWidth) {
+			return;
+		}
+		fittedView = current;
+		fittedFont = graphics.getFont();
+		fittedWidth = width;
+		values.clear();
+		for (NextGoals.Entry entry : current.getEntries()) {
+			values.add(PinnedGoalsOverlay.fitValue(entry.getTitle(), entry.getProgressLabel(), entry.getCompactLabel(),
+				width - 2 * ComponentConstants.STANDARD_BORDER, graphics.getFontMetrics()));
+		}
 	}
 }

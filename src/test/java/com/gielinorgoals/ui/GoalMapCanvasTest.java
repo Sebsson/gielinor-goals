@@ -6,6 +6,7 @@ import com.gielinorgoals.map.MapLayout;
 import com.gielinorgoals.map.MapView;
 import com.gielinorgoals.model.ActivityCounters;
 import com.gielinorgoals.model.Goal;
+import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.GoalTree;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -97,6 +98,20 @@ public class GoalMapCanvasTest
 		assertNull(GoalMapWindow.parseBounds("a,b,c,d"));
 		// För litet för att vara ett riktigt fönster.
 		assertNull(GoalMapWindow.parseBounds("0,0,50,40"));
+	}
+
+	@Test
+	public void levelGoalsShowPercentOnTheNodeUntilTheyAreDone()
+	{
+		Goal goal = add(null, "90 Prayer");
+		GoalProgress progress = new GoalProgress(50, 100, false, "83/90", true);
+		GoalMapCanvas canvas = new GoalMapCanvas(null, id -> progress, ActivityCounters::new);
+		assertEquals("83/90 (50%)", canvas.secondLine(goal, progress));
+		// Räknarmål med eget nivåkrav.
+		goal.setAggregate(true);
+		assertEquals("83/90 (50%)", canvas.secondLine(goal, progress));
+		goal.markCompleted(true, 1L);
+		assertEquals("83/90", canvas.secondLine(goal, progress));
 	}
 
 	@Test

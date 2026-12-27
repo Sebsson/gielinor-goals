@@ -149,9 +149,7 @@ class GoalRow extends JPanel {
 		GoalProgress shown = counter != null ? counter : progress;
 		if (shown != null && !goal.isCompleted()) {
 			bar = new RowProgressBar();
-			// Räknarmål färgas som overlayen (vitt, gult, grönt).
-			bar.setProgress(shown, counter != null
-				? ProgressColors.forFraction(shown.fraction()) : RowProgressBar.color(shown));
+			bar.setProgress(shown);
 			bar.setToolTipText(tooltip);
 			center.add(bar, BorderLayout.SOUTH);
 		} else {
@@ -333,7 +331,7 @@ class GoalRow extends JPanel {
 		}
 		progress = newProgress;
 		if (bar != null) {
-			bar.setProgress(newProgress, RowProgressBar.color(newProgress));
+			bar.setProgress(newProgress);
 		}
 		updateCheckBox(checkBox);
 		String tooltip = buildTooltip();
@@ -563,7 +561,7 @@ class GoalRow extends JPanel {
 		}
 
 		String numbers = progress != null && goal.getRequirement() != null
-			? goal.getRequirement().describeProgress(progress)
+			? UiText.describeProgress(goal, progress)
 			: null;
 		if (counter != null) {
 			html.append("<br>").append(counter.getLabel()).append(" sub-goals done");

@@ -460,7 +460,7 @@ final class GoalMapCanvas extends JComponent {
 		StringBuilder html = new StringBuilder("<html><b>").append(UiText.escapeHtml(goal.getDisplayTitle())).append("</b>");
 		GoalProgress shown = progress.apply(id);
 		if (shown != null && !goal.isCompleted()) {
-			html.append("<br>").append(UiText.escapeHtml(shown.getLabel()));
+			html.append("<br>").append(UiText.escapeHtml(shown.labelWithPercent()));
 		}
 		if (goal.isCompleted()) {
 			html.append("<br>Done");
@@ -643,7 +643,7 @@ final class GoalMapCanvas extends JComponent {
 			double barW = w - 2 * PAD;
 			g.setColor(BAR_BACKGROUND);
 			g.fill(new Rectangle2D.Double(barX, barY, barW, 5));
-			g.setColor(goal.isCompleted() ? ColorScheme.PROGRESS_COMPLETE_COLOR : ProgressColors.forFraction(shown.fraction()));
+			g.setColor(ProgressColors.color(shown.fraction(), goal.isCompleted()));
 			g.fill(new Rectangle2D.Double(barX, barY, barW * Math.max(0, Math.min(1, shown.fraction())), 5));
 		}
 		g.setComposite(before);
@@ -705,9 +705,9 @@ final class GoalMapCanvas extends JComponent {
 
 	// "142/170" för räknarmål, "1,240 kc" för KC- och drop-mål, annars kravets progress.
 	@Nullable
-	private String secondLine(Goal goal, @Nullable GoalProgress shown) {
+	String secondLine(Goal goal, @Nullable GoalProgress shown) {
 		if (goal.isAggregate() && shown != null) {
-			return shown.getLabel();
+			return goal.isCompleted() ? shown.getLabel() : shown.labelWithPercent();
 		}
 		if (goal.getRequirement() instanceof KillCountRequirement) {
 			long kc = counters.get().value(((KillCountRequirement) goal.getRequirement()).counterKey());
@@ -719,7 +719,7 @@ final class GoalMapCanvas extends JComponent {
 			long kc = counters.get().value(goal.getDropSource().counterKey());
 			return kc < 0 ? null : QuantityFormatter.formatNumber(kc) + " kc";
 		}
-		return shown == null || goal.isCompleted() ? null : shown.getLabel();
+		return shown == null || goal.isCompleted() ? null : shown.labelWithPercent();
 	}
 
 	private String title(Goal goal, int width) {

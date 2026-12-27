@@ -59,9 +59,9 @@ public class PinnedGoalsOverlay extends Overlay {
 	private static final int BAR_HEIGHT = 4;
 	private static final int BAR_GAP = 2;
 	private static final int CHECK_WIDTH = 10;
+	private static final int VALUE_GAP = 6;
 	private static final Color BAR_BACKGROUND = new Color(0, 0, 0, 150);
-	private static final Color BAR_FOREGROUND = new Color(255, 152, 31);
-	private static final Color BAR_DONE = new Color(0, 180, 0);
+	private static final Color CHECK = ColorScheme.PROGRESS_COMPLETE_COLOR;
 	private static final Color EXTRA = new Color(170, 170, 170);
 	private static final Color DIMMED = new Color(140, 140, 140);
 	private static final Color PULSE = new Color(0, 255, 0);
@@ -90,6 +90,8 @@ public class PinnedGoalsOverlay extends Overlay {
 	private static final class Layout {
 		final List<PinnedRow> rows;
 		final List<String> titles = new ArrayList<>();
+		// Med procent bara där titeln ändå får plats.
+		final List<String> values = new ArrayList<>();
 		final int[] tops;
 		final int[] heights;
 		int height;
@@ -154,10 +156,11 @@ public class PinnedGoalsOverlay extends Overlay {
 			graphics.setFont(titleFont);
 			drawShadowed(graphics, l.titles.get(i), textX, y, text);
 			int valueRight = textRight;
-			if (row.getValue() != null) {
-				int valueWidth = titleMetrics.stringWidth(row.getValue());
-				drawShadowed(graphics, row.getValue(), valueRight - valueWidth, y,
-					row.isCompleted() ? DIMMED : ProgressColors.forFraction(row.getFraction()));
+			String value = l.values.get(i);
+			if (value != null) {
+				int valueWidth = titleMetrics.stringWidth(value);
+				drawShadowed(graphics, value, valueRight - valueWidth, y,
+					row.isCompleted() ? DIMMED : ProgressColors.color(row.getFraction(), false));
 				valueRight -= valueWidth + 3;
 			}
 			if (row.isCompleted()) {
@@ -176,7 +179,7 @@ public class PinnedGoalsOverlay extends Overlay {
 				int barWidth = textRight - textX;
 				graphics.setColor(BAR_BACKGROUND);
 				graphics.fillRect(textX, y, barWidth, BAR_HEIGHT);
-				graphics.setColor(row.isCompleted() ? BAR_DONE : BAR_FOREGROUND);
+				graphics.setColor(ProgressColors.color(row.getFraction(), row.isCompleted()));
 				graphics.fillRect(textX, y, (int) Math.round(barWidth * row.getFraction()), BAR_HEIGHT);
 			}
 		}
@@ -193,11 +196,13 @@ public class PinnedGoalsOverlay extends Overlay {
 		for (int i = 0; i < rows.size(); i++) {
 			PinnedRow row = rows.get(i);
 			int available = WIDTH - PAD - textX;
-			if (row.getValue() != null) {
-				available -= titleMetrics.stringWidth(row.getValue()) + 6;
-			}
 			if (row.isCompleted()) {
 				available -= CHECK_WIDTH + 3;
+			}
+			String value = fitValue(row.getTitle(), row.getValue(), row.getCompactValue(), available, titleMetrics);
+			l.values.add(value);
+			if (value != null) {
+				available -= titleMetrics.stringWidth(value) + VALUE_GAP;
 			}
 			l.titles.add(fit(row.getTitle(), available, titleMetrics));
 
@@ -212,6 +217,14 @@ public class PinnedGoalsOverlay extends Overlay {
 		}
 		l.height = y - ROW_GAP + PAD;
 		return l;
+	}
+
+	/**
+	 * Värdet med procent om det får plats bredvid hela titeln, annars den kortare texten om det finns en.
+	 */
+	@Nullable
+	static String fitValue(String title, @Nullable String value, @Nullable String compact, int width, FontMetrics metrics) {
+		return compact == null || metrics.stringWidth(title) + metrics.stringWidth(value) + VALUE_GAP <= width ? value : compact;
 	}
 
 	static String fit(String text, int width, FontMetrics metrics) {
@@ -250,7 +263,7 @@ public class PinnedGoalsOverlay extends Overlay {
 		Object oldAntialias = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		graphics.setStroke(new BasicStroke(2f));
-		graphics.setColor(BAR_DONE);
+		graphics.setColor(CHECK);
 		graphics.drawLine(x, y + 4, x + 3, y + 7);
 		graphics.drawLine(x + 3, y + 7, x + 9, y);
 		graphics.setStroke(oldStroke);

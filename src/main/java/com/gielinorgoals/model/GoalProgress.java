@@ -24,18 +24,25 @@
  */
 package com.gielinorgoals.model;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * Oföränderlig ögonblicksbild av hur långt ett automatiskt mål har kommit.
  */
 @Value
+@AllArgsConstructor
 public class GoalProgress {
 	long current;
 	long target;
 	boolean complete;
 	// Kort text för progressbaren, t.ex. "57/70" eller "1.2M/13M".
 	String label;
+	// Nivåmål: stapeln visar XP, så texten säger också hur stor andel det är (D54).
+	boolean showPercent;
+
+	public GoalProgress(long current, long target, boolean complete, String label) {
+		this(current, target, complete, label, false);
+	}
 
 	/**
 	 * Andel klar mellan 0 och 1.
@@ -45,5 +52,23 @@ public class GoalProgress {
 			return complete ? 1.0 : 0.0;
 		}
 		return Math.max(0.0, Math.min(1.0, (double) current / target));
+	}
+
+	/**
+	 * Hela procent, avrundat nedåt. Aldrig 100, eftersom procenten bara visas för mål som inte är klara.
+	 */
+	public int percent() {
+		return target <= 0 ? 0 : (int) Math.max(0, Math.min(99, current * 100 / target));
+	}
+
+	/**
+	 * Texten med procent för nivåmål, t.ex. "83/90 (50%)"; annars samma som {@link #getLabel()}.
+	 */
+	public String labelWithPercent() {
+		return label + percentSuffix();
+	}
+
+	public String percentSuffix() {
+		return showPercent && !complete ? " (" + percent() + "%)" : "";
 	}
 }
