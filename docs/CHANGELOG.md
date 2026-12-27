@@ -13,6 +13,12 @@ för spelare.
   antalet klara delmål, t.ex. *23/23 sub-goals done*. Den visas tre sekunder längre och före väntande delmål. Ljudet
   spelas en sekund senare, så att det inte krockar med spelets eget.
 
+### Ändrat
+- **Förloppsstaplarnas färg visar hur nära ett mål är**: orange upp till halvvägs, sedan mot gult och dämpat grönt.
+  Klargrönt betyder alltid att målet är klart. Det gäller i sidopanelen, på kartan, för fästa mål och i Next goals.
+- **Nivåmål visar hur stor del av XP:n du har**, t.ex. `83/90 (50%)`, eftersom stapelns längd visar XP och inte nivåer.
+  Där det är för trångt visas bara `83/90`. I sidopanelen står procenten då i hover-texten.
+
 ### Borttaget
 - **Adventure journal är borttagen**, tillsammans med knappen **Journal** i Completed-fliken. Den användes lite och tog
   plats som behövs till annat. Dina mål och deras datum påverkas inte. Det dagboken redan har sparat ligger kvar,

@@ -93,10 +93,7 @@ public class PinnedGoalInfoBoxes {
 					return (elapsed / (PULSE_PERIOD_MS / 2)) % 2 == 0 ? Color.GREEN : Color.WHITE;
 				}
 			}
-			if (current.isCompleted()) {
-				return Color.GREEN.darker();
-			}
-			return ProgressColors.forFraction(current.getFraction());
+			return ProgressColors.color(current.getFraction(), current.isCompleted());
 		}
 	}
 

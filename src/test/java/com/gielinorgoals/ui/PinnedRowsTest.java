@@ -4,6 +4,7 @@ import com.gielinorgoals.model.DropSource;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalProgress;
 import com.gielinorgoals.model.GoalTree;
+import com.gielinorgoals.model.SkillRequirement;
 import com.gielinorgoals.model.ItemRequirement;
 import com.gielinorgoals.model.KillCountRequirement;
 import java.util.List;
@@ -11,6 +12,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -99,10 +101,34 @@ public class PinnedRowsTest
 	}
 
 	@Test
-	public void percentNeverShowsHundredBeforeDone()
+	public void levelGoalHasPercentButKeepsTheInfoBoxShort()
 	{
-		assertEquals("99%", PinnedRows.percent(0.999));
-		assertEquals("0%", PinnedRows.percent(0));
+		SkillRequirement prayer = SkillRequirement.level(Skill.PRAYER, 90);
+		Goal goal = add(new Goal(""), prayer);
+		GoalProgress progress = new GoalProgress(2_700_000, prayer.targetXp(), false, "83/90", true);
+		PinnedRow row = PinnedRows.row(goal, tree, id -> progress, key -> -1);
+		assertEquals("83/90 (50%)", row.getValue());
+		assertEquals("83/90", row.getCompactValue());
+		assertEquals("50%", row.getShortValue());
+
+		// Avbockat för hand innan nivån är nådd.
+		goal.markCompleted(true, 1L);
+		row = PinnedRows.row(goal, tree, id -> progress, key -> -1);
+		assertEquals("83/90", row.getValue());
+		assertEquals("Done", row.getShortValue());
+		assertFalse(row.getTooltip().contains("%"));
+	}
+
+	@Test
+	public void percentIsDroppedWhenTheTitleNeedsTheSpace()
+	{
+		java.awt.FontMetrics metrics = new javax.swing.JLabel().getFontMetrics(
+			net.runelite.client.ui.FontManager.getRunescapeFont());
+		assertEquals("83/90 (50%)", PinnedGoalsOverlay.fitValue("90 Prayer", "83/90 (50%)", "83/90", 168, metrics));
+		assertEquals("83/90", PinnedGoalsOverlay.fitValue("A much longer title for Prayer", "83/90 (50%)", "83/90", 168,
+			metrics));
+		assertEquals("1,240 / 5,000", PinnedGoalsOverlay.fitValue("A much longer title for Prayer", "1,240 / 5,000", null,
+			168, metrics));
 	}
 
 	@Test

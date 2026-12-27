@@ -19,6 +19,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -197,6 +198,58 @@ public class RowWidthTest
 				"199M/200M gained", "12,345 / 50,000 kc", "12,345 / 50,000")));
 			assertEquals("tab " + tab, new ArrayList<>(), cut);
 		}
+	}
+
+	/**
+	 * #33: procenten syns på vanliga rader. Där den inte får plats visas nivåerna hela, och
+	 * procenten finns i hover-texten.
+	 */
+	@Test
+	public void levelGoalShowsPercentOrFallsBackToTheLevels()
+	{
+		Goal pinned = add(null, "90 Prayer", SkillRequirement.level(Skill.PRAYER, 90));
+		manager.pin(pinned.getId());
+		String parent = add(null, "Root").getId();
+		for (int depth = 1; depth <= 12; depth++)
+		{
+			parent = add(parent, "Depth " + depth, SkillRequirement.level(Skill.PRAYER, 90)).getId();
+		}
+		for (int i = 0; i < 30; i++)
+		{
+			add(null, "Filler " + i);
+		}
+		manager.updateGameData(PROFILE, new GameData()
+		{
+			@Override
+			public long getXp(Skill skill)
+			{
+				return 2_700_000;
+			}
+		});
+
+		List<JLabel> labels = new ArrayList<>();
+		collectBarLabels(show(0).getViewport(), labels);
+		assertEquals(13, labels.size());
+		List<String> texts = new ArrayList<>();
+		for (JLabel label : labels)
+		{
+			texts.add(label.getText());
+			ProgressBar bar = (ProgressBar) label.getParent();
+			assertTrue(bar.getToolTipText(), bar.getToolTipText().contains("Level 83 / 90 (50%)"));
+		}
+		// Fäst rad och delmål ner till fjärde nivån har plats för procenten.
+		assertEquals(Collections.nCopies(5, "83/90 (50%)"), texts.subList(0, 5));
+		assertEquals(Collections.nCopies(8, "83/90"), texts.subList(5, 13));
+		// Djupare än sjunde nivån är stapeln smalare än själva nivåerna.
+		for (JLabel label : labels.subList(0, 8))
+		{
+			assertTrue(label.getText(), label.getWidth() >= label.getPreferredSize().width);
+		}
+
+		labels.clear();
+		collectBarLabels(show(1).getViewport(), labels);
+		assertFalse(labels.isEmpty());
+		labels.forEach(label -> assertEquals("83/90 (50%)", label.getText()));
 	}
 
 	/**

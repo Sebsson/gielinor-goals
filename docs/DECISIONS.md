@@ -469,3 +469,23 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Medan dagboken är borta samlas inget in. Återinförs den jämförs kontot med det senast sparade läget, och det som hänt däremellan berättas som upptäckt, utan dag (D37).
   - Den dolda config-posten `journalWindowBounds` är borttagen. Ett sparat värde ligger kvar oanvänt.
   - Inläsningen av uppgifter ur spelets achievement diaries (`DiaryJournal`) är en annan funktion och är oförändrad.
+
+### D54. En färgskala efter andelen klar, och procent på nivåmål (issue #33)
+- **Beslut:**
+  1. Färgen följer andelen klar: orange `230,150,30` till och med 50 %, linjärt till gult `214,190,40` vid 75 % och
+     linjärt till dämpat grönt `128,168,62` vid 100 %. `ColorScheme.PROGRESS_COMPLETE_COLOR` används bara när målet är
+     klart. Är siffrorna uppfyllda men målet öppet, t.ex. ett räknarmål med eget krav, blir det dämpat grönt.
+  2. Skalan finns bara i `ui/ProgressColors` och används av raderna i Active och Ready, kartan, fästa mål och
+     `NextGoalOverlay`. Summeringsstapeln högst upp i panelen följer inte skalan.
+  3. Nivåmål visar procent, `83/90 (50%)`: samma andel XP som stapelns längd, avrundad nedåt och högst 99 %. Klara mål
+     och andra måltyper visar ingen procent. Infoboxarnas korta text är oförändrad.
+  4. `GoalProgress.getLabel()` är fortfarande `83/90`; `labelWithPercent()` lägger till procenten. Får den inte plats
+     visas etiketten utan procent: i raderna på djupa delmål, i fästa mål och Next goals när titeln behöver platsen.
+     I sidopanelens rader finns den då i hover-texten.
+  5. Text i radernas staplar är vit med svart kontur runt om i stället för RuneLites skugga åt ett håll.
+- **Datum:** 2026-12-27
+- **Varför:** Texten visar nivåer men längden XP, så `83/90` är halvfull. Enskilda mål var dessutom orange tills de var
+  klara, medan räknarmål var gröna redan från 75 %. Vit text på gult gick inte att läsa med bara skuggan.
+- **Konsekvens:** Färgerna räknas ut en gång i en tabell, så att inget skapas per bildruta. Kartans signatur innehåller
+  färgen, eftersom den kan ändras medan texten är densamma. Exakt vid nivå 83 visar ett 90-mål 49 %, eftersom det är
+  strax under hälften av XP:n.

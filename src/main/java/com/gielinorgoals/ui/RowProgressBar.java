@@ -26,7 +26,9 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.model.GoalProgress;
 import java.awt.*;
-import net.runelite.client.ui.ColorScheme;
+import javax.swing.JLabel;
+import javax.swing.plaf.basic.BasicLabelUI;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.ProgressBar;
 
 /**
@@ -36,6 +38,23 @@ import net.runelite.client.ui.components.ProgressBar;
 class RowProgressBar extends ProgressBar {
 	// Upplösning (promille).
 	private static final int STEPS = 1000;
+	// Vit text med svart kontur syns på alla färger i skalan och över gränsen till den tomma delen.
+	private static final BasicLabelUI OUTLINED = new BasicLabelUI() {
+		@Override
+		protected void paintEnabledText(JLabel label, Graphics g, String text, int x, int y) {
+			g.setColor(Color.BLACK);
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					g.drawString(text, x + dx, y + dy);
+				}
+			}
+			g.setColor(label.getForeground());
+			g.drawString(text, x, y);
+		}
+	};
+
+	private final JLabel center;
+	private GoalProgress progress;
 
 	RowProgressBar() {
 		// CardLayout lägger alla synliga texter över hela stapeln. Sidotexterna är tomma och syns inte.
@@ -45,15 +64,35 @@ class RowProgressBar extends ProgressBar {
 		setMaximumValue(STEPS);
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 		setPreferredSize(new Dimension(0, 12));
+		center = (JLabel) getComponent(1);
+		center.setUI(OUTLINED);
+		// setUI byter ut typsnittet mot temats.
+		center.setFont(FontManager.getRunescapeSmallFont());
 	}
 
-	void setProgress(GoalProgress progress, Color color) {
+	/**
+	 * Raderna har bara en stapel för mål som inte är klara, så färgen är aldrig den för klara mål.
+	 */
+	void setProgress(GoalProgress progress) {
+		this.progress = progress;
 		setValue((int) Math.round(progress.fraction() * STEPS));
-		setCenterLabel(progress.getLabel());
-		setForeground(color);
+		setForeground(ProgressColors.color(progress.fraction(), false));
+		fitLabel();
 	}
 
-	static Color color(GoalProgress progress) {
-		return progress.isComplete() ? ColorScheme.PROGRESS_COMPLETE_COLOR : ColorScheme.PROGRESS_INPROGRESS_COLOR;
+	@Override
+	public void doLayout() {
+		fitLabel();
+		super.doLayout();
+	}
+
+	// Procenten visas bara när hela texten och konturen får plats; annars finns den i hover-texten.
+	private void fitLabel() {
+		if (progress == null) {
+			return;
+		}
+		String full = progress.labelWithPercent();
+		boolean fits = getWidth() == 0 || center.getFontMetrics(center.getFont()).stringWidth(full) + 2 <= getWidth();
+		setCenterLabel(fits ? full : progress.getLabel());
 	}
 }

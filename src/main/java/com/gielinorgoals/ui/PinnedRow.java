@@ -40,6 +40,9 @@ public class PinnedRow {
 	// T.ex. "1,240 / 5,000"; null för manuella mål och när spelets data inte är känd.
 	@Nullable
 	String value;
+	// Värdet utan procent, när raden är för smal för både titeln och hela värdet; annars null.
+	@Nullable
+	String compactValue;
 	// Kort text för en infobox, t.ex. "25%".
 	String shortValue;
 	double fraction;

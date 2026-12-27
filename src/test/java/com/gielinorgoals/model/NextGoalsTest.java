@@ -62,6 +62,7 @@ public class NextGoalsTest
 
 		assertEquals(List.of("First", "Second"), titles(entries));
 		assertEquals("1/4", entries.get(0).getProgressLabel());
+		assertEquals("1/4", entries.get(0).getCompactLabel());
 		assertEquals(0.25, entries.get(0).getFraction(), 0.0);
 		assertNull(entries.get(1).getProgressLabel());
 	}

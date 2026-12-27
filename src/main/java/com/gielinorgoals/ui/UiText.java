@@ -46,6 +46,16 @@ final class UiText {
 	}
 
 	/**
+	 * Kravets siffror för hover-texten. Ej klara nivåmål får procenten på första raden, eftersom
+	 * stapeln kan sakna plats för den.
+	 */
+	@Nullable
+	static String describeProgress(Goal goal, GoalProgress progress) {
+		String text = goal.getRequirement().describeProgress(progress);
+		return text == null || goal.isCompleted() ? text : text.replaceFirst("\n", progress.percentSuffix() + "\n");
+	}
+
+	/**
 	 * Hover-radernas tips om vad spelaren själv måste öppna eller kontrollera för att målet ska
 	 * räknas rätt, som HTML med en inledande radbrytning per tips. Tom om det inte finns något.
 	 */

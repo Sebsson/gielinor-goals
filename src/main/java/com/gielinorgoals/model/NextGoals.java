@@ -43,6 +43,9 @@ public final class NextGoals {
 		// Null för manuella mål eller när spelets data inte är känd.
 		@Nullable
 		String progressLabel;
+		// Utan procent, när raden är för smal för hela texten.
+		@Nullable
+		String compactLabel;
 		double fraction;
 	}
 
@@ -78,11 +81,11 @@ public final class NextGoals {
 	private static View blockedView(List<ReadyGoals.Item> blocked) {
 		ReadyGoals.Item first = blocked.get(0);
 		List<Entry> entries = new ArrayList<>();
-		entries.add(new Entry(first.getGoal().getDisplayTitle(), null, 0.0));
-		entries.add(new Entry(first.getCheck().missingText(MISSING_LIMIT), null, 0.0));
+		entries.add(new Entry(first.getGoal().getDisplayTitle(), null, null, 0.0));
+		entries.add(new Entry(first.getCheck().missingText(MISSING_LIMIT), null, null, 0.0));
 		int more = blocked.size() - 1;
 		if (more > 0) {
-			entries.add(new Entry("+" + more + (more == 1 ? " more blocked quest" : " more blocked quests"), null, 0.0));
+			entries.add(new Entry("+" + more + (more == 1 ? " more blocked quest" : " more blocked quests"), null, null, 0.0));
 		}
 		return new View("No goals ready", Collections.unmodifiableList(entries));
 	}
@@ -92,6 +95,7 @@ public final class NextGoals {
 		for (Goal goal : selectGoals(ready, limit)) {
 			GoalProgress progress = progressById.apply(goal.getId());
 			entries.add(new Entry(goal.getDisplayTitle(),
+				progress == null ? null : progress.labelWithPercent(),
 				progress == null ? null : progress.getLabel(),
 				progress == null ? 0.0 : progress.fraction()));
 		}

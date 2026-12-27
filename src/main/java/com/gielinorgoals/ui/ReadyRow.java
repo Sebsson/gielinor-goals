@@ -250,7 +250,7 @@ class ReadyRow extends JPanel {
 		boolean quest = goal.getRequirement() instanceof QuestRequirement;
 		bar.setVisible(progress != null && !quest);
 		if (progress != null) {
-			bar.setProgress(progress, RowProgressBar.color(progress));
+			bar.setProgress(progress);
 		}
 		String extra = quest && progress != null && progress.getCurrent() > 0
 			? progress.getLabel() : DryMeter.rowText(goal, kc);
@@ -263,7 +263,7 @@ class ReadyRow extends JPanel {
 	private String tooltip(@Nullable GoalProgress progress) {
 		StringBuilder html = new StringBuilder("<html><b>").append(UiText.escapeHtml(model.getTitle())).append("</b>");
 		String numbers = progress != null && goal.getRequirement() != null
-			? goal.getRequirement().describeProgress(progress) : null;
+			? UiText.describeProgress(goal, progress) : null;
 		if (numbers != null) {
 			html.append("<br>").append(UiText.escapeHtml(numbers).replace("\n", "<br>"));
 		}

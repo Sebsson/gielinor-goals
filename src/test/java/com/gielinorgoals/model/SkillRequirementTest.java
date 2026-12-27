@@ -21,10 +21,11 @@ public class SkillRequirementTest
 		GoalProgress below = requirement.progress(xp(Skill.AGILITY, xpFor70 - 1));
 		assertFalse(below.isComplete());
 		assertEquals("69/70", below.getLabel());
+		assertEquals("69/70 (99%)", below.labelWithPercent());
 
 		GoalProgress at = requirement.progress(xp(Skill.AGILITY, xpFor70));
 		assertTrue(at.isComplete());
-		assertEquals("70/70", at.getLabel());
+		assertEquals("70/70", at.labelWithPercent());
 		assertEquals(1.0, at.fraction(), 0.0);
 	}
 
@@ -48,6 +49,39 @@ public class SkillRequirementTest
 		assertEquals("500K/1M", half.getLabel());
 
 		assertTrue(requirement.progress(xp(Skill.MINING, 1_000_000)).isComplete());
+	}
+
+	@Test
+	public void levelGoalShowsShareOfXpRoundedDown()
+	{
+		SkillRequirement prayer = SkillRequirement.level(Skill.PRAYER, 90);
+		GoalProgress progress = prayer.progress(xp(Skill.PRAYER, 2_700_000));
+		assertEquals("83/90", progress.getLabel());
+		assertEquals("83/90 (50%)", progress.labelWithPercent());
+		// Precis vid level 83 är det en hårsmån under hälften.
+		assertEquals("83/90 (49%)", prayer.progress(xp(Skill.PRAYER, 2_673_114)).labelWithPercent());
+		assertEquals("89/90 (99%)", prayer.progress(xp(Skill.PRAYER, (int) prayer.targetXp() - 1)).labelWithPercent());
+		assertEquals("90/90", prayer.progress(xp(Skill.PRAYER, (int) prayer.targetXp())).labelWithPercent());
+		assertEquals("1/90 (0%)", prayer.progress(xp(Skill.PRAYER, 0)).labelWithPercent());
+	}
+
+	@Test
+	public void otherGoalsHaveNoPercentInTheirText()
+	{
+		assertEquals("250K/500K gained", SkillRequirement.xpGain(Skill.MINING, 1_000_000, 500_000)
+			.progress(xp(Skill.MINING, 1_250_000)).labelWithPercent());
+		assertEquals("500K/1M", SkillRequirement.xp(Skill.MINING, 1_000_000)
+			.progress(xp(Skill.MINING, 500_000)).labelWithPercent());
+		assertEquals("7/14", new GoalProgress(7, 14, false, "7/14").labelWithPercent());
+	}
+
+	@Test
+	public void percentIsNeverRoundedUp()
+	{
+		// 29/100 blir 28 med flyttal.
+		assertEquals(29, new GoalProgress(29, 100, false, "").percent());
+		assertEquals(99, new GoalProgress(99_999, 100_000, false, "").percent());
+		assertEquals(0, new GoalProgress(5, 0, false, "").percent());
 	}
 
 	@Test

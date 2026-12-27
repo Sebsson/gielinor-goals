@@ -723,6 +723,27 @@ pouch, satchel och tote) och håll musen över målet för att se antalet.
 
 ---
 
+## 28. Färger och procent i förloppsstaplarna (issue #33)
+
+**Förberedelse:** skapa **Skill**-mål på olika avstånd från dina nivåer, så att du får staplar under 50 %, runt 60 %,
+runt 75 % och över 90 %. Procenten på raden visar var de hamnar.
+
+- [ ] Upp till 50 % är stapeln orange. Sedan går den mot gult (75 %) och dämpat grönt (nära 100 %).
+- [ ] Klargrönt syns aldrig på ett mål som inte är klart. Ett räknarmål på t.ex. 9/12 är gult, inte grönt.
+- [ ] Nivåmål visar procent, t.ex. `83/90 (50%)`, och den stämmer med stapelns längd. Total XP, föremål, KC, quests och
+      diaries ser ut som förut.
+- [ ] Texten går att läsa på alla färger, även där stapeln slutar mitt i texten.
+- [ ] Ett nivåmål på femte delmålsnivån eller djupare visar bara `83/90`. Hover-texten säger `Level 83 / 90 (50%)`.
+- [ ] Samma mål har samma färg i **Active**, **Ready**, på **kartan**, som **fäst mål** (panel och infobox) och i
+      **Next goals**.
+- [ ] Fäst mål och Next goals: byt titel på målet till något långt → procenten försvinner, `83/90` är kvar. En infobox
+      visar bara `50%`.
+- [ ] Träna med kartan öppen → procenten och färgen ändras utan att du klickar på kartan.
+- [ ] Fäst ett mål, stäng av **Unpin completed goals** och klara det → *Done* i infoboxen och stapeln i panelen är
+      klargröna.
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:
