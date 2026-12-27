@@ -110,6 +110,10 @@ public final class TemplateInserter {
 			if (parentId != null) {
 				tree.link(parentId, existingRoot.getId());
 			}
+			// Ett datum som redan finns skrivs inte över.
+			if (existingRoot.getDeadline() == null) {
+				existingRoot.setDeadline(template.getDeadline());
+			}
 			Result result = new Result(existingRoot);
 			result.linked.add(existingRoot);
 			insertChildren(tree, template, existingRoot, withRequirement, before, result);
@@ -380,6 +384,7 @@ public final class TemplateInserter {
 		goal.setTemplateNodeKey(node.getKey());
 		goal.setWikiPage(node.getWikiPage());
 		goal.setNote(node.getNote());
+		goal.setDeadline(node.getDeadline());
 		goal.setDropSource(node.getDropSource());
 		goal.setIcon(node.getIcon());
 		goal.setDoneWhen(node.getDoneWhen() == null ? null : new ArrayList<>(node.getDoneWhen()));

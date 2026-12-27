@@ -1,6 +1,8 @@
 package com.gielinorgoals.persistence;
 
 import com.gielinorgoals.model.ActivityCounters;
+import com.gielinorgoals.model.CollectionLogCountRequirement;
+import com.gielinorgoals.model.CollectionLogItemRequirement;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.ItemRequirement;
@@ -133,6 +135,20 @@ public class MigrationFixturesTest
 		assertEquals(new ItemRequirement(565, "Blood rune", 5000, false), result.getTree().find("runes").getRequirement());
 		assertEquals(Long.valueOf(1_750_000_000_000L), result.getTree().find("cape").getCompletedAt());
 		assertEquals(12, result.getCounters().value("hiscore:ZULRAH"));
+	}
+
+	@Test
+	public void version18KeepsEverythingAndGetsNoDeadlines()
+	{
+		LoadResult result = loadResult("v18");
+		assertEquals(List.of("log", "cape"), result.getTree().getRootIds());
+		assertEquals(new CollectionLogCountRequirement(500), result.getTree().find("log").getRequirement());
+		assertEquals(new CollectionLogItemRequirement(12922, "Tanzanite fang"),
+			result.getTree().find("fang").getRequirement());
+		assertEquals(Long.valueOf(1_750_000_000_000L), result.getTree().find("cape").getCompletedAt());
+		assertEquals(List.of("fang"), result.getPinned().getIds());
+		assertEquals(12, result.getCounters().value("hiscore:ZULRAH"));
+		result.getTree().forEach(goal -> assertNull(goal.getDeadline()));
 	}
 
 	private GoalTree load(String name)

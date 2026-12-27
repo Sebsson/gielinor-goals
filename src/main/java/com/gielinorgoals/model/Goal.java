@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.model;
 
+import java.time.LocalDate;
 import java.util.*;
 import lombok.*;
 
@@ -46,6 +47,8 @@ public class Goal {
 	// Tidpunkt (epoch ms) då målet skapades; null för mål från före schemaversion 6.
 	private Long createdAt;
 	private boolean expanded = true;
+	// Valfritt slutdatum i lokal tid, utan klockslag; sparas som "2026-12-31". Följer inte med vid export.
+	private LocalDate deadline;
 	// Visas som räknare "X/Y" över de direkta delmålen. Utan eget krav blir målet klart
 	// när alla direkta delmål är klara. Valfritt fält, false för äldre data.
 	private boolean aggregate;

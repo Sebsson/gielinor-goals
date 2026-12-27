@@ -28,6 +28,7 @@ import com.gielinorgoals.model.*;
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
+import java.time.LocalDate;
 import java.util.*;
 import javax.annotation.Nullable;
 
@@ -55,6 +56,11 @@ public class GoalSerializer {
 		// Härledd från klientens Gson enligt Plugin Hubs regler, plus vår adapter för krav.
 		this.gson = gson.newBuilder()
 			.registerTypeAdapter(Requirement.class, new RequirementAdapter())
+			.registerTypeAdapter(LocalDate.class,
+				(JsonSerializer<LocalDate>) (date, type, context) -> new JsonPrimitive(date.toString()))
+			// Ett oläsligt slutdatum ger ett mål utan datum, inte en korrupt fil.
+			.registerTypeAdapter(LocalDate.class, (JsonDeserializer<LocalDate>) (json, type, context) ->
+				json.isJsonPrimitive() ? Deadlines.parse(json.getAsString()) : null)
 			.create();
 		this.migrator = migrator;
 	}

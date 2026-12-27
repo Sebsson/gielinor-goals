@@ -25,6 +25,7 @@
 package com.gielinorgoals.template;
 
 import com.gielinorgoals.model.*;
+import java.time.LocalDate;
 import java.util.*;
 import javax.annotation.Nullable;
 import lombok.*;
@@ -112,6 +113,11 @@ public class TemplateNode {
 	@Setter
 	@Nullable
 	private Integer templateVersion;
+
+	// Bara på roten: slutdatumet användaren valde när templaten lades till. Kommer aldrig från en template.
+	@Setter
+	@Nullable
+	private LocalDate deadline;
 
 	public static TemplateNode aggregate(String title) {
 		return new TemplateNode(title, null, true);

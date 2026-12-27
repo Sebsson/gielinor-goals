@@ -2,6 +2,9 @@ package com.gielinorgoals;
 
 import com.gielinorgoals.tracking.InitialSync;
 import com.google.gson.Gson;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -17,6 +20,14 @@ public final class TestGoalManagers
 	public static GoalManager inMemory(String profile)
 	{
 		return withSaved(profile, null);
+	}
+
+	/**
+	 * Byter dagens datum, t.ex. för slutdatum.
+	 */
+	public static void setToday(GoalManager manager, String date)
+	{
+		manager.setClock(Clock.fixed(LocalDate.parse(date).atTime(23, 59).toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
 	}
 
 	/**

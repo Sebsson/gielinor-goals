@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 18,
+  "rootIds": ["log", "cape"],
+  "goals": [
+    {"id": "log", "title": "", "childIds": ["fang"],
+      "requirement": {"type": "COLLECTION_LOG_COUNT", "target": 500}},
+    {"id": "fang", "title": "Fang", "childIds": [],
+      "requirement": {"type": "COLLECTION_LOG_ITEM", "itemId": 12922, "itemName": "Tanzanite fang"}},
+    {"id": "cape", "title": "Fire cape", "childIds": [], "completed": true, "completedAt": 1750000000000}
+  ],
+  "counters": {"hiscore:ZULRAH": {"value": 12, "source": "CHAT", "updatedAt": 1740000000000}},
+  "pinnedIds": ["fang"]
+}

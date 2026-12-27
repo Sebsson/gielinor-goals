@@ -29,6 +29,7 @@ import com.gielinorgoals.persistence.*;
 import com.gielinorgoals.template.*;
 import com.gielinorgoals.tracking.InitialSync;
 import com.google.gson.Gson;
+import java.time.*;
 import java.util.*;
 import java.util.function.*;
 import javax.annotation.Nullable;
@@ -89,6 +90,9 @@ public class GoalManager {
 
 	// Senaste spelläget och vilken profil det hör till.
 	private GameData gameData = GameData.EMPTY;
+	// Tester byter klockan.
+	@Setter(AccessLevel.PACKAGE)
+	private Clock clock = Clock.systemDefaultZone();
 	@Nullable
 	private String gameDataProfileKey;
 	private Map<String, GoalProgress> progress = Collections.emptyMap();
@@ -122,6 +126,13 @@ public class GoalManager {
 		this.storage = storage;
 		this.serializer = new GoalSerializer(gson, new SchemaMigrator());
 		this.initialSync = initialSync;
+	}
+
+	/**
+	 * Dagens datum i lokal tid, som slutdatumen jämförs med.
+	 */
+	public LocalDate today() {
+		return LocalDate.now(clock);
 	}
 
 	public boolean hasProfile() {
@@ -492,6 +503,11 @@ public class GoalManager {
 	 */
 	public void addGoal(@Nullable String parentId, String title, @Nullable String note, @Nullable Requirement requirement,
 		boolean aggregate, @Nullable DropSource dropSource) {
+		addGoal(parentId, title, note, requirement, aggregate, dropSource, null);
+	}
+
+	public void addGoal(@Nullable String parentId, String title, @Nullable String note, @Nullable Requirement requirement,
+		boolean aggregate, @Nullable DropSource dropSource, @Nullable LocalDate deadline) {
 		String trimmed = title.trim();
 		if (trimmed.isEmpty() && requirement == null) {
 			return;
@@ -502,6 +518,7 @@ public class GoalManager {
 		goal.setRequirement(requirement);
 		goal.setAggregate(aggregate);
 		goal.setDropSource(DryMeter.canHaveSource(requirement) ? dropSource : null);
+		goal.setDeadline(deadline);
 		apply(tree -> tree.add(parentId, goal));
 	}
 
@@ -521,6 +538,12 @@ public class GoalManager {
 	 */
 	public void editGoal(String id, String title, @Nullable String note, @Nullable Requirement requirement,
 		boolean aggregate, @Nullable DropSource dropSource) {
+		Goal goal = tree.find(id);
+		editGoal(id, title, note, requirement, aggregate, dropSource, goal == null ? null : goal.getDeadline());
+	}
+
+	public void editGoal(String id, String title, @Nullable String note, @Nullable Requirement requirement,
+		boolean aggregate, @Nullable DropSource dropSource, @Nullable LocalDate deadline) {
 		String trimmed = title.trim();
 		if (trimmed.isEmpty() && requirement == null) {
 			return;
@@ -540,7 +563,22 @@ public class GoalManager {
 			goal.setNote(emptyToNull(note));
 			goal.setRequirement(requirement);
 			goal.setDropSource(DryMeter.canHaveSource(requirement) ? dropSource : null);
+			goal.setDeadline(deadline);
 			applyAggregate(goal, aggregate);
+			return true;
+		});
+	}
+
+	/**
+	 * @param deadline nytt slutdatum, eller null för att ta bort det
+	 */
+	public void setDeadline(String id, @Nullable LocalDate deadline) {
+		apply(tree -> {
+			Goal goal = tree.find(id);
+			if (goal == null || Objects.equals(goal.getDeadline(), deadline)) {
+				return false;
+			}
+			goal.setDeadline(deadline);
 			return true;
 		});
 	}
@@ -827,7 +865,10 @@ public class GoalManager {
 		for (TemplateUpdates.Addition addition : additions) {
 			Goal parent = tree.find(addition.getParentGoalId());
 			if (parent != null) {
-				TemplateInserter.insertUnder(tree, parent, List.of(addition.getNode()));
+				TemplateInserter.Result inserted = TemplateInserter.insertUnder(tree, parent, List.of(addition.getNode()));
+				if (addition.getReplaces() != null && removeGoalIds.contains(addition.getReplaces().getId())) {
+					keepDeadline(addition.getReplaces(), inserted);
+				}
 			}
 		}
 
@@ -855,6 +896,15 @@ public class GoalManager {
 		markApprox(evaluate());
 		save();
 		listener.run();
+	}
+
+	// Målet som ersätter ett annat i templaten tar över dess slutdatum, om det inte har ett eget.
+	private static void keepDeadline(Goal replaced, TemplateInserter.Result inserted) {
+		// Noden själv är först; fanns målet redan är det inkopplat och inget skapades.
+		List<Goal> goals = inserted.getCreated().isEmpty() ? inserted.getLinked() : inserted.getCreated();
+		if (!goals.isEmpty() && goals.get(0).getDeadline() == null) {
+			goals.get(0).setDeadline(replaced.getDeadline());
+		}
 	}
 
 	// Ett mål som bara finns i templaten tas bort; finns det även under andra mål tas bara
