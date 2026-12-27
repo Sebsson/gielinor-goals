@@ -232,7 +232,7 @@ final class TemplateDialog {
 		});
 		refresh.start();
 		try {
-			return showResizable(parent, content, title, options);
+			return Dialogs.showResizable(parent, content, title, options);
 		} finally {
 			refresh.stop();
 		}
@@ -242,31 +242,6 @@ final class TemplateDialog {
 		GameData live = liveData.get();
 		return completionStatus == null ? live
 			: new CompletionOverlay(live, completionStatus);
-	}
-
-	// Som JOptionPane.showOptionDialog, men dialogen går att ändra storlek på och får inte bli
-	// högre än skärmen.
-	private static int showResizable(Component parent, JPanel content, String title, Object[] options) {
-		JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null, options,
-			options[0]);
-		JDialog window = pane.createDialog(parent, title);
-		window.setResizable(true);
-		Rectangle screen = window.getGraphicsConfiguration().getBounds();
-		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(window.getGraphicsConfiguration());
-		int maxHeight = screen.height - insets.top - insets.bottom;
-		if (window.getHeight() > maxHeight) {
-			window.setSize(window.getWidth(), maxHeight);
-			window.setLocationRelativeTo(parent);
-		}
-		window.setVisible(true);
-		window.dispose();
-		Object value = pane.getValue();
-		for (int i = 0; i < options.length; i++) {
-			if (options[i].equals(value)) {
-				return i;
-			}
-		}
-		return JOptionPane.CLOSED_OPTION;
 	}
 
 	// Quests och diaries bevakas bara när de är mål, så förhandsvisningen läser in full status

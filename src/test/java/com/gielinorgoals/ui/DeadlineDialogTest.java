@@ -14,11 +14,15 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import net.runelite.api.Quest;
 import net.runelite.client.hiscore.HiscoreSkill;
 import static org.junit.Assert.assertEquals;
@@ -135,6 +139,56 @@ public class DeadlineDialogTest
 		assertEquals(LocalDate.of(2027, 2, 1), find(content, DeadlineField.class).getDate());
 		JPanel empty = new GoalEditDialog(services, null, List.of(), "").buildContent();
 		assertNull(find(empty, DeadlineField.class).getDate());
+	}
+
+	@Test
+	public void buttonsStayVisibleWhenTheScreenIsLow()
+	{
+		JPanel content = Dialogs.scrolling(new GoalEditDialog(services, null, List.of(), "").buildContent());
+		Object[] options = {"OK", "Cancel"};
+		JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null, options,
+			options[0]);
+		pane.setSize(pane.getPreferredSize());
+		layout(pane);
+		JScrollPane scroll = find(content, JScrollPane.class);
+		assertFalse(scroll.getVerticalScrollBar().isVisible());
+
+		pane.setSize(pane.getWidth(), 600);
+		layout(pane);
+		layout(pane);
+		assertTrue(scroll.getVerticalScrollBar().isVisible());
+		JButton ok = button(pane, "OK");
+		int bottom = SwingUtilities.convertPoint(ok, 0, ok.getHeight(), pane).y;
+		assertTrue("" + bottom, ok.getHeight() > 0 && bottom <= 600);
+	}
+
+	private static void layout(Container container)
+	{
+		container.doLayout();
+		for (Component child : container.getComponents())
+		{
+			if (child instanceof Container)
+			{
+				layout((Container) child);
+			}
+		}
+	}
+
+	private static JButton button(Container container, String text)
+	{
+		for (Component child : container.getComponents())
+		{
+			if (child instanceof JButton && text.equals(((JButton) child).getText()))
+			{
+				return (JButton) child;
+			}
+			JButton found = child instanceof Container ? button((Container) child, text) : null;
+			if (found != null)
+			{
+				return found;
+			}
+		}
+		return null;
 	}
 
 	@Test

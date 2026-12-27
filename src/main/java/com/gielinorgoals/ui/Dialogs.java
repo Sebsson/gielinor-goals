@@ -24,7 +24,7 @@
  */
 package com.gielinorgoals.ui;
 
-import java.awt.Component;
+import java.awt.*;
 import javax.swing.*;
 import javax.swing.event.*;
 
@@ -54,6 +54,48 @@ final class Dialogs {
 
 	static String wrappedHtml(int width, String html) {
 		return "<html><body style='width:" + width + "px'>" + html + "</body></html>";
+	}
+
+	/**
+	 * Som JOptionPane.showOptionDialog, men dialogen går att ändra storlek på och får inte bli
+	 * högre än skärmen.
+	 */
+	static int showResizable(Component parent, JPanel content, String title, Object[] options) {
+		JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null, options,
+			options[0]);
+		JDialog window = pane.createDialog(parent, title);
+		window.setResizable(true);
+		Rectangle screen = window.getGraphicsConfiguration().getBounds();
+		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(window.getGraphicsConfiguration());
+		int maxHeight = screen.height - insets.top - insets.bottom;
+		if (window.getHeight() > maxHeight) {
+			window.setSize(window.getWidth(), maxHeight);
+			window.setLocationRelativeTo(parent);
+		}
+		window.setVisible(true);
+		window.dispose();
+		Object value = pane.getValue();
+		for (int i = 0; i < options.length; i++) {
+			if (options[i].equals(value)) {
+				return i;
+			}
+		}
+		return JOptionPane.CLOSED_OPTION;
+	}
+
+	/**
+	 * Innehåll som får en rullningslist när dialogen är lägre än det, så att knapparna alltid syns.
+	 */
+	static JPanel scrolling(JPanel content) {
+		JPanel view = new ViewportWidthPanel(new BorderLayout(), "Dialog");
+		view.add(content, BorderLayout.CENTER);
+		JScrollPane scroll = new JScrollPane(view, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+		scroll.setBorder(null);
+		scroll.getVerticalScrollBar().setUnitIncrement(16);
+		JPanel panel = new JPanel(new BorderLayout());
+		panel.add(scroll, BorderLayout.CENTER);
+		return panel;
 	}
 
 	/**

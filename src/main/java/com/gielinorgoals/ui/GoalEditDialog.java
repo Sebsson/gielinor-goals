@@ -349,13 +349,12 @@ final class GoalEditDialog {
 
 	@Nullable
 	private static Result show(Component parent, String dialogTitle, GoalEditDialog dialog) {
-		JPanel content = dialog.buildContent();
+		JPanel content = Dialogs.scrolling(dialog.buildContent());
+		Object[] options = {"OK", "Cancel"};
 
 		// Visa dialogen igen tills värdena är giltiga eller användaren avbryter.
 		while (true) {
-			int choice = JOptionPane.showConfirmDialog(parent, content, dialogTitle,
-				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-			if (choice != JOptionPane.OK_OPTION) {
+			if (Dialogs.showResizable(parent, content, dialogTitle, options) != 0) {
 				return null;
 			}
 

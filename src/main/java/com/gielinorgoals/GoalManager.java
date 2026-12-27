@@ -867,7 +867,7 @@ public class GoalManager {
 			if (parent != null) {
 				TemplateInserter.Result inserted = TemplateInserter.insertUnder(tree, parent, List.of(addition.getNode()));
 				if (addition.getReplaces() != null && removeGoalIds.contains(addition.getReplaces().getId())) {
-					keepDeadline(addition.getReplaces(), inserted);
+					keepDeadline(addition, inserted);
 				}
 			}
 		}
@@ -899,11 +899,20 @@ public class GoalManager {
 	}
 
 	// Målet som ersätter ett annat i templaten tar över dess slutdatum, om det inte har ett eget.
-	private static void keepDeadline(Goal replaced, TemplateInserter.Result inserted) {
-		// Noden själv är först; fanns målet redan är det inkopplat och inget skapades.
-		List<Goal> goals = inserted.getCreated().isEmpty() ? inserted.getLinked() : inserted.getCreated();
-		if (!goals.isEmpty() && goals.get(0).getDeadline() == null) {
-			goals.get(0).setDeadline(replaced.getDeadline());
+	private void keepDeadline(TemplateUpdates.Addition addition, TemplateInserter.Result inserted) {
+		Goal goal;
+		if (!inserted.getCreated().isEmpty()) {
+			// Noden själv är först.
+			goal = inserted.getCreated().get(0);
+		} else {
+			// Målet fanns redan, kanske till och med under samma förälder.
+			goal = TemplateInserter.findTemplateRoot(tree, addition.getNode());
+			if (goal == null) {
+				goal = TemplateInserter.findExisting(tree.flatten(), addition.getNode().getRequirement());
+			}
+		}
+		if (goal != null && goal.getDeadline() == null) {
+			goal.setDeadline(addition.getReplaces().getDeadline());
 		}
 	}
 

@@ -164,6 +164,23 @@ public class GoalManagerDeadlineTest
 		assertEquals(DAY, root.getDeadline());
 	}
 
+	@Test
+	public void replacementThatIsAlreadyUnderTheParentTakesOverTheDeadline()
+	{
+		Goal root = add("Root", null);
+		manager.addGoal(root.getId(), "Old", null, null, false, null, DAY);
+		TotalLevelRequirement requirement = new TotalLevelRequirement(1500);
+		manager.addGoal(root.getId(), "", null, requirement);
+		Goal old = manager.getTree().getChildren(root).get(0);
+		Goal existing = manager.getTree().getChildren(root).get(1);
+
+		manager.applyTemplateUpdate(root.getId(),
+			List.of(new TemplateUpdates.Addition(TemplateNode.requirement(requirement), root.getId(), old)),
+			List.of(old.getId()), List.of());
+		assertEquals(List.of(existing), manager.getTree().getChildren(root));
+		assertEquals(DAY, existing.getDeadline());
+	}
+
 	private Goal add(String title, LocalDate deadline)
 	{
 		manager.addGoal(null, title, null, null, false, null, deadline);
