@@ -316,8 +316,8 @@ public class GielinorGoalsPanel extends PluginPanel {
 	private void openNewGoalDialog() {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
 		// Text som redan skrivits i fältet följer med som titel.
-		GoalEditDialog.Result result = GoalEditDialog.show(this, services, "New goal", null,
-			newGoalField.getText().trim(), null, null, false);
+		GoalEditDialog.Result result = GoalEditDialog.showNew(this, services, "New goal", null,
+			newGoalField.getText().trim());
 		if (result != null && GoalActions.stillSameProfile(this, guard)) {
 			GoalEditDialog.addGoal(goalManager, services, null, result);
 			newGoalField.setText("");
@@ -329,7 +329,8 @@ public class GielinorGoalsPanel extends PluginPanel {
 		TemplateNode template = TemplateDialog.show(this, templateCatalog::getTemplates, services.getCustomTemplates(),
 			services.getShareCodec(), goalManager.getTree(),
 			services::currentGameData, services.getIcons(), services.getQuestRequirements(),
-			services.getAccountStatus().isIronman(), services.getTemplateBuilder(), services.getCompletionLookup());
+			services.getAccountStatus().isIronman(), services.getTemplateBuilder(), services.getCompletionLookup(),
+			goalManager.today());
 		// Templaten planerades mot målen i den profil som var laddad när dialogen öppnades.
 		if (template == null || !GoalActions.stillSameProfile(this, guard)) {
 			return;

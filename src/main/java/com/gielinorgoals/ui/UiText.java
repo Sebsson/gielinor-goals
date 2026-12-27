@@ -26,13 +26,19 @@ package com.gielinorgoals.ui;
 
 import com.gielinorgoals.model.*;
 import com.gielinorgoals.tracking.StorageType;
+import java.awt.Color;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.runelite.client.ui.ColorScheme;
 
 /**
  * Texthjälp som delas av panelen, kartan och dialogerna.
  */
 final class UiText {
+	// Orange när ett slutdatum är nära, rött när det har passerat (D53). Texten säger alltid samma sak.
+	static final Color SOON_COLOR = ColorScheme.BRAND_ORANGE;
+	static final Color OVERDUE_COLOR = new Color(255, 90, 80);
+
 	private UiText() {
 	}
 

@@ -64,6 +64,7 @@ public class DialogServices {
 	// Delningssträngar för export och import; bara urklipp och fil, inget nätverk.
 	@Getter
 	private final ShareCodec shareCodec;
+	@Getter
 	private final GoalManager goalManager;
 	// Sätts av pluginet, som äger kartfönstret.
 	@Setter

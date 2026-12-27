@@ -30,6 +30,7 @@ import com.gielinorgoals.template.*;
 import com.gielinorgoals.tracking.*;
 import java.awt.*;
 import java.text.ParseException;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
@@ -99,6 +100,8 @@ final class GoalEditDialog {
 		// Var föremålet droppar, för torrhetsmätaren; bara för item-mål.
 		@Nullable
 		DropSource dropSource;
+		@Nullable
+		LocalDate deadline;
 	}
 
 	/**
@@ -111,6 +114,8 @@ final class GoalEditDialog {
 			QuestRequirement quest = (QuestRequirement) result.getRequirement();
 			TemplateNode node = QuestChains.forQuest(result.getTitle(), quest, result.isAggregate(),
 				services.getQuestRequirements(), goalManager.getTree());
+			// Bara questet självt får datumet, inte det som behövs för det.
+			node.setDeadline(result.getDeadline());
 			TemplateInserter.Result inserted = goalManager.insertTemplate(parentId, node);
 			String note = result.getNote() == null ? "" : result.getNote().trim();
 			if (inserted != null && !note.isEmpty()) {
@@ -119,7 +124,7 @@ final class GoalEditDialog {
 			return;
 		}
 		goalManager.addGoal(parentId, result.getTitle(), result.getNote(), result.getRequirement(), result.isAggregate(),
-			result.getDropSource());
+			result.getDropSource(), result.getDeadline());
 		applyStartCount(goalManager, result);
 	}
 
@@ -193,6 +198,7 @@ final class GoalEditDialog {
 	private final JComboBox<GoalKind> kindBox = new JComboBox<>(GoalKind.values());
 	private final JTextField titleField = new JTextField(20);
 	private final JTextArea noteArea = new JTextArea(3, 20);
+	private final DeadlineField deadlineField;
 	private final JCheckBox aggregateBox = new JCheckBox("Show as counter (sub-goals done, e.g. 142/170)");
 	private final JCheckBox questChainBox = new JCheckBox("Add the quest's requirements as sub-goals");
 	private final CardLayout cards = new CardLayout();
@@ -247,13 +253,22 @@ final class GoalEditDialog {
 	private final SearchPanel<CollectionLogStructure.LogItem> logPanel;
 	private List<CollectionLogStructure.LogItem> logItems = new ArrayList<>();
 
-	private GoalEditDialog(DialogServices services, @Nullable String editingGoalId, String title,
-		@Nullable String note, @Nullable Requirement requirement, boolean aggregate) {
+	/**
+	 * @param editing målet som redigeras (räknas inte som dubblett), eller null för ett nytt mål
+	 * @param parents målen som målet ligger, eller ska läggas, under
+	 */
+	GoalEditDialog(DialogServices services, @Nullable Goal editing, List<Goal> parents, String title) {
 		this.services = services;
+		Requirement requirement = editing == null ? null : editing.getRequirement();
+		String note = editing == null ? null : editing.getNote();
+		boolean aggregate = editing != null && editing.isAggregate();
+		GoalTree tree = services.getGoalManager().getTree();
+		deadlineField = new DeadlineField(tree, services.getGoalManager().today(),
+			editing == null ? null : editing.getDeadline(), DeadlineField.laterThanAbove(tree, parents));
 		aggregateBox.setSelected(aggregate);
 		aggregateBox.setToolTipText("Shows how many sub-goals are done and collapses the list. Without a requirement"
 			+ " of its own, the goal is completed when all its sub-goals are.");
-		this.editingGoalId = editingGoalId;
+		this.editingGoalId = editing == null ? null : editing.getId();
 		this.originalRequirement = requirement;
 		titleField.setText(title);
 		noteArea.setText(note == null ? "" : note);
@@ -298,6 +313,7 @@ final class GoalEditDialog {
 		caPanel.setHint("Loading your combat achievements...");
 
 		prefill(requirement);
+		prefillDropSource(editing == null ? null : editing.getDropSource());
 		kindBox.addActionListener(e -> updateFields());
 		skillBox.addActionListener(e -> updateCurrentSkill());
 		gainBox.addActionListener(e -> updateFields());
@@ -310,24 +326,29 @@ final class GoalEditDialog {
 	}
 
 	/**
-	 * @param editingGoalId målet som redigeras (räknas inte som dubblett), eller null för ett nytt mål
+	 * Ett nytt mål.
+	 *
+	 * @param parentGoal målet det läggs under, eller null på rotnivå
 	 * @return null om användaren avbröt
 	 */
 	@Nullable
-	static Result show(Component parent, DialogServices services, String dialogTitle, @Nullable String editingGoalId,
-		String title, @Nullable String note, @Nullable Requirement requirement, boolean aggregate) {
-		return show(parent, services, dialogTitle, editingGoalId, title, note, requirement, aggregate, null);
+	static Result showNew(Component parent, DialogServices services, String dialogTitle, @Nullable Goal parentGoal,
+		String title) {
+		return show(parent, dialogTitle, new GoalEditDialog(services, null,
+			parentGoal == null ? List.of() : List.of(parentGoal), title));
 	}
 
 	/**
-	 * @param dropSource målets drop-källa, eller null
+	 * @return null om användaren avbröt
 	 */
 	@Nullable
-	static Result show(Component parent, DialogServices services, String dialogTitle, @Nullable String editingGoalId,
-		String title, @Nullable String note, @Nullable Requirement requirement, boolean aggregate,
-		@Nullable DropSource dropSource) {
-		GoalEditDialog dialog = new GoalEditDialog(services, editingGoalId, title, note, requirement, aggregate);
-		dialog.prefillDropSource(dropSource);
+	static Result showEdit(Component parent, DialogServices services, Goal goal) {
+		return show(parent, "Edit goal", new GoalEditDialog(services, goal,
+			services.getGoalManager().getTree().getParents(goal.getId()), goal.getTitle()));
+	}
+
+	@Nullable
+	private static Result show(Component parent, String dialogTitle, GoalEditDialog dialog) {
 		JPanel content = dialog.buildContent();
 
 		// Visa dialogen igen tills värdena är giltiga eller användaren avbryter.
@@ -431,7 +452,7 @@ final class GoalEditDialog {
 		}
 	}
 
-	private JPanel buildContent() {
+	JPanel buildContent() {
 		kindBox.setMaximumRowCount(GoalKind.values().length);
 		JPanel top = new JPanel(new DynamicGridLayout(0, 1, 0, 4));
 		top.add(new JLabel("What kind of goal?"));
@@ -446,12 +467,15 @@ final class GoalEditDialog {
 		JPanel bottom = new JPanel(new BorderLayout(0, 4));
 		bottom.add(titlePanel, BorderLayout.NORTH);
 		bottom.add(noteScroll, BorderLayout.CENTER);
+		JPanel bottomFields = new JPanel(new DynamicGridLayout(0, 1, 0, 4));
 		questChainBox.setToolTipText("Adds the quests, skill levels and quest points it needs, recursively."
 			+ " Goals you already have are linked in instead of copied.");
 		JPanel checkBoxes = new JPanel(new DynamicGridLayout(0, 1, 0, 2));
 		checkBoxes.add(questChainBox);
 		checkBoxes.add(aggregateBox);
-		bottom.add(checkBoxes, BorderLayout.SOUTH);
+		bottomFields.add(deadlineField);
+		bottomFields.add(checkBoxes);
+		bottom.add(bottomFields, BorderLayout.SOUTH);
 
 		JPanel content = new JPanel(new BorderLayout(0, 10));
 		content.add(top, BorderLayout.NORTH);
@@ -840,7 +864,8 @@ final class GoalEditDialog {
 		}
 		return new Result(title, note, requirement, aggregateBox.isSelected(), startCount(requirement),
 			questChainBox.isVisible() && questChainBox.isSelected(),
-			requirement instanceof ItemRequirement ? buildDropSource() : keptDropSource(requirement));
+			requirement instanceof ItemRequirement ? buildDropSource() : keptDropSource(requirement),
+			deadlineField.getDate());
 	}
 
 	// Ett angivet nuvarande värde som skiljer från räknarlagret, annars null.

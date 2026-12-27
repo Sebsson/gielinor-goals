@@ -27,7 +27,8 @@ package com.gielinorgoals.ui;
 import com.gielinorgoals.*;
 import com.gielinorgoals.model.*;
 import com.gielinorgoals.template.*;
-import java.awt.Component;
+import java.awt.*;
+import java.time.LocalDate;
 import java.util.List;
 import javax.annotation.Nullable;
 import javax.swing.*;
@@ -74,6 +75,7 @@ final class GoalActions {
 		JPopupMenu menu = new JPopupMenu();
 		menu.add(item("Add sub-goal", true, this::addSubGoal));
 		menu.add(item("Edit", true, this::edit));
+		menu.add(item("Set deadline...", goalManager.isEditable(), this::setDeadline));
 		GoalProgress progress = goalManager.getProgress(id);
 		// Ett uppfyllt automatiskt mål skulle bara bockas av igen, så valet är låst då.
 		boolean lockedByGame = progress != null && progress.isComplete() || goalManager.isDoneByOtherGoal(goal);
@@ -169,7 +171,7 @@ final class GoalActions {
 
 	void addSubGoal() {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
-		GoalEditDialog.Result result = GoalEditDialog.show(owner, services, "Add sub-goal", null, "", null, null, false);
+		GoalEditDialog.Result result = GoalEditDialog.showNew(owner, services, "Add sub-goal", goal, "");
 		if (result != null && stillSameProfile(owner, guard)) {
 			GoalEditDialog.addGoal(goalManager, services, goal.getId(), result);
 		}
@@ -177,12 +179,33 @@ final class GoalActions {
 
 	void edit() {
 		ProfileGuard guard = ProfileGuard.of(goalManager);
-		GoalEditDialog.Result result = GoalEditDialog.show(owner, services, "Edit goal", goal.getId(), goal.getTitle(),
-			goal.getNote(), goal.getRequirement(), goal.isAggregate(), goal.getDropSource());
+		GoalEditDialog.Result result = GoalEditDialog.showEdit(owner, services, goal);
 		if (result != null && stillSameProfile(owner, guard)) {
 			goalManager.editGoal(goal.getId(), result.getTitle(), result.getNote(), result.getRequirement(),
-				result.isAggregate(), result.getDropSource());
+				result.isAggregate(), result.getDropSource(), result.getDeadline());
 			GoalEditDialog.applyStartCount(goalManager, result);
+		}
+	}
+
+	// Sätter, ändrar eller tar bort (tomt fält) slutdatumet, utan att öppna hela redigeringen.
+	private void setDeadline() {
+		ProfileGuard guard = ProfileGuard.of(goalManager);
+		DeadlineField field = new DeadlineField(tree, goalManager.today(), goal.getDeadline(),
+			DeadlineField.laterThanAbove(tree, tree.getParents(goal.getId())));
+		JPanel content = new JPanel(new BorderLayout(0, 8));
+		content.add(Dialogs.wrapped(200, "<b>" + UiText.escapeHtml(goal.getDisplayTitle()) + "</b>"), BorderLayout.NORTH);
+		content.add(field, BorderLayout.CENTER);
+		while (JOptionPane.showConfirmDialog(owner, content, "Set deadline", JOptionPane.OK_CANCEL_OPTION,
+			JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+			try {
+				LocalDate date = field.getDate();
+				if (stillSameProfile(owner, guard)) {
+					goalManager.setDeadline(goal.getId(), date);
+				}
+				return;
+			} catch (IllegalArgumentException e) {
+				Dialogs.info(owner, e.getMessage(), "Set deadline");
+			}
 		}
 	}
 

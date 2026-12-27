@@ -30,6 +30,7 @@ import com.gielinorgoals.tracking.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 import java.util.function.*;
@@ -67,6 +68,9 @@ final class TemplateDialog {
 	private final ShareCodec shareCodec;
 	// Import: bara förhandsvisningen visas, och en hel profil planeras som en ihopslagning.
 	private boolean importMode;
+	// Slutdatumet för templatens mål; null vid import.
+	@Nullable
+	private DeadlineField deadlineField;
 	private boolean merge;
 	private final GoalIcons icons;
 	private final Set<GoalTemplate> iconsRequested = Collections.newSetFromMap(
@@ -146,17 +150,37 @@ final class TemplateDialog {
 		@Nullable CustomTemplates custom, @Nullable ShareCodec shareCodec, GoalTree tree,
 		Supplier<GameData> liveData,
 		GoalIcons icons, QuestRequirementsDb questRequirements, boolean ironman, TemplateBuilder builder,
-		@Nullable CompletionLookup completion) {
+		@Nullable CompletionLookup completion, LocalDate today) {
 		if (templates.get().isEmpty()) {
 			return null;
 		}
 		TemplateDialog dialog = new TemplateDialog(templates, custom, shareCodec, tree, liveData, icons, questRequirements,
 			ironman, builder);
+		dialog.deadlineField = new DeadlineField(tree, today, null, dialog::deadlineNotice);
 		dialog.loadCompletion(completion);
 		JPanel content = dialog.buildContent();
 		Object[] options = {"Add", "Cancel"};
-		int choice = dialog.showRefreshing(parent, content, "Add from template", options);
-		return choice == 0 ? dialog.current : null;
+		// Visa dialogen igen tills datumet går att läsa eller användaren avbryter.
+		while (dialog.showRefreshing(parent, content, "Add from template", options) == 0) {
+			try {
+				LocalDate deadline = dialog.deadlineField.getDate();
+				if (dialog.current != null) {
+					dialog.current.setDeadline(deadline);
+				}
+				return dialog.current;
+			} catch (IllegalArgumentException e) {
+				Dialogs.info(parent, e.getMessage(), "Add from template");
+			}
+		}
+		return null;
+	}
+
+	// Finns templatens mål redan behåller det sitt datum.
+	@Nullable
+	private String deadlineNotice(LocalDate date) {
+		Goal existing = current == null ? null : TemplateInserter.findExisting(tree.flatten(), current.getRequirement());
+		return existing == null || existing.getDeadline() == null || existing.getDeadline().equals(date) ? null
+			: "You already have this goal; it keeps its deadline, " + Deadlines.format(existing.getDeadline());
 	}
 
 	/**
@@ -359,7 +383,12 @@ final class TemplateDialog {
 			split.setBorder(null);
 			content.add(split, BorderLayout.CENTER);
 		}
-		content.add(summaryLabel, BorderLayout.SOUTH);
+		JPanel bottom = new JPanel(new BorderLayout(0, 6));
+		if (deadlineField != null) {
+			bottom.add(deadlineField, BorderLayout.CENTER);
+		}
+		bottom.add(summaryLabel, BorderLayout.SOUTH);
+		content.add(bottom, BorderLayout.SOUTH);
 
 		fillList();
 		return content;
@@ -607,6 +636,9 @@ final class TemplateDialog {
 	// Räknar om förslaget (billigt) och uppdaterar markeringar och sammanfattning.
 	private void refreshStatuses() {
 		waitingForData = false;
+		if (deadlineField != null) {
+			deadlineField.refresh();
+		}
 		if (current == null) {
 			summaryLabel.setText(" ");
 			return;
