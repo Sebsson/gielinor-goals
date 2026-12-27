@@ -793,6 +793,25 @@ runt 75 % och över 90 %. Procenten på raden visar var de hamnar.
 
 ---
 
+## 29. Empty containers i en deposit box (issue #34)
+
+**Förberedelse:** ha ett item-mål för något som ligger i en förvaring med Check, t.ex. en gem sack. Öppna banken en gång
+och se till att minst **en** av samma sort ligger där. Använd **Check**.
+
+- [ ] Öppna en deposit box och klicka på **Empty containers** → antalet är oförändrat hela tiden.
+- [ ] Öppna banken → fortfarande samma antal, inget räknas dubbelt.
+- [ ] Upprepa med varje förvaring du har, och med flera samtidigt.
+- [ ] Lämna in samma sort från inventory och klicka på **Empty containers** direkt efter → oförändrat antal.
+- [ ] Ha okänt innehåll (logga in utan Check) → **Empty containers** ändrar inte antalet förrän banken öppnas.
+- [ ] En sort som **inte** finns i banken → antalet sjunker, och är rätt när banken öppnats. Det är avsiktligt.
+- [ ] **Plank sack** med plankor → **Empty containers** ger oförändrat antal, även efter att banken öppnats.
+- [ ] **Empty containers** i den vanliga banken → oförändrat antal, som förut.
+
+**Full bank** (går att prova med bank fillers): töm en sort som inte finns i banken. Skriv av **alla** chattrader exakt, och
+notera vad som blev kvar i förvaringen. Antalet får aldrig bli högre än det du faktiskt har.
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

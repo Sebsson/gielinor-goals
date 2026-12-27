@@ -64,6 +64,9 @@ class CheckedStorages {
 	private static final Pattern EMPTIED = Pattern.compile(
 		"^You empty (?:the|your) (?:fish |log )?" + NAMES + "\\b.*");
 	private static final String ALL_EMPTIED = "You empty all of your containers";
+	// Hela svaret när allt hamnat i banken; bara det räknas som en inlämning i en deposit box (D55).
+	private static final String ALL_EMPTIED_TO_BANK = ALL_EMPTIED + " into the bank.";
+	private static final String EMPTY_CONTAINERS = "empty containers";
 	private static final Pattern LIST = Pattern.compile("^(?:The|Your) (barrel|basket) contains:? (.*)$");
 	private static final Pattern COAL = Pattern.compile(
 		"^The coal bag (?:still |now )?contains (one|\\d+) pieces? of coal\\b.*");
@@ -84,6 +87,8 @@ class CheckedStorages {
 	private static final String ENTRY_START = "(?=\\b\\d+ ?x )";
 	// Så länge efter ett klick på Check som svaret väntas, i ticks.
 	private static final int CHECK_TICKS = 5;
+	// Så länge efter Empty containers i en deposit box som svaret väntas, i ticks (D55).
+	private static final int DEPOSIT_TICKS = 5;
 	// Så länge efter ett okänt klick som en ökning i inventory kan komma från en förvaring, i ticks (D44).
 	private static final int UNKNOWN_CLICK_TICKS = 3;
 
@@ -134,6 +139,11 @@ class CheckedStorages {
 	private boolean coalEmptied;
 	private boolean coalExact;
 	private boolean changed;
+	// Ticks kvar då svaret på Empty containers i en deposit box väntas; 0 = inget väntas (D55).
+	private int depositTicks;
+	// Det som svaret bekräftat att banken fått, tills ticket är slut; null = inget bekräftat.
+	@Nullable
+	private Map<Integer, Long> deposited;
 
 	// Föremålen utanför förvaringarna vid förra summeringen, utan och med lastrummet; null = ingen än.
 	@Nullable
@@ -176,6 +186,7 @@ class CheckedStorages {
 	}
 
 	void reset() {
+		cancelDeposit();
 		forgetAll();
 		lastXp.clear();
 		previousWithoutCargo = null;
@@ -207,6 +218,15 @@ class CheckedStorages {
 	boolean onMenuOptionClicked(String option, String target, int itemId, int componentId) {
 		String action = Text.removeTags(option).toLowerCase(Locale.ROOT);
 		String cleanTarget = Text.removeTags(target);
+		if (action.equals(EMPTY_CONTAINERS) && componentId >>> 16 == InterfaceID.BANK_DEPOSITBOX) {
+			// Innehållet räknas kvar tills svaret kommer: det ligger i förvaringen eller i banken (D55).
+			fills.onOtherDialogEnded();
+			fills.onItemsMayLeave();
+			unknownClickTicks = UNKNOWN_CLICK_TICKS;
+			depositTicks = DEPOSIT_TICKS;
+			return true;
+		}
+		cancelDeposit();
 		if (cleanTarget.isEmpty() && (forestryCarried || FORESTRY_BASKET_IDS.contains(itemId))) {
 			// Visar undervalens värden i spelet, så att igenkänningen kan skärpas (TESTGUIDE §20).
 			log.debug("Click without target while a forestry basket is carried: option={}, itemId={}, param1={}",
@@ -359,6 +379,24 @@ class CheckedStorages {
 		String text = Text.removeTags(message.replace("<br>", " ")).replaceAll("\\s+", " ").trim();
 		if (messagesNow.size() < MAX_LOGGED_MESSAGES) {
 			messagesNow.add(text);
+		}
+		if (depositTicks > 0) {
+			if (deposited == null && text.equals(ALL_EMPTIED_TO_BANK)) {
+				deposited = new HashMap<>();
+				contents.forEach((type, stored) -> {
+					if (!Collections.disjoint(type.getItemIds(), lastCarried)) {
+						stored.forEach((id, quantity) -> {
+							if (quantity > 0) {
+								deposited.merge(id, quantity, Long::sum);
+							}
+						});
+					}
+				});
+			} else {
+				// Kan betyda att något blev kvar, t.ex. för att banken är full.
+				log.debug("Message while emptying into a deposit box: {}", message);
+				cancelDeposit();
+			}
 		}
 
 		Matcher empty = EMPTY.matcher(text);
@@ -572,11 +610,50 @@ class CheckedStorages {
 	}
 
 	/**
+	 * @return true om svaret på Empty containers i en deposit box väntas
+	 */
+	boolean isDepositing() {
+		return depositTicks > 0;
+	}
+
+	/**
+	 * Vid varje tick, när alla meddelanden är lästa och före {@link #onGameTick}.
+	 *
+	 * @return innehållet som Empty containers i en deposit box flyttat till banken; null om inget bekräftats
+	 */
+	@Nullable
+	Map<Integer, Long> takeDeposited() {
+		Map<Integer, Long> result = deposited;
+		if (result != null) {
+			deposited = null;
+			depositTicks = 0;
+		}
+		return result;
+	}
+
+	/**
+	 * Något annat hände innan tömningen i en deposit box var klar: innehållet är okänt och inget läggs i banken.
+	 */
+	void cancelDeposit() {
+		if (depositTicks == 0) {
+			return;
+		}
+		log.debug("Emptying into a deposit box was not confirmed");
+		depositTicks = 0;
+		deposited = null;
+		forgetAll();
+	}
+
+	/**
 	 * Vid varje tick, före {@link #addTo}.
 	 *
 	 * @param carried id på allt i inventory och utrustning
 	 */
 	void onGameTick(Set<Integer> carried) {
+		if (depositTicks == 1) {
+			cancelDeposit();
+		}
+		depositTicks = Math.max(0, depositTicks - 1);
 		fills.onGameTick();
 		forestryCarried = !Collections.disjoint(FORESTRY_BASKET_IDS, carried);
 		int gemPouch = StorageType.gemPouchCapacity(lastCarried);
@@ -812,6 +889,7 @@ class CheckedStorages {
 	}
 
 	void onDeath() {
+		cancelDeposit();
 		fills.onItemsMayLeave();
 		forgetAll();
 	}

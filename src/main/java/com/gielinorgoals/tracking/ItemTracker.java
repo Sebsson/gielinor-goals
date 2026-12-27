@@ -76,6 +76,8 @@ public class ItemTracker {
 	private boolean textBoxOpened;
 	// Rune pouch och plank sack vid förra ticket, för att skilja påfyllning från inlämning i en deposit box.
 	private Map<Integer, Long> varbitStoragesBefore = Collections.emptyMap();
+	// Plank sacken vid klicket på Empty containers i en deposit box (D55).
+	private Map<Integer, Long> plankSackBefore = Collections.emptyMap();
 
 	private Map<Integer, Long> inventory = Collections.emptyMap();
 	private Map<Integer, Long> worn = Collections.emptyMap();
@@ -159,6 +161,9 @@ public class ItemTracker {
 		if (checkedStorages.onMenuOptionClicked(option, target, itemId, componentId)) {
 			textBoxOpened = false;
 		}
+		if (checkedStorages.isDepositing()) {
+			plankSackBefore = plankSack;
+		}
 		if (checkedStorages.isFilling(option, target, itemId)) {
 			depositBox.ignoreNextTicks();
 		}
@@ -208,6 +213,7 @@ public class ItemTracker {
 			bank = new ContainerCache(System.currentTimeMillis(), count(container));
 			// Den riktiga banken innehåller redan det som lämnats in.
 			depositBox.reset();
+			checkedStorages.cancelDeposit();
 			saveBank = true;
 		} else if (containerId == InventoryID.SEED_VAULT) {
 			seedVault = new ContainerCache(System.currentTimeMillis(), count(container));
@@ -336,8 +342,13 @@ public class ItemTracker {
 			readCargoHold();
 		}
 
-		saveCaches();
 		readTextBox();
+		Map<Integer, Long> emptied = checkedStorages.takeDeposited();
+		if (emptied != null) {
+			addDeposited(depositedContents(emptied, bank == null ? Collections.emptyMap() : bank.getItems(),
+				plankSackBefore, plankSack));
+		}
+		saveCaches();
 		checkedStorages.onGameTick(carried().keySet());
 		if (checkedStorages.takeChanged()) {
 			dirty = true;
@@ -373,6 +384,21 @@ public class ItemTracker {
 		if (text != null && text.getText() != null) {
 			checkedStorages.onMessage(text.getText());
 		}
+	}
+
+	/**
+	 * Det som Empty containers i en deposit box säkert flyttat till banken (D55). En förvarings innehåll räknas bara
+	 * om sorten redan har en plats i banken, för då får det alltid plats; vad spelet skriver när en ny sort inte
+	 * ryms är inte känt. Plankorna syns i varbits, så där räknas det som faktiskt försvunnit.
+	 */
+	static Map<Integer, Long> depositedContents(Map<Integer, Long> emptied, Map<Integer, Long> bankItems,
+		Map<Integer, Long> planksBefore, Map<Integer, Long> planksNow) {
+		Map<Integer, Long> result = new HashMap<>(emptied);
+		result.keySet().retainAll(bankItems.keySet());
+		if (result.size() < emptied.size()) {
+			log.debug("Emptied into a deposit box, but counted only as {}: {}", result, emptied);
+		}
+		return sum(Arrays.asList(result, excess(planksBefore, planksNow)));
 	}
 
 	/**
