@@ -1,5 +1,6 @@
 package com.gielinorgoals.model;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -162,6 +163,43 @@ public class ReadyGoalsTest
 		assertEquals("Needs 70 Agility, Regicide, +1 more", check.missingText(2));
 		assertEquals("Needs 70 Agility, Regicide, 60 Herblore", check.missingText(3));
 		assertNull(RequirementCheck.MET.missingText(2));
+	}
+
+	@Test
+	public void nearestDeadlineComesFirstEvenWhenItIsOnAGoalAbove()
+	{
+		add(null, "None 1", null);
+		dated(add(null, "Feb", null), 2);
+		Goal root = dated(add(null, "Root", null), 1);
+		Goal part = add(root, "Part", null);
+		add(part, "Inherits Jan", null);
+		dated(add(part, "Own later date", null), 3);
+		Goal shared = add(add(null, "None root", null), "Shared", null);
+		add(null, "None 2", null);
+		add(null, "Item", new ItemRequirement(1, "A", 1, false));
+		dated(add(null, "Dated item", new ItemRequirement(2, "B", 1, false)), 4);
+		add(null, "Blocked 1", null);
+		dated(add(null, "Blocked 2", null), 5);
+
+		ReadyGoals ready = build("Blocked 1", "Blocked 2");
+		assertEquals(List.of("Inherits Jan", "Own later date", "Feb", "Dated item", "None 1", "Shared", "None 2", "Item"),
+			titles(ready.getReady()));
+		assertEquals(List.of("Dated item", "Item"), titles(ready.byGroup().get(ReadyGoals.Group.ITEMS)));
+		assertEquals(List.of("Blocked 2", "Blocked 1"), titles(ready.getBlocked()));
+		// Overlayn och kartan läser samma urval.
+		assertEquals(List.of("Inherits Jan", "Own later date"),
+			lines(NextGoals.view(ready, id -> null, 2)));
+
+		// Via en förälder till får målet ett närmare datum.
+		tree.link(root.getId(), shared.getId());
+		assertEquals(List.of("Inherits Jan", "Own later date", "Shared", "Feb"),
+			titles(build().getReady()).subList(0, 4));
+	}
+
+	private static Goal dated(Goal goal, int month)
+	{
+		goal.setDeadline(LocalDate.of(2027, month, 1));
+		return goal;
 	}
 
 	private Goal add(Goal parent, String title, Requirement requirement)

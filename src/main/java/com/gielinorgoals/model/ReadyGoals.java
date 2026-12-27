@@ -24,6 +24,7 @@
  */
 package com.gielinorgoals.model;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -37,8 +38,9 @@ import lombok.*;
  * krav) och inte har ej klara delmål. Mål vars krav säkert saknas (quests) hamnar i
  * {@link #getBlocked()} i stället. Under ett klart mål letas inget; det som är kvar där behövs inte.
  * <p>
- * Ordningen är prioriteten: rötterna i rotlistans ordning och delmålen i förälderns ordning,
- * djupet först. Ett delat mål tas med en gång, under den förälder där det nås först.
+ * Ordningen är prioriteten: närmast gällande slutdatum först ({@link Deadlines#effective}, D53), och
+ * annars rötterna i rotlistans ordning och delmålen i förälderns ordning, djupet först. Ett delat
+ * mål tas med en gång, under den förälder där det nås först.
  */
 @Getter
 public final class ReadyGoals {
@@ -128,6 +130,12 @@ public final class ReadyGoals {
 	public static ReadyGoals build(GoalTree tree, Function<Goal, RequirementCheck> checks) {
 		Walk walk = new Walk(tree, checks);
 		walk.visit(tree.getRoots(), null, null);
+		// Stabil sortering: mål med samma datum, eller utan, behåller ordningen ovan.
+		Map<String, LocalDate> deadlines = Deadlines.effective(tree);
+		Comparator<Item> byDeadline = Comparator.comparing(item -> deadlines.get(item.getGoal().getId()),
+			Comparator.nullsLast(Comparator.naturalOrder()));
+		walk.ready.sort(byDeadline);
+		walk.blocked.sort(byDeadline);
 
 		State state;
 		if (!walk.ready.isEmpty()) {
@@ -143,7 +151,7 @@ public final class ReadyGoals {
 	}
 
 	/**
-	 * De möjliga målen per grupp i visningsordning, med målens egen ordning inom gruppen.
+	 * De möjliga målen per grupp i visningsordning, med samma ordning som i {@link #getReady()} inom gruppen.
 	 * Tomma grupper är inte med.
 	 */
 	public Map<Group, List<Item>> byGroup() {
