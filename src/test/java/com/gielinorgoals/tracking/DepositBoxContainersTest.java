@@ -31,7 +31,9 @@ public class DepositBoxContainersTest
 
 	private final CheckedStorages storages = new CheckedStorages(id -> NAMES.getOrDefault(id, "Unknown " + id));
 	private final DepositBox box = new DepositBox();
+	// Förvaringar i inventory respektive utrustningen.
 	private final Set<Integer> containers = new HashSet<>();
+	private final Set<Integer> worn = new HashSet<>();
 	private Map<Integer, Long> inventory = Map.of();
 	private Map<Integer, Long> planks = Map.of();
 	private Map<Integer, Long> planksBefore = Map.of();
@@ -143,6 +145,39 @@ public class DepositBoxContainersTest
 		clickEmptyContainers();
 		storages.onMessage("Your containers are already empty.");
 		assertEquals(128, tick(SHARK));
+	}
+
+	@Test
+	public void theSecondClicksAnswerInTheSameTickKeepsTheDeposit()
+	{
+		clickEmptyContainers();
+		clickEmptyContainers();
+		storages.onMessage(EMPTIED);
+		storages.onMessage("Your containers are already empty.");
+		assertEquals(128, tick(SHARK));
+	}
+
+	@Test
+	public void wornContainersWaitUntilTheBankOpens()
+	{
+		containers.clear();
+		worn.add(ItemID.FISH_SACK_BARREL_CLOSED);
+		assertEquals(128, tick(SHARK));
+		clickEmptyContainers();
+		storages.onMessage(EMPTIED);
+		assertEquals(100, tick(SHARK));
+		// Tömdes den inte räknar nästa Check fiskarna en gång, inte två.
+		storages.onMessage("The barrel contains: 28 x Raw shark");
+		assertEquals(128, tick(SHARK));
+	}
+
+	@Test
+	public void xpThatMayHaveUsedTheContentsAddsNothing()
+	{
+		clickEmptyContainers();
+		storages.onMessage(EMPTIED);
+		storages.onXp(Skill.SMITHING, 53);
+		assertEquals(100, tick(SHARK));
 	}
 
 	@Test
@@ -342,16 +377,22 @@ public class DepositBoxContainersTest
 	private Map<Integer, Long> tick()
 	{
 		bank = ItemTracker.sum(List.of(bank, box.onGameTick(() -> inventory, false)));
-		Map<Integer, Long> emptied = storages.takeDeposited();
+		Map<Integer, Long> emptied = storages.takeDeposited(ItemTracker.sum(List.of(inventory, ones(containers))).keySet());
 		if (emptied != null)
 		{
 			bank = ItemTracker.sum(List.of(bank, ItemTracker.depositedContents(emptied, bank, planksBefore, planks)));
 		}
-		Map<Integer, Long> carried = new HashMap<>(inventory);
-		containers.forEach(id -> carried.put(id, 1L));
+		Map<Integer, Long> carried = ItemTracker.sum(List.of(inventory, ones(containers), ones(worn)));
 		storages.onGameTick(carried.keySet());
 		return new HashMap<>(storages.addTo(carried, ItemTracker.sum(List.of(inventory, planks, bank)),
 			Collections.emptyMap(), false));
+	}
+
+	private static Map<Integer, Long> ones(Set<Integer> itemIds)
+	{
+		Map<Integer, Long> result = new HashMap<>();
+		itemIds.forEach(id -> result.put(id, 1L));
+		return result;
 	}
 
 	private static Map<Integer, Long> nonZero(Map<Integer, Long> items)

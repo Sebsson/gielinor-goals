@@ -28,8 +28,9 @@ för spelare.
   om den skulle komma tillbaka, men inget nytt samlas in.
 
 ### Fixat
-- **Empty containers i en deposit box sänker inte längre antalet** för det som redan har en plats i din bank, inte heller för
-  plankor i en plank sack. En helt ny sort räknas när du öppnar banken.
+- **Empty containers i en deposit box sänker inte längre antalet** för förvaringar i inventory, om sorten redan har en plats
+  i din bank, och inte heller för plankor i en plank sack. Helt nya sorter och förvaringar som du bär i utrustningen
+  räknas när du öppnar banken.
 - **Texten i förloppsstaplarna syns i sin helhet i sidopanelen**, t.ex. `77.4K/100K` och `Not logged`, även på rader
   med pinne och på delmål. Ryms en mycket lång text ändå inte visas den när du håller musen över raden.
   Hover-texten i Active visar därför nu också status för diaries, quests och combat achievements.

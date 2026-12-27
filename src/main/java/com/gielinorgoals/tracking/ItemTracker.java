@@ -343,7 +343,7 @@ public class ItemTracker {
 		}
 
 		readTextBox();
-		Map<Integer, Long> emptied = checkedStorages.takeDeposited();
+		Map<Integer, Long> emptied = checkedStorages.takeDeposited(inventory.keySet());
 		if (emptied != null) {
 			addDeposited(depositedContents(emptied, bank == null ? Collections.emptyMap() : bank.getItems(),
 				plankSackBefore, plankSack));

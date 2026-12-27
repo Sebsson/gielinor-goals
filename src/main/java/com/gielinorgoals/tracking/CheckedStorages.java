@@ -66,6 +66,8 @@ class CheckedStorages {
 	private static final String ALL_EMPTIED = "You empty all of your containers";
 	// Hela svaret när allt hamnat i banken; bara det räknas som en inlämning i en deposit box (D55).
 	private static final String ALL_EMPTIED_TO_BANK = ALL_EMPTIED + " into the bank.";
+	// Svaret på ett andra klick på samma knapp.
+	private static final String ALREADY_EMPTY = "Your containers are already empty.";
 	private static final String EMPTY_CONTAINERS = "empty containers";
 	private static final Pattern LIST = Pattern.compile("^(?:The|Your) (barrel|basket) contains:? (.*)$");
 	private static final Pattern COAL = Pattern.compile(
@@ -141,9 +143,9 @@ class CheckedStorages {
 	private boolean changed;
 	// Ticks kvar då svaret på Empty containers i en deposit box väntas; 0 = inget väntas (D55).
 	private int depositTicks;
-	// Det som svaret bekräftat att banken fått, tills ticket är slut; null = inget bekräftat.
+	// Innehållet i förvaringarna när svaret bekräftade tömningen, tills ticket är slut; null = inget bekräftat.
 	@Nullable
-	private Map<Integer, Long> deposited;
+	private Map<StorageType, Map<Integer, Long>> deposited;
 
 	// Föremålen utanför förvaringarna vid förra summeringen, utan och med lastrummet; null = ingen än.
 	@Nullable
@@ -382,17 +384,9 @@ class CheckedStorages {
 		}
 		if (depositTicks > 0) {
 			if (deposited == null && text.equals(ALL_EMPTIED_TO_BANK)) {
-				deposited = new HashMap<>();
-				contents.forEach((type, stored) -> {
-					if (!Collections.disjoint(type.getItemIds(), lastCarried)) {
-						stored.forEach((id, quantity) -> {
-							if (quantity > 0) {
-								deposited.merge(id, quantity, Long::sum);
-							}
-						});
-					}
-				});
-			} else {
+				// Kartorna byts ut mot nya när förvaringarna sätts till tomma nedan, så de ändras inte.
+				deposited = new EnumMap<>(contents);
+			} else if (deposited == null || !text.equals(ALREADY_EMPTY)) {
 				// Kan betyda att något blev kvar, t.ex. för att banken är full.
 				log.debug("Message while emptying into a deposit box: {}", message);
 				cancelDeposit();
@@ -604,6 +598,8 @@ class CheckedStorages {
 		fills.onXpGained(skill);
 		for (StorageType type : StorageType.values()) {
 			if (type.getConsumingSkills().contains(skill)) {
+				// Det som tömts kan ha varit mindre än det kända innehållet.
+				cancelDeposit();
 				forget(type);
 			}
 		}
@@ -619,15 +615,20 @@ class CheckedStorages {
 	/**
 	 * Vid varje tick, när alla meddelanden är lästa och före {@link #onGameTick}.
 	 *
+	 * @param inventory id på allt i inventory. Att knappen i en deposit box även tömmer det som bärs i utrustningen
+	 *     är inte bekräftat; vore det fel skulle nästa Check räkna samma föremål igen.
 	 * @return innehållet som Empty containers i en deposit box flyttat till banken; null om inget bekräftats
 	 */
 	@Nullable
-	Map<Integer, Long> takeDeposited() {
-		Map<Integer, Long> result = deposited;
-		if (result != null) {
-			deposited = null;
-			depositTicks = 0;
+	Map<Integer, Long> takeDeposited(Set<Integer> inventory) {
+		if (deposited == null) {
+			return null;
 		}
+		deposited.keySet().removeIf(type -> Collections.disjoint(type.getItemIds(), inventory));
+		Map<Integer, Long> result = ItemTracker.sum(deposited.values());
+		result.values().removeIf(quantity -> quantity == 0);
+		deposited = null;
+		depositTicks = 0;
 		return result;
 	}
 

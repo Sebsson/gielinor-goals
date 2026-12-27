@@ -153,7 +153,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Enligt andra plugins uppdateras lastrummets container bara medan det är öppet. Före första öppningen efter inloggning räknas det i så fall inte, och sådant besättningen lägger in syns först när det öppnas igen.
   - Kapsejsning känns igen på att båtens hamn-varbit är 254 och sparad hp 0 (enligt pluginet Dude, Where's My Stuff, inte bekräftat i spelet).
   - Dör eller förlorar man föremål medan deposit box är öppen räknas de som inlämnade tills banken öppnas.
-  - Andra vägar till banken använder andra interface och räknas först när banken öppnas: imp-in-a-box (`BankDepositImp`), Grand Exchange "Collect to bank" och looting bagens innehåll (knappen finns i deposit box-interfacet, men bagen räknas inte och dess innehåll är inte säkert känt). Känt innehåll i förvaringar med Check och i plank sack räknas direkt efter **Empty containers** (D55).
+  - Andra vägar till banken använder andra interface och räknas först när banken öppnas: imp-in-a-box (`BankDepositImp`), Grand Exchange "Collect to bank" och looting bagens innehåll (knappen finns i deposit box-interfacet, men bagen räknas inte och dess innehåll är inte säkert känt). Känt innehåll i förvaringar i inventory räknas direkt efter **Empty containers**, med undantagen i D55.
 
 ### D22. Förvaringar utan container räknas efter Check (issue #20)
 - **Beslut:**
@@ -173,7 +173,7 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Konsekvens:** Antalet kan vara för lågt tills nästa Check:
   - Det som tillkommer i en öppen förvaring räknas först vid nästa Check (ändrat i D44 för allt utom herb sack). Är det oklart om föremål flyttats med **Fill** eller **Use** sjunker antalet tills Check.
   - Lämnar man in något i en deposit box precis efter att ha fyllt en förvaring räknas det först när banken öppnas.
-  - Töms en enskild förvaring med **Empty** i en deposit box sjunker antalet tills banken öppnas. **Empty containers** räknas direkt sedan D55 (2026-12-27).
+  - Töms en enskild förvaring med **Empty** i en deposit box sjunker antalet tills banken öppnas. **Empty containers** räknas direkt, med undantagen i D55 (2026-12-27).
   - Andra gem-behållare (pouch, satchel, tote, sack) räknas inte (ändrat i D50).
   - Meddelandetexterna kommer från andra plugins källkod och OSRS Wiki och ska bekräftas i spelet (TESTGUIDE §15).
 
@@ -526,10 +526,13 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   1. Vid klick på **Empty containers** i `BANK_DEPOSITBOX` behålls det kända innehållet i räkningen tills svaret kommer.
      Det ligger då antingen i förvaringen eller i banken, så totalen är rätt hela tiden.
   2. Kommer exakt `You empty all of your containers into the bank.` inom fem tick läggs innehållet i de förvaringar som
-     bärs till i bankcachen när ticket är slut, och förvaringarna blir kända som tomma (D46.5).
+     ligger i **inventory** till i bankcachen när ticket är slut, och alla förvaringar man har med sig blir kända som tomma (D46.5).
+     Det som bärs i **utrustningen** (t.ex. log basket) räknas först när banken öppnas: att knappen tömmer det även i
+     en deposit box är inte bekräftat, och vore det fel skulle nästa Check räkna samma föremål en gång till.
   3. Inget läggs till, och allt innehåll glöms, om svaret uteblir eller om något annat händer först: ett annat klick, död,
-     utloggning, tappad anslutning, profilbyte, att banken öppnas eller **något annat spelmeddelande** före svaret eller
-     i samma tick. Ett nytt klick på samma knapp väntar bara om.
+     utloggning, tappad anslutning, profilbyte, XP i en skill som förbrukar innehåll (D22.3), att banken
+     öppnas eller **något annat spelmeddelande** före svaret eller i samma tick. Ett nytt klick på samma knapp väntar
+     bara om, och dess svar `Your containers are already empty.` stör inte en tömning som redan bekräftats.
   4. **Bara sorter som redan har en plats i bankcachen läggs till**, för de får alltid plats. En ny sort räknas först när
      banken öppnas.
   5. **Plank sack** hade samma fel. Där läggs det till som försvunnit ur varbitarna mellan klicket och svaret, även nya
@@ -543,6 +546,6 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
 - **Belägg:** svaret vid full tömning är sett i spelet (2026-12-27). För enskild Empty finns `Your bank could not hold your
   fish.` i pluginet Runewarden, men ingen källa säger vad Empty containers skriver då. Att plank sack töms av
   knappen kommer från OSRS Wiki. Båda ska bekräftas i spelet (TESTGUIDE §29).
-- **Konsekvens:** Antalet kan vara för lågt tills banken öppnas: för nya sorter, om ett annat meddelande råkar komma
-  samtidigt, om man klickar vidare innan svaret kommit, och om banken aldrig öppnats med pluginet på. Orsaken
+- **Konsekvens:** Antalet kan vara för lågt tills banken öppnas: för nya sorter, för förvaringar i utrustningen, om ett annat
+  meddelande råkar komma samtidigt, om man klickar vidare innan svaret kommit, och om banken aldrig öppnats med pluginet på. Orsaken
   loggas med `log.debug`. Punkt 4 utgår från banken som den såg ut när pluginet senast läste den.

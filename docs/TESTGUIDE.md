@@ -800,7 +800,11 @@ och se till att minst **en** av samma sort ligger där. Använd **Check**.
 
 - [ ] Öppna en deposit box och klicka på **Empty containers** → antalet är oförändrat hela tiden.
 - [ ] Öppna banken → fortfarande samma antal, inget räknas dubbelt.
-- [ ] Upprepa med varje förvaring du har, och med flera samtidigt.
+- [ ] Upprepa med varje förvaring du har i inventory, och med flera samtidigt.
+- [ ] Använd **Check** efter tömningen, innan banken öppnas → förvaringen är tom och antalet är oförändrat.
+- [ ] Dubbelklicka på **Empty containers** → oförändrat antal.
+- [ ] **Bär** en log basket eller fish sack barrel i utrustningen → antalet sjunker tills banken öppnas. Det är avsiktligt.
+      Notera om den tömdes: då kan även burna förvaringar räknas direkt.
 - [ ] Lämna in samma sort från inventory och klicka på **Empty containers** direkt efter → oförändrat antal.
 - [ ] Ha okänt innehåll (logga in utan Check) → **Empty containers** ändrar inte antalet förrän banken öppnas.
 - [ ] En sort som **inte** finns i banken → antalet sjunker, och är rätt när banken öppnats. Det är avsiktligt.
