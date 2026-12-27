@@ -68,7 +68,8 @@ public final class MapGraph {
 			roots.add(chosen);
 		} else {
 			// Ett borttaget rotmål faller tillbaka på "Alla mål".
-			roots.addAll(tree.getRoots());
+			roots.addAll(view.getDeadline() == null ? tree.getRoots()
+				: MapRoots.shown(tree, view.isHideCompleted(), view.getDeadline()));
 		}
 		Set<String> rootIds = new HashSet<>();
 		roots.forEach(root -> rootIds.add(root.getId()));
@@ -142,7 +143,7 @@ public final class MapGraph {
 			return known;
 		}
 		boolean visible = !view.isHideCompleted() || !goal.isCompleted()
-			|| (rootIds.contains(goal.getId()) && MapRoots.isShown(tree, goal, true, open));
+			|| (rootIds.contains(goal.getId()) && MapRoots.hasMatch(tree, goal, other -> !other.isCompleted(), open));
 		if (expanded.contains(goal.getId())) {
 			for (Goal child : tree.getChildren(goal)) {
 				// Alla barn utvärderas, så att varje synligt barn finns i memo till steg 3.

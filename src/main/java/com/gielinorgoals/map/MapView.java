@@ -25,6 +25,7 @@
 package com.gielinorgoals.map;
 
 import com.gielinorgoals.model.Goal;
+import java.time.LocalDate;
 import java.util.*;
 import javax.annotation.Nullable;
 import lombok.*;
@@ -45,32 +46,41 @@ public final class MapView {
 	@Nullable
 	private final String rootId;
 	private final boolean hideCompleted;
+	// Bara huvudmål som har slutdatumet, eller har ett delmål med det; null betyder alla (D53).
+	@Nullable
+	private final LocalDate deadline;
 	// Användarens egna val per mål; saknas ett mål gäller standarden ovan.
 	private final Map<String, Boolean> expanded;
 
-	private MapView(@Nullable String rootId, boolean hideCompleted, Map<String, Boolean> expanded) {
+	private MapView(@Nullable String rootId, boolean hideCompleted, @Nullable LocalDate deadline,
+		Map<String, Boolean> expanded) {
 		this.rootId = rootId;
 		this.hideCompleted = hideCompleted;
+		this.deadline = deadline;
 		this.expanded = Collections.unmodifiableMap(expanded);
 	}
 
 	public static MapView allGoals() {
-		return new MapView(null, false, Map.of());
+		return new MapView(null, false, null, Map.of());
 	}
 
 	public static MapView of(@Nullable String rootId) {
-		return new MapView(rootId, false, Map.of());
+		return new MapView(rootId, false, null, Map.of());
 	}
 
 	/**
-	 * Annat omfång; utfällningen och "Dölj klara" behålls.
+	 * Annat omfång; utfällningen, "Dölj klara" och datumfiltret behålls.
 	 */
 	public MapView withRoot(@Nullable String rootId) {
-		return new MapView(rootId, hideCompleted, new HashMap<>(expanded));
+		return new MapView(rootId, hideCompleted, deadline, new HashMap<>(expanded));
 	}
 
 	public MapView withHideCompleted(boolean hide) {
-		return new MapView(rootId, hide, new HashMap<>(expanded));
+		return new MapView(rootId, hide, deadline, new HashMap<>(expanded));
+	}
+
+	public MapView withDeadline(@Nullable LocalDate date) {
+		return new MapView(rootId, hideCompleted, date, new HashMap<>(expanded));
 	}
 
 	/**
@@ -79,7 +89,7 @@ public final class MapView {
 	public MapView withExpanded(String goalId, boolean value) {
 		Map<String, Boolean> copy = new HashMap<>(expanded);
 		copy.put(goalId, value);
-		return new MapView(rootId, hideCompleted, copy);
+		return new MapView(rootId, hideCompleted, deadline, copy);
 	}
 
 	/**

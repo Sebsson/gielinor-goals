@@ -25,7 +25,9 @@
 package com.gielinorgoals.map;
 
 import com.gielinorgoals.model.*;
+import java.time.LocalDate;
 import java.util.*;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 /**
@@ -34,6 +36,9 @@ import javax.annotation.Nullable;
  * <p>Med "Dölj klara" döljs en rot som är klar och vars alla delmål, oavsett utfällning, också
  * är klara. En klar rot med något öppet delmål visas, så att vägen dit finns kvar. Används av
  * {@link MapGraph} och av kartfönstret, så att kartan och "Show" alltid är överens.
+ *
+ * <p>Med ett valt slutdatum visas bara rötter som själva har det, eller har ett delmål på någon
+ * nivå med det (D53). Med "Dölj klara" räknas då bara oklara mål.
  */
 public final class MapRoots {
 	private MapRoots() {
@@ -42,14 +47,11 @@ public final class MapRoots {
 	/**
 	 * Rötterna som visas, i trädets ordning.
 	 */
-	public static List<Goal> shown(GoalTree tree, boolean hideCompleted) {
-		Map<String, Boolean> open = new HashMap<>();
-		List<Goal> shown = new ArrayList<>();
-		for (Goal root : tree.getRoots()) {
-			if (isShown(tree, root, hideCompleted, open)) {
-				shown.add(root);
-			}
-		}
+	public static List<Goal> shown(GoalTree tree, boolean hideCompleted, @Nullable LocalDate deadline) {
+		Map<String, Boolean> memo = new HashMap<>();
+		List<Goal> shown = new ArrayList<>(tree.getRoots());
+		shown.removeIf(root -> !hasMatch(tree, root, goal -> !(hideCompleted && goal.isCompleted())
+			&& (deadline == null || deadline.equals(goal.getDeadline())), memo));
 		return shown;
 	}
 
@@ -63,12 +65,13 @@ public final class MapRoots {
 	 * </ul>
 	 */
 	@Nullable
-	public static String select(GoalTree tree, boolean hideCompleted, @Nullable String wanted) {
+	public static String select(GoalTree tree, boolean hideCompleted, @Nullable LocalDate deadline,
+		@Nullable String wanted) {
 		if (wanted == null) {
 			return null;
 		}
 		List<Goal> roots = tree.getRoots();
-		List<Goal> shown = shown(tree, hideCompleted);
+		List<Goal> shown = shown(tree, hideCompleted, deadline);
 		int index = indexOf(roots, wanted);
 		if (index < 0) {
 			return shown.isEmpty() ? null : shown.get(0).getId();
@@ -82,29 +85,49 @@ public final class MapRoots {
 	}
 
 	/**
-	 * @param open minne för {@link #hasOpenGoal}, delas mellan anrop i samma genomgång
+	 * Vyn där målet syns: vägen dit utfälld från en rot som redan visas. "Dölj klara" och
+	 * datumfiltret stängs av bara om de döljer målet.
 	 */
-	static boolean isShown(GoalTree tree, Goal root, boolean hideCompleted, Map<String, Boolean> open) {
-		return !hideCompleted || hasOpenGoal(tree, root, open);
+	public static MapView reveal(GoalTree tree, MapView view, Goal goal) {
+		MapView next = goal.isCompleted() ? view.withHideCompleted(false) : view;
+		Set<String> reachable = new HashSet<>();
+		shown(tree, next.isHideCompleted(), next.getDeadline()).forEach(root -> collect(tree, root, reachable));
+		if (!reachable.contains(goal.getId())) {
+			next = next.withDeadline(null);
+		}
+
+		// En väg uppåt via första föräldern som nås; DAG:en gör att den alltid tar slut i en rot.
+		Goal current = goal;
+		List<Goal> parents = tree.getParents(goal.getId());
+		while (!parents.isEmpty()) {
+			current = parents.stream().filter(parent -> reachable.contains(parent.getId())).findFirst()
+				.orElse(parents.get(0));
+			next = next.withExpanded(current.getId(), true);
+			parents = tree.getParents(current.getId());
+		}
+		return next.withRoot(current.getId());
 	}
 
-	// Om målet eller något mål under det är oklart. DAG:en gör att rekursionen tar slut.
-	private static boolean hasOpenGoal(GoalTree tree, Goal goal, Map<String, Boolean> memo) {
+	private static void collect(GoalTree tree, Goal goal, Set<String> ids) {
+		if (ids.add(goal.getId())) {
+			tree.getChildren(goal).forEach(child -> collect(tree, child, ids));
+		}
+	}
+
+	/**
+	 * Om målet eller något mål under det uppfyller villkoret. DAG:en gör att rekursionen tar slut.
+	 *
+	 * @param memo minne som delas mellan anrop med samma villkor i samma genomgång
+	 */
+	static boolean hasMatch(GoalTree tree, Goal goal, Predicate<Goal> condition, Map<String, Boolean> memo) {
 		Boolean known = memo.get(goal.getId());
 		if (known != null) {
 			return known;
 		}
-		boolean open = !goal.isCompleted();
-		if (!open) {
-			for (Goal child : tree.getChildren(goal)) {
-				if (hasOpenGoal(tree, child, memo)) {
-					open = true;
-					break;
-				}
-			}
-		}
-		memo.put(goal.getId(), open);
-		return open;
+		boolean match = condition.test(goal)
+			|| tree.getChildren(goal).stream().anyMatch(child -> hasMatch(tree, child, condition, memo));
+		memo.put(goal.getId(), match);
+		return match;
 	}
 
 	private static int indexOf(List<Goal> roots, String id) {

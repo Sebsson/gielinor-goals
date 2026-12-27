@@ -1,8 +1,11 @@
 package com.gielinorgoals.map;
 
+import com.gielinorgoals.model.Deadlines;
 import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -23,8 +26,8 @@ public class MapRootsTest
 		Goal b = done(add(null, "B"));
 		Goal c = add(null, "C");
 
-		assertEquals(List.of(a, b, c), MapRoots.shown(tree, false));
-		assertEquals(List.of(a, c), MapRoots.shown(tree, true));
+		assertEquals(List.of(a, b, c), MapRoots.shown(tree, false, null));
+		assertEquals(List.of(a, c), MapRoots.shown(tree, true, null));
 	}
 
 	@Test
@@ -36,7 +39,7 @@ public class MapRootsTest
 		Goal allDone = done(add(null, "All done"));
 		done(add(allDone, "Done child"));
 
-		assertEquals(List.of(root), MapRoots.shown(tree, true));
+		assertEquals(List.of(root), MapRoots.shown(tree, true, null));
 	}
 
 	@Test
@@ -45,8 +48,8 @@ public class MapRootsTest
 		Goal a = add(null, "A");
 		done(add(null, "B"));
 
-		assertEquals(a.getId(), MapRoots.select(tree, true, a.getId()));
-		assertNull(MapRoots.select(tree, true, null));
+		assertEquals(a.getId(), MapRoots.select(tree, true, null, a.getId()));
+		assertNull(MapRoots.select(tree, true, null, null));
 	}
 
 	@Test
@@ -57,10 +60,10 @@ public class MapRootsTest
 		done(add(null, "C"));
 		Goal d = add(null, "D");
 
-		assertEquals(d.getId(), MapRoots.select(tree, true, b.getId()));
+		assertEquals(d.getId(), MapRoots.select(tree, true, null, b.getId()));
 		// Utan "Dölj klara" behålls den klara roten.
-		assertEquals(b.getId(), MapRoots.select(tree, false, b.getId()));
-		assertEquals(a.getId(), MapRoots.select(tree, true, a.getId()));
+		assertEquals(b.getId(), MapRoots.select(tree, false, null, b.getId()));
+		assertEquals(a.getId(), MapRoots.select(tree, true, null, a.getId()));
 	}
 
 	@Test
@@ -69,7 +72,7 @@ public class MapRootsTest
 		add(null, "A");
 		Goal b = done(add(null, "B"));
 
-		assertNull(MapRoots.select(tree, true, b.getId()));
+		assertNull(MapRoots.select(tree, true, null, b.getId()));
 	}
 
 	@Test
@@ -80,9 +83,9 @@ public class MapRootsTest
 		Goal gone = add(null, "Gone");
 		tree.remove(gone.getId());
 
-		assertEquals(b.getId(), MapRoots.select(tree, true, gone.getId()));
+		assertEquals(b.getId(), MapRoots.select(tree, true, null, gone.getId()));
 		done(b);
-		assertNull(MapRoots.select(tree, true, gone.getId()));
+		assertNull(MapRoots.select(tree, true, null, gone.getId()));
 	}
 
 	@Test
@@ -132,7 +135,7 @@ public class MapRootsTest
 
 		assertEquals(0, MapGraph.build(tree, MapView.allGoals().withHideCompleted(true)).size());
 		assertEquals(0, MapGraph.build(tree, MapView.of(a.getId()).withHideCompleted(true)).size());
-		assertTrue(MapRoots.shown(tree, true).isEmpty());
+		assertTrue(MapRoots.shown(tree, true, null).isEmpty());
 		// Layouten klarar en tom graf.
 		assertTrue(LayeredLayout.compute(MapGraph.build(tree, MapView.allGoals().withHideCompleted(true)))
 			.getNodes().isEmpty());
@@ -151,6 +154,91 @@ public class MapRootsTest
 		// Revisionen räknas upp när ett mål klaras.
 		assertEquals(1, cache.get(tree, 2, view).getNodes().size());
 		assertEquals(2, cache.get(tree, 2, view.withHideCompleted(false)).getNodes().size());
+	}
+
+	@Test
+	public void deadlineShowsMainGoalsThatHaveItOnAnyLevel()
+	{
+		LocalDate day = LocalDate.of(2026, 12, 31);
+		Goal own = dated(add(null, "Own"), day);
+		Goal below = add(null, "Below");
+		Goal middle = add(below, "Middle");
+		dated(add(middle, "Deep"), day);
+		add(below, "Undated sibling");
+		Goal other = dated(add(null, "Other date"), day.plusDays(1));
+		add(null, "None");
+
+		assertEquals(List.of(own, below), MapRoots.shown(tree, false, day));
+		// "Show" och kartan är överens, och allt under huvudmålet är med.
+		MapGraph graph = MapGraph.build(tree, MapView.allGoals().withDeadline(day));
+		assertEquals(List.of(own.getId(), below.getId()), graph.getScopeRootIds());
+		assertEquals(5, graph.size());
+		assertEquals(own.getId(), MapRoots.select(tree, false, day, own.getId()));
+		assertNull(MapRoots.select(tree, false, day, other.getId()));
+	}
+
+	@Test
+	public void deadlineWithHideCompletedOnlyCountsOpenGoals()
+	{
+		LocalDate day = LocalDate.of(2026, 12, 31);
+		Goal a = add(null, "A");
+		Goal aDone = done(dated(add(a, "A done"), day));
+		Goal b = done(add(null, "B"));
+		dated(add(b, "B open"), day);
+
+		assertEquals(List.of(a, b), MapRoots.shown(tree, false, day));
+		assertEquals(List.of(b), MapRoots.shown(tree, true, day));
+		assertEquals(2, MapGraph.build(tree, MapView.allGoals().withHideCompleted(true).withDeadline(day)).size());
+
+		// Datumlistan med "Dölj klara" har bara datum från oklara mål.
+		dated(aDone, day.plusDays(1));
+		assertEquals(2, Deadlines.used(tree, false).size());
+		assertEquals(Set.of(day), Deadlines.used(tree, true));
+	}
+
+	@Test
+	public void revealKeepsTheFilterWhenTheGoalIsUnderAShownRoot()
+	{
+		LocalDate day = LocalDate.of(2026, 12, 31);
+		Goal first = add(null, "First");
+		Goal second = dated(add(null, "Second"), day);
+		Goal shared = add(first, "Shared");
+		tree.link(second.getId(), shared.getId());
+		MapView view = MapView.of(second.getId()).withDeadline(day).withExpanded(second.getId(), false);
+
+		MapView shown = MapRoots.reveal(tree, view, shared);
+		assertEquals(day, shown.getDeadline());
+		assertEquals(second.getId(), shown.getRootId());
+		assertTrue(MapGraph.build(tree, shown).contains(shared.getId()));
+
+		// Utan filter gäller första föräldern, som förut.
+		assertEquals(first.getId(), MapRoots.reveal(tree, view.withDeadline(null), shared).getRootId());
+	}
+
+	@Test
+	public void revealTurnsOffFiltersThatHideTheGoal()
+	{
+		LocalDate day = LocalDate.of(2026, 12, 31);
+		dated(add(null, "Dated"), day);
+		Goal other = add(null, "Other");
+		Goal child = add(other, "Child");
+		Goal finished = done(add(other, "Finished"));
+		MapView view = MapView.allGoals().withDeadline(day).withHideCompleted(true);
+
+		MapView shown = MapRoots.reveal(tree, view, child);
+		assertNull(shown.getDeadline());
+		assertTrue(shown.isHideCompleted());
+		assertTrue(MapGraph.build(tree, shown).contains(child.getId()));
+
+		shown = MapRoots.reveal(tree, view, finished);
+		assertFalse(shown.isHideCompleted());
+		assertTrue(MapGraph.build(tree, shown).contains(finished.getId()));
+	}
+
+	private static Goal dated(Goal goal, LocalDate date)
+	{
+		goal.setDeadline(date);
+		return goal;
 	}
 
 	private Goal add(Goal parent, String title)

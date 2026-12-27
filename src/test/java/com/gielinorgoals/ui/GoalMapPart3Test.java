@@ -11,6 +11,7 @@ import com.gielinorgoals.model.Goal;
 import com.gielinorgoals.model.GoalTree;
 import com.gielinorgoals.model.ItemRequirement;
 import java.awt.Component;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -116,6 +117,16 @@ public class GoalMapPart3Test
 		assertTrue(text, text.contains("Drop rate 1/3,000 from Lizardman shaman"));
 		assertTrue(text, text.contains("1,500 kc · 0.5× rate"));
 		assertTrue(text, text.contains("Bought for 750 slayer points"));
+
+		assertFalse(text, text.contains("Deadline"));
+		TestGoalManagers.setToday(manager, "2026-12-27");
+		manager.setDeadline(dwh.getId(), LocalDate.of(2026, 12, 31));
+		details.show(dwh.getId());
+		assertTrue(details.textForTest(), details.textForTest().contains("Deadline\nDue 31 Dec 2026, 4 days left"));
+		// En ny dag ändrar texten även om målen är desamma.
+		TestGoalManagers.setToday(manager, "2027-01-01");
+		details.show(dwh.getId());
+		assertTrue(details.textForTest(), details.textForTest().contains("Due 31 Dec 2026, 1 day overdue"));
 
 		details.show("gone");
 		assertFalse(details.isVisible());

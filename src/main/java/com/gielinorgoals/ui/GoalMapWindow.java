@@ -29,6 +29,7 @@ import com.gielinorgoals.map.*;
 import com.gielinorgoals.model.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -59,7 +60,9 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 	// Vilka mål som var klara förra gången, för pulsen.
 	private final CompletionWatcher completions = new CompletionWatcher();
 
-	private final JComboBox<RootOption> rootBox = new JComboBox<>();
+	private final JComboBox<Option<String>> rootBox = new JComboBox<>();
+	// Syns bara när något mål har ett slutdatum (D53).
+	private final JComboBox<Option<LocalDate>> deadlineBox = new JComboBox<>();
 	private final JTextField searchField = new JTextField(16);
 	private final JCheckBox hideCompletedBox = new JCheckBox("Hide completed");
 	private final JButton fitButton = new JButton("Fit to window");
@@ -72,14 +75,15 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 	@Nullable
 	private MapLayout shownLayout;
 	private long shownSignature;
-	private boolean updatingRoots;
+	private boolean updatingBoxes;
 	private String lastQuery = "";
 	private int searchIndex;
 
 	@Value
-	private static class RootOption {
+	private static class Option<T> {
+		// Null betyder alla.
 		@Nullable
-		String goalId;
+		T value;
 		String title;
 
 		@Override
@@ -87,8 +91,6 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 			return title;
 		}
 	}
-
-	private static final RootOption ALL_GOALS = new RootOption(null, "All goals");
 
 	public GoalMapWindow(GoalManager goalManager, ReadyGoalsSource readyGoals, GielinorGoalsConfig config,
 		ConfigManager configManager, DialogServices services, BufferedImage windowIcon) {
@@ -130,12 +132,20 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 	private JPanel buildToolbar() {
 		rootBox.setToolTipText("Which goal to map");
 		rootBox.addActionListener(e -> {
-			if (updatingRoots || view == null) {
-				return;
+			if (!updatingBoxes && view != null) {
+				view = view.withRoot(selected(rootBox));
+				refresh(true);
 			}
-			RootOption option = (RootOption) rootBox.getSelectedItem();
-			view = view.withRoot(option == null ? null : option.getGoalId());
-			refresh(true);
+		});
+		deadlineBox.setToolTipText("Only show main goals with this deadline, or with a sub-goal that has it");
+		deadlineBox.setVisible(false);
+		deadlineBox.addActionListener(e -> {
+			if (!updatingBoxes && view != null) {
+				LocalDate date = selected(deadlineBox);
+				// Ett valt datum börjar med alla huvudmål som har det.
+				view = view.withDeadline(date).withRoot(date == null ? view.getRootId() : null);
+				refresh(true);
+			}
 		});
 
 		searchField.putClientProperty("JTextField.placeholderText", "Search, press Enter");
@@ -162,6 +172,7 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 		toolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR));
 		toolbar.add(new JLabel("Show"));
 		toolbar.add(rootBox);
+		toolbar.add(deadlineBox);
 		toolbar.add(searchField);
 		toolbar.add(hideCompletedBox);
 		toolbar.add(fitButton);
@@ -199,12 +210,12 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 			return;
 		}
 		GoalTree tree = goalManager.getTree();
-		// En dold rot byter till nästa rot som visas; kartan anpassas då som vid ett eget val.
-		fit |= updateRoots(tree);
 		if (view == null) {
-			RootOption selected = (RootOption) rootBox.getSelectedItem();
-			view = MapView.of(selected == null ? null : selected.getGoalId());
+			view = MapView.of(tree.isEmpty() ? null : tree.getRootIds().get(0));
 		}
+		// Ett datum eller en rot som inte finns kvar byts; kartan anpassas då som vid ett eget val.
+		fit |= updateDeadlines(tree);
+		fit |= updateRoots(tree);
 
 		long revision = goalManager.getRevision();
 		MapLayout layout = cache.get(tree, revision, view);
@@ -263,7 +274,7 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 
 	// Allt som syns på noderna och som kan ändras utan att målen sparas: progress och räknare.
 	private long signature(MapGraph graph, Set<String> next) {
-		long hash = next.hashCode();
+		long hash = next.hashCode() * 31L + goalManager.today().hashCode();
 		for (Goal goal : graph.getNodes()) {
 			GoalProgress progress = goalManager.getProgress(goal.getId());
 			hash = hash * 31 + (progress == null ? 0 : progress.getLabel().hashCode());
@@ -286,43 +297,14 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 	 * @return om vyns rot byttes
 	 */
 	private boolean updateRoots(GoalTree tree) {
-		boolean hideCompleted = view != null && view.isHideCompleted();
-		String wanted;
-		if (view != null) {
-			wanted = view.getRootId();
-		} else {
-			// Första gången: den valda i listan, annars första roten.
-			RootOption selected = (RootOption) rootBox.getSelectedItem();
-			List<Goal> roots = tree.getRoots();
-			wanted = selected != null ? selected.getGoalId() : roots.isEmpty() ? null : roots.get(0).getId();
+		String target = MapRoots.select(tree, view.isHideCompleted(), view.getDeadline(), view.getRootId());
+		List<Option<String>> options = new ArrayList<>();
+		for (Goal root : MapRoots.shown(tree, view.isHideCompleted(), view.getDeadline())) {
+			options.add(new Option<>(root.getId(), root.getDisplayTitle()));
 		}
-		String target = MapRoots.select(tree, hideCompleted, wanted);
-
-		List<RootOption> options = new ArrayList<>();
-		for (Goal root : MapRoots.shown(tree, hideCompleted)) {
-			options.add(new RootOption(root.getId(), root.getDisplayTitle()));
-		}
-		options.add(ALL_GOALS);
-
-		List<RootOption> current = new ArrayList<>();
-		for (int i = 0; i < rootBox.getItemCount(); i++) {
-			current.add(rootBox.getItemAt(i));
-		}
-		RootOption selected = (RootOption) rootBox.getSelectedItem();
-		RootOption keep = find(options, target);
-		if (!current.equals(options) || !Objects.equals(selected, keep)) {
-			updatingRoots = true;
-			try {
-				if (!current.equals(options)) {
-					rootBox.removeAllItems();
-					options.forEach(rootBox::addItem);
-				}
-				rootBox.setSelectedItem(keep != null ? keep : ALL_GOALS);
-			} finally {
-				updatingRoots = false;
-			}
-		}
-		if (view != null && !Objects.equals(view.getRootId(), target)) {
+		options.add(new Option<>(null, "All goals"));
+		update(rootBox, options, target);
+		if (!Objects.equals(view.getRootId(), target)) {
 			log.debug("Map root {} is hidden or gone, showing {}", view.getRootId(), target);
 			view = view.withRoot(target);
 			return true;
@@ -330,14 +312,55 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 		return false;
 	}
 
-	@Nullable
-	private static RootOption find(List<RootOption> options, @Nullable String goalId) {
-		for (RootOption option : options) {
-			if (Objects.equals(option.getGoalId(), goalId)) {
-				return option;
-			}
+	/**
+	 * Datumen som går att välja; med "Dölj klara" bara de som oklara mål har.
+	 *
+	 * @return om det valda datumet inte finns kvar, så att filtret stängdes av
+	 */
+	private boolean updateDeadlines(GoalTree tree) {
+		SortedSet<LocalDate> dates = Deadlines.used(tree, view.isHideCompleted());
+		boolean gone = view.getDeadline() != null && !dates.contains(view.getDeadline());
+		if (gone) {
+			view = view.withDeadline(null);
 		}
-		return null;
+		List<Option<LocalDate>> options = new ArrayList<>();
+		options.add(new Option<>(null, "All deadlines"));
+		dates.forEach(date -> options.add(new Option<>(date, Deadlines.format(date))));
+		update(deadlineBox, options, view.getDeadline());
+		deadlineBox.setVisible(tree.hasDeadlines());
+		return gone;
+	}
+
+	@Nullable
+	private static <T> T selected(JComboBox<Option<T>> box) {
+		int index = box.getSelectedIndex();
+		return index < 0 ? null : box.getItemAt(index).getValue();
+	}
+
+	// Rör bara listan när något skiljer, så att en öppen rullgardin inte stängs i onödan.
+	private <T> void update(JComboBox<Option<T>> box, List<Option<T>> options, @Nullable T wanted) {
+		List<Option<T>> current = new ArrayList<>();
+		for (int i = 0; i < box.getItemCount(); i++) {
+			current.add(box.getItemAt(i));
+		}
+		boolean same = current.equals(options);
+		if (same && Objects.equals(selected(box), wanted)) {
+			return;
+		}
+		updatingBoxes = true;
+		try {
+			if (!same) {
+				box.removeAllItems();
+				options.forEach(box::addItem);
+			}
+			for (Option<T> option : options) {
+				if (Objects.equals(option.getValue(), wanted)) {
+					box.setSelectedItem(option);
+				}
+			}
+		} finally {
+			updatingBoxes = false;
+		}
 	}
 
 	private void toggle(String goalId) {
@@ -394,45 +417,12 @@ public final class GoalMapWindow extends SavedBoundsWindow {
 		}
 		MapGraph graph = cache.getGraph();
 		if (view == null || graph == null || !graph.contains(goalId)) {
-			// En väg uppåt via första föräldern; DAG:en gör att den alltid tar slut i en rot.
-			List<String> path = new ArrayList<>();
-			Goal current = goal;
-			while (true) {
-				List<Goal> parents = tree.getParents(current.getId());
-				if (parents.isEmpty()) {
-					break;
-				}
-				current = parents.get(0);
-				path.add(current.getId());
-			}
-			MapView next = (view == null ? MapView.of(current.getId()) : view.withRoot(current.getId()));
-			for (String id : path) {
-				next = next.withExpanded(id, true);
-			}
-			if (next.isHideCompleted() && goal.isCompleted()) {
-				next = next.withHideCompleted(false);
-				hideCompletedBox.setSelected(false);
-			}
-			view = next;
-			selectRoot(current.getId());
+			view = MapRoots.reveal(tree, view == null ? MapView.allGoals() : view, goal);
+			hideCompletedBox.setSelected(view.isHideCompleted());
 			refresh(false);
 		}
 		canvas.setSelected(goalId);
 		canvas.centerOn(goalId);
 		details.show(goalId);
-	}
-
-	private void selectRoot(String rootId) {
-		for (int i = 0; i < rootBox.getItemCount(); i++) {
-			if (Objects.equals(rootBox.getItemAt(i).getGoalId(), rootId)) {
-				updatingRoots = true;
-				try {
-					rootBox.setSelectedIndex(i);
-				} finally {
-					updatingRoots = false;
-				}
-				return;
-			}
-		}
 	}
 }

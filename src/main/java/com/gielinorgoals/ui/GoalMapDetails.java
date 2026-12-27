@@ -163,6 +163,12 @@ final class GoalMapDetails extends JPanel {
 			}
 		}
 
+		if (goal.getDeadline() != null) {
+			section("Deadline");
+			target.add(text(Deadlines.describe(goal, goalManager.today()), FontManager.getRunescapeSmallFont(),
+				UiText.deadlineColor(Deadlines.state(goal, goalManager.today()))));
+		}
+
 		List<Goal> parents = tree.getParents(goal.getId());
 		if (!parents.isEmpty()) {
 			section(parents.size() == 1 ? "Part of" : "Part of " + parents.size() + " goals");
