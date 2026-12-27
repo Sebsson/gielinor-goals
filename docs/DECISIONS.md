@@ -469,3 +469,34 @@ Format: **Beslut** · **Datum** · **Varför** · **Konsekvens**
   - Medan dagboken är borta samlas inget in. Återinförs den jämförs kontot med det senast sparade läget, och det som hänt däremellan berättas som upptäckt, utan dag (D37).
   - Den dolda config-posten `journalWindowBounds` är borttagen. Ett sparat värde ligger kvar oanvänt.
   - Inläsningen av uppgifter ur spelets achievement diaries (`DiaryJournal`) är en annan funktion och är oförändrad.
+
+### D53. Valfritt slutdatum på mål (issue #32)
+- **Beslut:**
+  1. **Data:** fältet `deadline` på `Goal`, ett datum utan klockslag sparat som `"2026-12-31"`, schemaversion 19. Ett
+     oläsligt värde ger ett mål utan datum, aldrig en korrupt fil. Datumet gäller hela dagen i lokal tid: målet är
+     försenat först dagen efter, och ett klart mål är aldrig försenat.
+  2. **Personligt:** datumet följer inte med vid delning, export eller i egna templates (D10). Import, "Update from
+     template" och redigering av andra fält tar aldrig bort ett datum. Ersätter en template ett mål med ett annat tar
+     det nya över datumet.
+  3. **Sätts** i måldialogen, i template-dialogen (på templatens huvudmål) och med **Set deadline...** i målmenyn. Finns
+     templatens huvudmål redan behåller det sitt datum. Med questets krav som delmål får bara questet datumet. Quick
+     add är oförändrad. Passerat datum, och ett delmål med senare datum än ett mål ovanför, påpekas men hindras inte.
+  4. **Active** grupperas efter rotmålens egna datum: Overdue, ett datum i taget, No deadline och Completed. Det är
+     bara en vy: `rootIds` ändras aldrig av grupperingen, och ihopfällda grupper sparas inte (som D33). Flytta, dra och
+     "Make sub-goal of goal above" gäller mål med samma datum. I Overdue, som sorteras efter datum, byter därför bara
+     mål med samma datum plats. Har inget mål på någon nivå ett datum är listan som förut.
+  5. **Ready och Next goals** har närmast *gällande* datum först: det tidigaste av målets eget och datumen på alla oklara
+     mål ovanför, via alla föräldrar (`Deadlines.effective`). Sorteringen ligger i `ReadyGoals` (D30), så fliken, overlayn
+     och kartans markering är alltid överens.
+  6. **Kartan** kan visa bara huvudmål som har ett visst datum själva eller på något delmål. **Show** följer samma
+     urval (`MapRoots`, D47). Ett valt datum börjar med **All goals**. Med Hide completed räknas bara oklara mål.
+     **Show on map** och sökning stänger av filtret när det döljer målet.
+  7. **Färgerna** är orange från tre dagar före till och med dagen och rött efter den, och texten säger alltid samma sak.
+     Inga popupar, ljud eller chattmeddelanden.
+- **Datum:** 2026-12-27
+- **Varför:** Datumet ska hjälpa till att välja vad som är viktigast nu utan att ta över den ordning spelaren själv har
+  valt, och utan att märkas för den som inte använder det.
+- **Konsekvens:**
+  - Äldre versioner av pluginet öppnar målfilen skrivskyddat.
+  - Räcker det att ett delmål har ett datum får Active rubriker, och målen utan eget datum hamnar under No deadline.
+  - Dagens datum kontrolleras var 30:e sekund, och vyerna ritas om bara när dagen bytts (D16).

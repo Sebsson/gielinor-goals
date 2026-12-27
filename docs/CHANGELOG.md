@@ -7,6 +7,9 @@ för spelare.
 ## [Ej släppt]
 
 ### Nytt
+- **Mål kan ha ett slutdatum.** Sätt det när du lägger till eller redigerar ett mål, eller med **Set deadline...** i
+  högerklicksmenyn. Active grupperas då efter datum med försenade mål överst, Ready och Next goals visar det mest
+  brådskande först, och kartan kan visa bara målen för ett visst datum. Använder du inga datum ser allt ut som förut.
 - **Gem sack, gem tote, gem satchel och gem pouch räknas.** Använd **Check** på dem, precis som på gem bag. En öppen
   påse räknar sedan de gems du bryter. Gem bag och en mindre påse räknas var för sig när du bär båda.
 - **Ett helt huvudmål firas tydligare.** Popupen är större, har dubbel guldram, rubriken *Main goal completed!* och

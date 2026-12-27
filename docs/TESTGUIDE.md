@@ -723,6 +723,55 @@ pouch, satchel och tote) och håll musen över målet för att se antalet.
 
 ---
 
+## 27. Slutdatum (issue #32)
+
+Gör gärna en säkerhetskopia först: **...** › **Export all goals...**. En äldre version av pluginet kan inte ändra målen
+efter att den nya har sparat dem.
+
+**Innan något mål har ett datum**
+- [ ] Active, Ready och kartan ser ut som förut: inga rubriker i Active och ingen datumlista på kartan.
+
+**Sätta datum**
+- [ ] **Add goal...** → **Deadline (optional)** är tomt. Skriv `2026-12-31` → raden under visar datumet och dagar kvar.
+- [ ] Skriv `31/12/2026` → röd text. **OK** ger ett felmeddelande, inget sparas och det du skrivit finns kvar.
+- [ ] **Pick...** → This week (söndag), This month, This year och datum du redan använder, varje datum en gång. **Clear**
+      tömmer fältet.
+- [ ] Ett datum som har passerat påpekas i rött men går att spara.
+- [ ] Ett delmål med senare datum än målet ovanför → *Later than …*, men det går att spara.
+- [ ] Ett quest-mål med **Add the quest's requirements as sub-goals** och ett datum → bara questet får datumet.
+- [ ] **Add from template...** med ett datum → templatens huvudmål får det. Lägg till en template vars huvudmål du redan har
+      med datum → en upplysning, och målet behåller sitt datum.
+- [ ] Högerklicka › **Set deadline...** i Active, Ready och på kartan: sätt, ändra och ta bort (töm fältet).
+- [ ] Redigera bara titeln på ett mål med datum → datumet finns kvar. Quick add ger mål utan datum.
+
+**Active**
+- [ ] Grupperna kommer i ordningen Overdue, närmaste datum först, No deadline, Completed. Rubriken visar datum, dagar kvar och
+      antal, och fälls ihop med ett klick.
+- [ ] Orange från tre dagar före till och med dagen, rött när datumet passerat.
+- [ ] Ett delmåls datum står på dess rad och flyttar inte huvudmålet.
+- [ ] Dra ett huvudmål inom gruppen → det flyttas. Dra det till en annan grupp → ingen linje, och inget händer.
+- [ ] **Move up** och **Move down** stannar i gruppen. Ta bort alla datum → målens ordning är som du lämnade den.
+- [ ] **Hide completed** döljer Completed. **Collapse all** fäller ihop målen men inte grupperna.
+- [ ] Fäll ihop en grupp och välj **Show in tree** på ett av dess mål i Ready → gruppen öppnas.
+- [ ] Långa titlar, datum och staplar ryms i panelen, även med rullningslist.
+- [ ] **Om det går:** ha klienten igång över midnatt → dagar kvar och grupper uppdateras inom en minut.
+
+**Ready och Next goals**
+- [ ] Mål med närmast datum ligger först i varje grupp i Ready, och först i overlayn.
+- [ ] Ett delmål utan eget datum under ett mål med datum räknas som lika brådskande.
+
+**Kartan**
+- [ ] Välj ett datum bredvid **Show** → bara huvudmål med datumet, eller med ett delmål som har det, visas med allt under sig.
+      **Show** listar samma mål.
+- [ ] **Hide completed** → datum som bara klara mål har försvinner ur listan.
+- [ ] Sök på, eller välj **Show on map** för, ett mål som filtret döljer → filtret stängs av och målet visas.
+- [ ] Datumet står i detaljerna till höger.
+
+**Vad som inte ska hända**
+- Popupar, ljud eller chattmeddelanden om datum, eller datum i en exporterad sträng.
+
+---
+
 ## Feedback
 
 Skriv en issue med rätt mall:

@@ -10,12 +10,12 @@ Rotpaket: `com.gielinorgoals` (Java 11, inga beroenden utöver `runelite-client`
 | Paket | Ansvar |
 |---|---|
 | *(rot)* | `GielinorGoalsPlugin` (events, trådbyten, livscykel), `GoalManager` (laddad profil, ändringar, utvärdering, sparning), `GielinorGoalsConfig`, `PopupLevel`, `PinnedDisplay`, `CompletionSound`, `ProfileGuard`, `ReadyGoalsSource`. |
-| `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `ReadyGoals` + `RequirementCheck`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`. |
+| `model` | Ren domänmodell utan Swing/klient: `Goal`, `GoalTree` (DAG), kravtyperna, `GoalEvaluator`, `GoalProgress`, `ActivityCounters`, `DropSource`/`DryMeter`, `ReadyGoals` + `RequirementCheck`, `NextGoals`, `CompletedLog`, `GameData`, `PinnedGoals`, slutdatum (`Deadlines`, `DeadlineGroups`). |
 | `tracking` | Läser spelet på klienttråden: `SkillTracker`, `ItemTracker` (med `DepositBox`, `CargoHold`, `PlankSack`, `CheckedStorages`, `StorageFills` och `StorageType`), `AchievementTracker` (quests, diaries, CA), `CollectionLogTracker` (med reglerna i `CollectionLogReader` och loggens uppbyggnad i `CollectionLogCatalog`/`CollectionLogStructure`), `KillCountMessages` (chatt), `HiscoreFetcher`, `InitialSync`, `AccountStatus`. Bygger `GameSnapshot`. |
 | `persistence` | `GoalSerializer` (Gson, `RequirementAdapter` för kravens typfält), `SchemaMigrator`, `LoadResult`, `ContainerCache` (cachad bank/seed vault), `CollectionLogCache`. |
 | `template` | Templates: genererade klasser, handplockade JSON-filer (`JsonTemplate`), `TemplateCatalog`, `TemplatePlanner`/`TemplateBuilder`, `TemplateInserter`, `TemplateUpdates`, `TemplateKeys`, `CustomTemplates`, `TemplateExport`, `ShareCodec`, `ImportValidator`, quest-databasen, `QuestReadiness`. |
-| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka), `ReadyTab`/`ReadyRow`, `CompletedTab`, listbehållaren `ViewportWidthPanel` och radbrytande `WrappingLabel` (D48), radernas progressbar `RowProgressBar`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
-| `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång och utfällning), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
+| `ui` | Swing på EDT: `GielinorGoalsPanel`, `GoalRow`, dialoger (edit, template, import, dela, uppdatera, länka; datumfältet `DeadlineField`), `ReadyTab`/`ReadyRow`, `CompletedTab`, listbehållaren `ViewportWidthPanel` och radbrytande `WrappingLabel` (D48), radernas progressbar `RowProgressBar`, overlays (`NextGoalOverlay`, `GoalCompletedOverlay`, `PinnedGoalsOverlay`), fästa mål (`PinnedRows`, `PinnedGoalsDisplay`, `PinnedGoalInfoBoxes`), notiskedjan, dra och släpp (`RowDragController`, `DragHandle`, `DropPlacement`), kartfönstret (`GoalMapWindow`, `GoalMapCanvas`, `GoalMapDetails`). |
+| `map` | Kartans modell utan Swing: `MapGraph`, `MapView` (omfång, utfällning och datumfilter), `MapRoots` (vilka rötter som visas), `LayeredLayout` (förenklad Sugiyama), `MapLayout`, `MapLayoutCache`. |
 
 Utanför pluginet: `scripts/measure_tokens.py` uppskattar hur många tokens Plugin Hubs granskningsbot räknar för
 `src/main/java` (utan kommentarer). Det körs före varje release och hamnar aldrig i bygget. Under 200 000 är ett
@@ -41,12 +41,13 @@ som bara tilldelar fält. Testerna har klamrar på egen rad och uttryckliga impo
   Rötterna är en egen ordnad lista `rootIds`. Ett delmål kan alltså ha flera föräldrar.
 - Flyttoperationer (upp/ner, indrag/utdrag, dra) gäller kopplingen under **en** förälder
   (`parentId == null` = rotlistan). Inte trådsäker, bara EDT.
-- Ordningen är prioritet: `ReadyGoals` går igenom rötterna och delmålen djupet först. Ett delat mål
+- Med slutdatum gäller upp/ner, indrag och dra på rotnivå bara mål i samma grupp (`GoalTree.peers`, D53).
+- Ordningen är prioritet, efter närmast slutdatum: `ReadyGoals` går igenom rötterna och delmålen djupet först. Ett delat mål
   nås via sin första förälder.
 
 ### `Goal`-fält (urval)
 `id`, `title`, `note`, `completed`, `completedAt`, `completedAtApprox` (≈-datum), `createdAt`,
-`expanded`, `aggregate`, `requirement`, `childIds`, `icon` (för mål utan krav), `wikiPage`,
+`expanded`, `deadline` (valfritt slutdatum), `aggregate`, `requirement`, `childIds`, `icon` (för mål utan krav), `wikiPage`,
 `doneWhen` + `doneWhenAll`, `dropSource` + `obtainedAtKc`, samt template-fälten `templateId`,
 `templateParams`, `templateChoices`, `templateVersion`, `templateIgnoredKeys`, `templateNodeKey`.
 
@@ -111,6 +112,14 @@ regeln. `WatchedAchievements` bevakar de direkta förkraven till ej klara quest-
 
 `ReadyTab` bygger en lista av rubriker och `ReadyRow.Model`, jämför med den förra och byter bara ut
 det som skiljer; progressen uppdateras på plats med `ReadyRow.update()`.
+
+### Slutdatum (D53)
+`Deadlines` har reglerna utan Swing: läsa och skriva datum, läge (`DONE`, `LATER`, `SOON`, `OVERDUE`), snabbval, och
+*gällande* datum per mål i en genomgång av hela DAG:en. Dagens datum skickas alltid in och kommer från
+`GoalManager.today()`, vars klocka testerna byter (`TestGoalManagers.setToday`). `DeadlineGroups` grupperar rotmålen
+för Active och ändrar aldrig ordningen i `rootIds`. `ReadyGoals` sorterar efter gällande datum när urvalet byggs,
+alltså en gång per ändring. En Swing-timer i pluginet jämför dagen var 30:e sekund och kör `onGoalsChanged` bara när
+den bytts. Färgerna finns i `UiText.deadlineColor`.
 
 ### Räknare (`ActivityCounters`)
 Per profil, nycklade på `KillCountRequirement.counterKey()`, med källa och tid. Flera mål läser
@@ -217,7 +226,7 @@ All lagring går via `ConfigManager`, grupp `gielinorgoals` (`GielinorGoalsConfi
 En fil med **högre** schemaversion än pluginet känner till laddas skrivskyddad i stället för att
 sparas över (därför höjs versionen även för rena fälttillägg).
 
-### Schemaversioner (`SchemaMigrator.CURRENT_VERSION = 18`)
+### Schemaversioner (`SchemaMigrator.CURRENT_VERSION = 19`)
 | V | Tillägg |
 |---|---|
 | 1 | manuella mål |
@@ -238,6 +247,7 @@ sparas över (därför höjs versionen även för rena fälttillägg).
 | 16 | `approximate`, `approximateNote` på drop-källor |
 | 17 | sektionen `pinnedIds` (fästa mål, högst 5) |
 | 18 | `COLLECTION_LOG_ITEM`, `COLLECTION_LOG_COUNT` |
+| 19 | `deadline` (slutdatum) |
 
 ### Lägga till en migrering
 1. Höj `CURRENT_VERSION` och lägg en rad i versionshistoriken i `SchemaMigrator`.
@@ -307,7 +317,7 @@ En trasig fil ger ingen template alls, aldrig en halv.
 delgraf och backup av alla mål. Endast urklipp eller fil. Import är opålitlig: storlek begränsas
 före och efter uppackning, `ImportValidator` kontrollerar fält, typer, längder, djup och antal.
 Import slår ihop (dubblettkoppling som ovan) och ersätter aldrig befintliga mål. Export tar bara med
-målen, aldrig klar-status, datum eller räknarvärden.
+målen, aldrig klar-status, datum (inte heller slutdatum) eller räknarvärden.
 
 ## 6. Recept
 

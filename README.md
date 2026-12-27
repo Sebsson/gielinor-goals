@@ -37,6 +37,8 @@ account.
 - **Dry-streak meter.** Item goals can have a drop source, and collection log pages bring known ones along. While you hunt, the goal shows your kill count against the
   drop rate (`1,240 kc · 1.6× rate`) and the chance you would have had it by now. When it drops, the kill count is
   saved.
+- **Deadlines.** Give any goal an optional date. The Active tab then groups your goals by date with overdue ones first,
+  the Ready tab and the overlay put the most urgent goals first, and the map can show just the goals for one date.
 - **Completion popup and sound.** A popup and an optional game sound tell you when a goal is done, with a separate
   sound for main goals.
 - **Completed tab.** Everything you have finished, grouped by date, with how long each goal took.
@@ -66,7 +68,7 @@ account.
 3. Open your bank once so banked items are counted. The bank is remembered between sessions.
    Use **Check** on your fish barrel, log basket, coal bag, herb sack or gem container to count what is in it. Do this
    again after you log in or gather with it open. Items you move in yourself with Fill or Use are counted right away.
-4. Right-click a goal (or click `...`) to add sub-goals, edit, link it under another goal or show it on the map.
+4. Right-click a goal (or click `...`) to add sub-goals, edit, set a deadline, link it under another goal or show it on the map.
 5. Click **Map** at the top of the panel to see how your goals connect.
 
 For diary goals, open that diary's journal in game and each task is added as a sub-goal.
