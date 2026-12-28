@@ -21,12 +21,12 @@ Sammanfattat per milstolpe ur git-historiken (2026-11-20 – 2026-11-24).
 | M13 Templates våg 2 | Poängmål (varbits), template-versioner, 17 unlock-templates, verifieringschecklista, skilling outfits och capes. |
 | M14 Templates våg 3 | Template-referenser, paket, förbrukade resurser (`countsAlso`, crystal armour), utrustnings-templates, ungefärliga drop rates, CoX/ToB/ToA, våg 3 i mid/late ironman-paketen, större template-dialog. **Klart.** |
 | M15 Dra och släpp | Dra mål i ett grepp bland syskon, Esc avbryter (key binding). **Klart.** |
+| 1.4.0 (2026-12-28) | Slutdatum på mål (#32), gem sack, tote, satchel och pouch (#29), tydligare popup för huvudmål (#30), glidande färgskala och procent i staplarna (#33), hel text i staplarna (#28), rätt räkning vid Empty containers i deposit box (#34). Äventyrsdagboken togs bort (D52). |
 
 ## Pågår
 
 - Collection log (issue #6): egna måltyper, läsning av loggen och templates (issue #17). Testat i spelet, utom popupen
   för ett helt nytt loggföremål.
-- Slutdatum på mål (issue #32, D53): byggt, ska testas i spelet (TESTGUIDE §27). Planerat för 1.4.0.
 - Testperiod: produktägaren testar i spelet och rapporterar via issues.
 - Processdokumentation (den här grenen `docs/process`).
 - Verifiering av handplockad template-data (`template-verification.md`).
